@@ -38,6 +38,18 @@ h AUTO C                → toggle: √−1, ln −1 … give complex results in
 RCL MATRIX B  RCL MATRIX A  ÷   → solves A·X = B; the result goes to C (f RESULT changes this)
 ```
 
+## Statistics keypad in brief
+
+Arguments come from the stack, with the last one in X:
+
+```
+1.96  Φ(x)                    → 0.9750021048517795658634157309591628099775…
+10 ENTER 0.975  t⁻¹           → 2.228138851986273…   (ν in Y, p in X)
+5 ENTER 10 ENTER 0.95  F⁻¹    → 3.325834530413011…   (d₁, d₂, p)
+Σ+ some data, then 95 t CI    → upper in X, lower in Y
+BEST, a b, ŷ, x̂, r            → curve fits (LIN, EXP, LOG, PWR) on the Σ+ points
+```
+
 ## Run the tests
 
 You need Node 20 or later.
@@ -61,8 +73,10 @@ mp15/
 │   ├── keys.js                keyboard layout and labels
 │   ├── ops.js                 key → function table (extend this)
 │   ├── core/                  precision, state, stack, executor, dispatcher
-│   ├── functions/             elementary, trig, integer, statistics, complex, matrix
-│   │   └── special/           A&S functions: gamma.js, erf.js, …
+│   ├── functions/             elementary, trig, integer, statistics, complex, matrix,
+│   │   │                      distributions, regression
+│   │   └── special/           A&S functions: gamma, erf, incomplete gamma and beta
+│   ├── pad/                   extension keypad: index.js (tabs), stats.js
 │   ├── ui/                    DOM: app.js, display.js
 │   ├── programming/           assembler, runner, SOLVE, ∫ (phase 1b)
 │   ├── finance/               phase 2
@@ -79,7 +93,8 @@ mp15/
 | 1 ✅ | 15C keyboard, RPN, scientific, statistics, registers, display modes, multiprecision core |
 | 1b ✅ | Keystroke programming, SOLVE, ∫ᵧˣ |
 | 1c ✅ | Complex mode, matrices |
-| 2 | Financial (12C-style TVM, NPV, IRR) and advanced statistics |
+| 2a ✅ | Extension keypad; statistics: distributions, inference, curve fits |
+| 2b | Finance (12C-style TVM, NPV, IRR, amortization, bonds, dates) |
 | 3 | Abramowitz & Stegun special functions |
 | 4 | Numerical analysis toolkit |
 | 5 | Symbolic algebra and integral tables |

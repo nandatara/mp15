@@ -15,6 +15,7 @@ import * as Cx from './functions/complex.js';
 import * as Mx from './functions/matrix.js';
 import { isCx, CX_FLAG } from './core/state.js';
 import { isMat } from './core/matref.js';
+import { padOps } from './pad/index.js';
 
 const { unary, binary, pushC, finalize } = St;
 const angle = a => () => { finalize(); S.ang = a; };
@@ -61,8 +62,9 @@ function prec() {
 function clearSigma() {
   S.entering = false; S.ent = null;
   for (let i = 2; i < 8; i++) S.R[i] = zero();
+  S.data = [];
   S.x = S.y = S.z = S.t = zero(); S.lift = true;
-  hooks.msg('Statistics registers R2–R7 and the stack cleared.');
+  hooks.msg('Statistics registers R2–R7, the data points and the stack cleared.');
 }
 function clearReg() { finalize(); S.R = S.R.map(zero); hooks.msg('All storage registers cleared.'); }
 export function clearPrefix() { // show the 10-digit mantissa of X
@@ -107,6 +109,8 @@ export const OPS = {
   ':sig': Stat.sigma(1), 'g:sig': Stat.sigma(-1), 'f:sig': Stat.linreg,
   ':add': binary((y, x) => y.plus(x), { cx: Cx.add, mat: Mx.add }), 'f:add': binary(In.perm), 'g:add': binary(In.comb), 'h:add': binary((y, x) => D.hypot(x, y)),
 };
+
+Object.assign(OPS, padOps());                          // extension keypad instructions
 
 /* Register arithmetic for STO/RCL + − × ÷ */
 export const AR = {

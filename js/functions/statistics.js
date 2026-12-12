@@ -1,4 +1,5 @@
 // 15C two-variable statistics. Sums live in R2–R7: n, Σx, Σx², Σy, Σy², Σxy.
+// Σ+ / Σ− also keep the points themselves in S.data, for medians and curve fits (statistics pad).
 import { E, done } from '../core/precision.js';
 import { S } from '../core/state.js';
 import { finalize, push } from '../core/stack.js';
@@ -9,10 +10,12 @@ export const sigma = sg => () => {
   const x = S.x, y = S.y, R = S.R;
   const acc = (i, v) => { R[i] = done(sg > 0 ? R[i].plus(v) : R[i].minus(v)); };
   acc(2, 1); acc(3, x); acc(4, x.times(x)); acc(5, y); acc(6, y.times(y)); acc(7, x.times(y));
+  if (sg > 0) S.data.push([x, y]);
+  else { for (let i = S.data.length - 1; i >= 0; i--) if (S.data[i][0].eq(x) && S.data[i][1].eq(y)) { S.data.splice(i, 1); break; } }
   S.last = x; S.x = R[2]; S.lift = false;
 };
 
-function sums(min) {
+export function sums(min) {
   const [n, sx, sx2, sy, sy2, sxy] = S.R.slice(2, 8);
   if (n.lt(min)) throw E(2);
   return {

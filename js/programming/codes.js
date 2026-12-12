@@ -1,5 +1,6 @@
 // How instructions look: 15C-style key codes (row, column) and readable mnemonics.
 import { KEYS, KM } from '../keys.js';
+import { PADKEYS } from '../pad/index.js';
 
 /** Key code: row digit + column digit (column 10 → 0); digit keys show as the digit. */
 export const CODE = {};
@@ -8,9 +9,9 @@ Object.assign(CODE, { f: 42, g: 43, h: 41, sto: 44, rcl: 45, dot: 48, sig: 49, a
 for (let d = 0; d <= 9; d++) CODE[String(d)] = d;
 
 /** Codes for an instruction's keys, each two characters wide: ['42','21','11'] */
-export const keyCodes = ins => ins.keys.map(k => String(CODE[k]).padStart(2, ' '));
+export const keyCodes = ins => ins.keys.flatMap(k => PADKEYS[k] ? PADKEYS[k].code.map(c => String(c).padStart(2, '0')) : [String(CODE[k]).padStart(2, ' ')]);
 
-const label = op => { const [layer, id] = op.split(':'); return layer ? KM[id][layer] : KM[id].main; };
+const label = op => { if (PADKEYS[op]) return PADKEYS[op].label; const [layer, id] = op.split(':'); return layer ? KM[id][layer] : KM[id].main; };
 const AR = { add: '+', sub: '−', mul: '×', div: '÷' };
 export const regName = r => typeof r === 'number' ? (r < 10 ? String(r) : '.' + (r - 10)) : ({ sig: 'Σ+', ran: 'RAN#' }[r] || r);
 

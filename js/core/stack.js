@@ -52,6 +52,15 @@ export const binary = (fn, o = {}) => () => {
   else { const [a, b] = realOrAuto(() => fn(y, x), () => o.cx(C(y, yi), C(x, xi)), o); re = a; if (b) im = b; }
   S.last = x; S.lasti = xi; S.x = re; S.xi = im; dropStack(); S.lift = true;
 };
+/** Wrap f(z, y, x) as a keystroke: three arguments in, one result in X; T fills Y and Z. */
+export const ternary = fn => () => {
+  finalize(); const x = S.x, y = S.y, z = S.z;
+  if ([x, y, z].some(isMat)) throw E(1);
+  const r = done(fn(z, y, x));
+  S.last = x; S.lasti = S.xi; S.x = r; S.xi = zero(); S.y = S.t; S.yi = S.ti; S.z = S.t; S.zi = S.ti; S.lift = true;
+};
+/** Push two results: b to Y, a to X (like x̄ and s). */
+export const push2 = (a, b) => { push(done(b)); push(done(a)); };
 /** Wrap a constant or generator as a keystroke that pushes its value. */
 export const pushC = f => () => { finalize(); push(done(f())); };
 

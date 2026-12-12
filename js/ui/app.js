@@ -6,6 +6,7 @@ import { press, fail } from '../core/dispatch.js';
 import { step } from '../programming/runner.js';
 import { mnemonic, keyCodes } from '../programming/codes.js';
 import { KEYS } from '../keys.js';
+import { PADS } from '../pad/index.js';
 import { lcdCells, valueCells } from './display.js';
 import { isCx, MATS } from '../core/state.js';
 import { isMat } from '../core/matref.js';
@@ -49,6 +50,20 @@ export function start() {
       `<span class="mn">${m}</span>${sh ? '' : `<span class="gl">${g}</span>`}</button><div class="hl">${h}</div></div>`;
   }).join('');
 
+  /* extension keypad */
+  let tab = 'stat';
+  try { tab = localStorage.getItem('mp15-tab') || 'stat'; } catch (e) {}
+  function renderPad() {
+    $('#padtabs').innerHTML = PADS.map(p => `<button class="tab" role="tab" data-tab="${p.id}" aria-selected="${p.id === tab}">${p.title}</button>`).join('');
+    const pad = PADS.find(p => p.id === tab) || PADS[0];
+    $('#pad').innerHTML = pad.soon ? `<p class="soon">${pad.soon}.</p>` : pad.groups.map(g =>
+      `<div class="pg"><h3>${g.name}</h3><div>${g.keys.map(k =>
+        `<button class="pk" data-id="p:${pad.id}.${k.id}" title="${k.hint}"><b>${k.label}</b><small>${k.hint}</small></button>`).join('')}</div></div>`).join('');
+  }
+  renderPad();
+  $('#padtabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.tab; try { localStorage.setItem('mp15-tab', tab); } catch (e2) {} renderPad(); });
+  $('#pad').addEventListener('click', e => { const b = e.target.closest('.pk'); if (b) key(b.dataset.id); });
+
   function render() {
     digitsEl.innerHTML = lcdCells(temp).map(o =>
       `<div class="cell">${o.c === ' ' ? '' : o.c}${o.m ? `<i class="${o.m === ',' ? 'c' : ''}"></i>` : ''}</div>`).join('');
@@ -59,6 +74,7 @@ export function start() {
     const cxs = (v, vi) => fullStr(v) + (isCx() && !isMat(v) ? (vi.isNeg() ? ' − ' : ' + ') + fullStr(vi.abs()) + ' i' : '');
     $('#stack').innerHTML = st.map(([k, v, vi]) => `<div class="row${k === 'X' ? ' x' : ''}"><span>${k}</span><code>${cxs(v, vi)}</code></div>`).join('');
     renderMatrices();
+    renderData();
     $('#regs').innerHTML = S.R.map((v, i) => `<div><b>${i === 20 ? 'I' : 'R' + (i < 10 ? i : '.' + (i - 10))}</b> ${fullStr(v)}</div>`).join('');
     renderListing();
     const p = S.pend;
@@ -66,6 +82,11 @@ export function start() {
       (p ? ` · waiting for the rest of ${mnemonic({ op: p.op, a: {} }).trim()}` : '') + (S.user ? ' · USER' : '') + (S.autoCx ? ' · AUTO C' : '');
   }
 
+  function renderData() {
+    const d = S.data, short = v => { const r = v.toSD(10); return r.isZero() ? '0' : (r.e >= -5 && r.e < 10 ? r.toFixed() : r.toExponential().replace('e+', 'e')); };
+    $('#dcount').textContent = `${d.length} point${d.length === 1 ? '' : 's'} · fit ${S.fit}`;
+    $('#dtab').innerHTML = d.length ? '<tr><th>#</th><th>x</th><th>y</th></tr>' + d.map(([x, y], i) => `<tr><td>${i + 1}</td><td>${short(x)}</td><td>${short(y)}</td></tr>`).join('') : '';
+  }
   function renderMatrices() {
     const short = v => { const r = v.toSD(10); return r.isZero() ? '0' : (r.e >= -5 && r.e < 10 ? r.toFixed() : r.toExponential().replace('e+', 'e')); };
     $('#mats').innerHTML = MATS.map(n => {

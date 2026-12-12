@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MP-15 multiprecision RPN calculator</title>
-<meta name="claude:search" content="A working RPN scientific calculator in the style of the classic 15C, with gold f, blue g and a new coral h shift layer. You key in numbers with ENTER, use trig, logs, statistics, registers and display modes, write keystroke programs, use SOLVE and numerical integration, and work with complex numbers and matrices. Every result is computed to 10–1000 significant digits. It looks like a dark landscape pocket calculator with a grey-green LCD, with a full-precision stack panel below. Also called an HP-15C emulator, multiprecision calculator or RPN calculator.">
+<meta name="claude:search" content="A working RPN scientific calculator in the style of the classic 15C, with gold f, blue g and a new coral h shift layer. You key in numbers with ENTER, use trig, logs, statistics, registers and display modes, write keystroke programs, use SOLVE and numerical integration, and work with complex numbers and matrices. A second keypad adds probability distributions, confidence intervals, t tests and curve fits. Every result is computed to 10–1000 significant digits. It looks like a dark landscape pocket calculator with a grey-green LCD, with a full-precision stack panel below. Also called an HP-15C emulator, multiprecision calculator or RPN calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Inter:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
@@ -39,6 +39,12 @@
   <div class="status" id="msg" role="status"></div>
 </main>
 
+<section class="padwrap wrap" aria-label="Extension keypad">
+  <div class="tabs" role="tablist" id="padtabs"></div>
+  <div class="pad" id="pad"></div>
+  <p class="padnote">Arguments come from the stack, last one in X. For example, for t CDF put ν in Y and t in X. Pad keys can be recorded in programs.</p>
+</section>
+
 <section class="panel wrap">
   <div>
     <h2>Full-precision stack</h2>
@@ -54,6 +60,11 @@
       <summary>Program memory <span id="pcount" class="mode"></span></summary>
       <ol class="plist" id="plist"></ol>
       <div class="ctl"><button class="btn" id="copyprog">Copy listing</button></div>
+    </details>
+    <details>
+      <summary>Statistics data <span id="dcount" class="mode"></span></summary>
+      <div class="scroll"><table class="dtab" id="dtab"></table></div>
+      <p class="mode">Σ+ adds the point (x in X, y in Y), Σ− removes it, and f CLEAR Σ clears all.</p>
     </details>
     <details>
       <summary>Matrices A–E</summary>
@@ -84,8 +95,9 @@
     <ul class="phase">
       <li><span>1 ✓</span>15C keyboard, RPN stack, scientific, statistics, registers, display modes, multiprecision core</li>
       <li><span>1b ✓</span>Keystroke programming, SOLVE, ∫ᵧˣ</li>
-      <li class="now"><span>1c ✓</span>Complex mode, matrices</li>
-      <li><span>2</span>Financial and advanced statistics (12C-style TVM, NPV, IRR, distributions)</li>
+      <li><span>1c ✓</span>Complex mode, matrices</li>
+      <li class="now"><span>2a ✓</span>Extension keypad; statistics: distributions, inference, curve fits</li>
+      <li><span>2b</span>Finance (12C-style TVM, NPV, IRR, amortization, bonds)</li>
       <li><span>3</span>Abramowitz &amp; Stegun special functions on h</li>
       <li><span>4</span>Numerical analysis toolkit</li>
       <li><span>5</span>Symbolic algebra and integral tables</li>

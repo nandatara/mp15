@@ -16,6 +16,7 @@ const fresh = () => ({
   xi: zero(), yi: zero(), zi: zero(), ti: zero(), lasti: zero(),   // imaginary stack (complex mode)
   R: Array.from({ length: NREG }, zero),
   M: emptyMats(), result: 'C',                                    // matrices A–E and the RESULT matrix
+  data: [], fit: 'LIN',                                           // Σ+ data points [x, y] and the curve-fit model
   disp: 'FIX', n: 4, ang: 'DEG',
   lift: true, on: true, user: false,
   autoCx: false,                                                  // h AUTO C: switch to complex instead of Error 0
@@ -48,6 +49,7 @@ export function setPrecision(n) {
   for (const k of [...STK, ...IMG]) S[k] = sd(S[k], n);
   S.R = S.R.map(v => sd(v, n));
   for (const m of Object.values(S.M)) m.v = m.v.map(v => v.toSD(n));
+  S.data = S.data.map(([x, y]) => [x.toSD(n), y.toSD(n)]);
   hooks.precChanged(n);
 }
 
@@ -62,6 +64,7 @@ export function save() {
   try {
     const o = { P: getP(), R: S.R.map(String), disp: S.disp, n: S.n, ang: S.ang, lift: S.lift, on: S.on,
       user: S.user, autoCx: S.autoCx, flags: S.flags, prog: S.prog.map(({ op, a, keys }) => ({ op, a, keys })), result: S.result,
+      data: S.data.map(p => p.map(String)), fit: S.fit,
       M: Object.fromEntries(MATS.map(n => [n, { r: S.M[n].r, c: S.M[n].c, v: S.M[n].v.map(String) }])) };
     for (const k of [...STK, ...IMG]) o[k] = String(S[k]);
     localStorage.setItem(KEY, JSON.stringify(o));
@@ -80,5 +83,7 @@ export function load() {
     if (Array.isArray(o.prog)) S.prog = o.prog;
     if (o.M) for (const n of MATS) if (o.M[n]) S.M[n] = { r: o.M[n].r, c: o.M[n].c, v: o.M[n].v.map(v => new D(v)) };
     if (o.result) S.result = o.result;
+    if (Array.isArray(o.data)) S.data = o.data.map(([x, y]) => [new D(x), new D(y)]);
+    if (o.fit) S.fit = o.fit;
   } catch (e) { /* missing or corrupt: keep defaults */ }
 }

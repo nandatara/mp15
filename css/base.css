@@ -48,3 +48,5 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .mat{font-size:15px}.mat b{color:var(--gold)}.mat em{font-style:normal;color:var(--mute);font-size:13px}
 .mat table{border-collapse:collapse;margin-top:4px;font:13px/1.4 'Share Tech Mono',monospace}
 .mat td{border:1px solid var(--line);padding:2px 8px;text-align:right}
+.dtab{border-collapse:collapse;margin-top:8px;font:13px/1.4 'Share Tech Mono',monospace}
+.dtab td,.dtab th{border:1px solid var(--line);padding:2px 10px;text-align:right}.dtab th{color:var(--mute);font-weight:400}

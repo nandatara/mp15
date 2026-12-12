@@ -51,6 +51,18 @@ synchronously (`runSync`).
   A function with no `mat` version gives Error 1 on a matrix.
   A function with no `cx` version acts on the real part only, as on the 15C.
 
+## The extension keypad
+
+`js/pad/index.js` lists the tabs, and each tab (`js/pad/stats.js`, …) lists groups of keys, each with
+`{ id, label, hint, op }`. A pad key is an ordinary instruction with op `p:<tab>.<key>`:
+
+- `padOps()` merges the keys into `OPS`, so they run like any other key and can be recorded in programs.
+- In program mode a pad key shows two codes: the tab's code (Statistics = 51) and the key's number.
+- To add a tab, write `js/pad/<name>.js` like `stats.js` and list it in `PADS`. Placeholder tabs have `soon` text.
+
+Wrappers for stack conventions: `unary` (X), `binary` (Y, X), `ternary` (Z, Y, X), and `push2(a, b)`
+(a to X, b to Y).
+
 ## Rules that keep it extensible
 
 1. **Maths functions are pure.** They take and return `Decimal` values, and they throw `E(0)` when the argument is outside the domain.

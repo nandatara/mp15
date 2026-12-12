@@ -51,6 +51,7 @@ export function fail(e) {
   else { console.error(e); S.error = [S.x, S.y, S.z, S.t].some(isMat) ? 1 : 0; }   // a number op given a matrix
 }
 function nyiMsg(op) {
+  if (op.startsWith('p:')) return 'That key isn\'t available yet.';
   const [layer, id] = op.split(':'), lab = layer ? KM[id][layer] : KM[id].main;
   return `<b>${layer ? layer + ' ' : ''}${lab}</b> isn't available yet.`;
 }
@@ -77,6 +78,11 @@ export function press(id) {
   if (S.error !== null) { S.error = null; S.shift = null; S.pend = null; return; }               // any key clears an error
   if (id === 'f' || id === 'g' || id === 'h') { S.shift = id; return; }
 
+  if (id.startsWith('p:')) {                                       // extension keypad: a complete instruction
+    S.shift = null; S.pend = null;
+    try { complete({ op: id, keys: [id] }); } catch (e) { fail(e); }
+    return save();
+  }
   let layer = S.shift || ''; S.shift = null;
   // USER mode swaps the unshifted and f functions of the A–E keys
   if (S.user && !S.pend && ROW1.includes(id) && (layer === '' || layer === 'f')) layer = layer ? '' : 'f';
