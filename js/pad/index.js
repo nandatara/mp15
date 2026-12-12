@@ -3,12 +3,13 @@
 // and recorded in programs. In program mode it shows as two codes: the tab's code and the key's number.
 import { STATS } from './stats.js';
 import { FINANCE } from './finance.js';
+import { SPECIAL } from './special.js';
 
 /** Tabs in order. A tab with `soon` is a placeholder for a later phase. */
 export const PADS = [
   STATS,
   FINANCE,
-  { id: 'spec', title: 'Special functions', soon: 'Phase 3: Abramowitz & Stegun functions' },
+  SPECIAL,
   { id: 'num', title: 'Numerical analysis', soon: 'Phase 4: roots, interpolation, quadrature, ODEs, linear algebra' },
 ];
 

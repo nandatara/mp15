@@ -55,3 +55,27 @@ export function fact(x) {
   if (isInt(x)) { if (x.isNeg()) throw E(0); if (x.lte(3000)) return bigFact(x.toNumber()); }
   return gamma(x.plus(1));
 }
+
+/** Digamma ψ(x) = Γ′(x)/Γ(x) (A&S 6.3): shift x up past the precision, apply the asymptotic series
+ *  ψ(z) ~ ln z − 1/(2z) − Σ B₂ₖ/(2k·z²ᵏ), then subtract Σ 1/(x+j). Negative x by reflection. */
+export function digamma(x) {
+  if (isInt(x) && x.lte(0)) throw E(0);
+  if (x.isNeg()) return withPrec(20, () => { const pi = PI(); return digamma(new D(1).minus(x)).minus(pi.div(D.tan(pi.times(x)))); });
+  return withPrec(25, () => {
+    const wp = D.precision, N = Math.max(0, Math.ceil(wp - x.toNumber()));
+    let s = new D(0); for (let j = 0; j < N; j++) s = s.plus(new D(1).div(x.plus(j)));
+    const z = x.plus(N), z2 = z.times(z), eps = new D(10).pow(-wp - 2);
+    let r = z.ln().minus(new D(1).div(z.times(2))), zp = z2;
+    for (let k = 1; k < 4 * wp; k++) {
+      const t = bern2k(k).div(2 * k).div(zp); r = r.minus(t);
+      if (t.abs().lt(eps)) break; zp = zp.times(z2);
+    }
+    return r.minus(s);
+  });
+}
+/** 1/Γ(x), which is 0 at the poles. */
+export const rgamma = x => (isInt(x) && x.lte(0)) ? new D(0) : new D(1).div(gamma(x));
+/** Beta function B(a, b) = Γ(a)Γ(b)/Γ(a+b) (A&S 6.2) */
+export function betaFn(a, b) {
+  return withPrec(10, () => gamma(a).times(gamma(b)).times(rgamma(a.plus(b))));
+}

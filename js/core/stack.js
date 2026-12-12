@@ -59,6 +59,13 @@ export const ternary = fn => () => {
   const r = done(fn(z, y, x));
   S.last = x; S.lasti = S.xi; S.x = r; S.xi = zero(); S.y = S.t; S.yi = S.ti; S.z = S.t; S.zi = S.ti; S.lift = true;
 };
+/** Wrap f(t, z, y, x) as a keystroke: all four stack registers in, one result in X (Y, Z, T get the old T). */
+export const quaternary = fn => () => {
+  finalize(); const x = S.x, y = S.y, z = S.z, t = S.t;
+  if ([x, y, z, t].some(isMat)) throw E(1);
+  const r = done(fn(t, z, y, x));
+  S.last = x; S.lasti = S.xi; S.x = r; S.xi = zero(); S.y = S.z = t; S.yi = S.zi = S.ti; S.lift = true;
+};
 /** Push two results: b to Y, a to X (like x̄ and s). */
 export const push2 = (a, b) => { push(done(b)); push(done(a)); };
 /** Wrap a constant or generator as a keystroke that pushes its value. */

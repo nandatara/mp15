@@ -84,8 +84,9 @@ mp15/
 │   ├── core/                  precision, state, stack, executor, dispatcher
 │   ├── functions/             elementary, trig, integer, statistics, complex, matrix,
 │   │   │                      distributions, regression, finance
-│   │   └── special/           A&S functions: gamma, erf, incomplete gamma and beta
-│   ├── pad/                   extension keypad: index.js (tabs), stats.js, finance.js
+│   │   └── special/           A&S functions: gamma, erf, incomplete, expint, bessel,
+│   │                          elliptic, orthopoly, zeta, hypergeometric, constants
+│   ├── pad/                   extension keypad: index.js (tabs), stats.js, finance.js, special.js
 │   ├── ui/                    DOM: app.js, display.js
 │   ├── programming/           assembler, runner, SOLVE, ∫ (phase 1b)
 │   ├── finance/               phase 2
@@ -104,7 +105,8 @@ mp15/
 | 1c ✅ | Complex mode, matrices |
 | 2a ✅ | Extension keypad; statistics: distributions, inference, curve fits |
 | 2b ✅ | Finance: TVM, NPV, IRR, amortization, depreciation, bonds, dates |
-| 3 | Abramowitz & Stegun special functions |
+| 3a ✅ | Special functions (real arguments): Γ, ψ, B, incomplete Γ/B, E₁, Ei, Si, Ci, erfc, Fresnel, Bessel J/Y/I/K, spherical, Airy, elliptic K/E, AGM, orthogonal polynomials, ζ, Bernoulli/Euler numbers, ₂F₁, ₁F₁ |
+| 3b | Complex arguments for Γ, ζ, Bessel; more A&S chapters |
 | 4 | Numerical analysis toolkit |
 | 5 | Symbolic algebra and integral tables |
 
