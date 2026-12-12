@@ -10,7 +10,7 @@
 .cell::before{content:'8';position:absolute;inset:0;opacity:.06}
 .cell i{position:absolute;right:-.75cqw;bottom:.35cqw;width:.75cqw;height:.75cqw;background:#1c2018;border-radius:.1cqw}
 .cell i.c::after{content:'';position:absolute;left:.15cqw;top:.7cqw;width:.35cqw;height:.75cqw;background:#1c2018;transform:skewX(-20deg)}
-.ann{display:flex;gap:2.4cqw;height:2cqw;padding-left:4.4cqw;font:700 1.3cqw/2cqw 'Archivo Narrow',sans-serif;color:#1c2018}
+.ann{display:flex;gap:1.9cqw;height:2cqw;padding-left:4.4cqw;font:700 1.3cqw/2cqw 'Archivo Narrow',sans-serif;color:#1c2018}
 .ann span{visibility:hidden}.ann span.on{visibility:visible}
 .brand{flex:1;display:flex;flex-direction:column;align-items:flex-end;gap:1.2cqw}
 .brand .nm{font:700 3.4cqw/1 'Archivo Narrow',sans-serif;color:#2a2724}

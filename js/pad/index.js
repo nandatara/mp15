@@ -2,11 +2,12 @@
 // A pad key is an ordinary instruction with op 'p:<tab>.<key>', so it can be used from the keyboard
 // and recorded in programs. In program mode it shows as two codes: the tab's code and the key's number.
 import { STATS } from './stats.js';
+import { FINANCE } from './finance.js';
 
 /** Tabs in order. A tab with `soon` is a placeholder for a later phase. */
 export const PADS = [
   STATS,
-  { id: 'fin', title: 'Finance', soon: 'Phase 2b: time value of money, NPV, IRR, amortization, bonds, dates' },
+  FINANCE,
   { id: 'spec', title: 'Special functions', soon: 'Phase 3: Abramowitz & Stegun functions' },
   { id: 'num', title: 'Numerical analysis', soon: 'Phase 4: roots, interpolation, quadrature, ODEs, linear algebra' },
 ];

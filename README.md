@@ -50,6 +50,15 @@ Arguments come from the stack, with the last one in X:
 BEST, a b, ŷ, x̂, r            → curve fits (LIN, EXP, LOG, PWR) on the Σ+ points
 ```
 
+## Finance keypad in brief
+
+```
+360 n   0.5 i   200000 PV   0 FV   PMT   → −1199.101050305504789182922487368951830074…
+i                                       → 0.5   (pressed straight after a TVM key, it solves)
+−1000 CF₀  300 CFj  400 CFj  500 CFj  IRR   → 8.896339469334993531776567968686894276…
+4.75 i  6.75 PMT  4.282004 ENTER 6.042018  PRICE   → 120.38 (accrued 2.69), as in the 12C manual
+```
+
 ## Run the tests
 
 You need Node 20 or later.
@@ -74,9 +83,9 @@ mp15/
 │   ├── ops.js                 key → function table (extend this)
 │   ├── core/                  precision, state, stack, executor, dispatcher
 │   ├── functions/             elementary, trig, integer, statistics, complex, matrix,
-│   │   │                      distributions, regression
+│   │   │                      distributions, regression, finance
 │   │   └── special/           A&S functions: gamma, erf, incomplete gamma and beta
-│   ├── pad/                   extension keypad: index.js (tabs), stats.js
+│   ├── pad/                   extension keypad: index.js (tabs), stats.js, finance.js
 │   ├── ui/                    DOM: app.js, display.js
 │   ├── programming/           assembler, runner, SOLVE, ∫ (phase 1b)
 │   ├── finance/               phase 2
@@ -94,7 +103,7 @@ mp15/
 | 1b ✅ | Keystroke programming, SOLVE, ∫ᵧˣ |
 | 1c ✅ | Complex mode, matrices |
 | 2a ✅ | Extension keypad; statistics: distributions, inference, curve fits |
-| 2b | Finance (12C-style TVM, NPV, IRR, amortization, bonds, dates) |
+| 2b ✅ | Finance: TVM, NPV, IRR, amortization, depreciation, bonds, dates |
 | 3 | Abramowitz & Stegun special functions |
 | 4 | Numerical analysis toolkit |
 | 5 | Symbolic algebra and integral tables |

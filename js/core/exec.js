@@ -7,6 +7,7 @@ import { OPS, AR, HYP_CX, AHYP_CX } from '../ops.js';
 import * as Tr from '../functions/trig.js';
 import * as Mx from '../functions/matrix.js';
 import { CONTROL } from '../programming/runner.js';
+import { FIN_KEEP } from '../pad/finance.js';
 
 /** Register argument → index into S.R. I is register 20; (i) uses the integer part of I. */
 export function regIndex(r) {
@@ -111,6 +112,11 @@ export const known = op => !!(CONTROL[op] || ARGOPS[op] || OPS[op] || /^:(\d|dot
 
 /** Execute one instruction. Control ops may return 'stop' / 'subret' to the runner. */
 export function exec(ins, ctx) {
+  const op = ins.op, r = run(ins, ctx);
+  if (!FIN_KEEP.has(op)) S.finFresh = true;           // a number was keyed or calculated: TVM keys store next
+  return r;
+}
+function run(ins, ctx) {
   const op = ins.op;
   if (CONTROL[op]) return CONTROL[op](ins, ctx);
   if (ARGOPS[op]) return ARGOPS[op](ins, ctx);

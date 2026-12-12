@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MP-15 multiprecision RPN calculator</title>
-<meta name="claude:search" content="A working RPN scientific calculator in the style of the classic 15C, with gold f, blue g and a new coral h shift layer. You key in numbers with ENTER, use trig, logs, statistics, registers and display modes, write keystroke programs, use SOLVE and numerical integration, and work with complex numbers and matrices. A second keypad adds probability distributions, confidence intervals, t tests and curve fits. Every result is computed to 10–1000 significant digits. It looks like a dark landscape pocket calculator with a grey-green LCD, with a full-precision stack panel below. Also called an HP-15C emulator, multiprecision calculator or RPN calculator.">
+<meta name="claude:search" content="A working RPN scientific calculator in the style of the classic 15C, with gold f, blue g and a new coral h shift layer. You key in numbers with ENTER, use trig, logs, statistics, registers and display modes, write keystroke programs, use SOLVE and numerical integration, and work with complex numbers and matrices. A second keypad adds probability distributions, confidence intervals, t tests, curve fits and HP-12C-style finance. Every result is computed to 10–1000 significant digits. It looks like a dark landscape pocket calculator with a grey-green LCD, with a full-precision stack panel below. Also called an HP-15C emulator, multiprecision calculator or RPN calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Inter:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
@@ -25,7 +25,7 @@
       <div class="bezel">
         <div class="lcdwin"><div class="lcd">
           <div class="digits" id="digits"></div>
-          <div class="ann" id="ann"><span data-a="USER">USER</span><span data-a="C">C</span><span data-a="f">f</span><span data-a="g">g</span><span data-a="h">h</span><span data-a="RAD">RAD</span><span data-a="GRAD">GRAD</span><span data-a="PRGM">PRGM</span></div>
+          <div class="ann" id="ann"><span data-a="USER">USER</span><span data-a="C">C</span><span data-a="f">f</span><span data-a="g">g</span><span data-a="h">h</span><span data-a="RAD">RAD</span><span data-a="GRAD">GRAD</span><span data-a="BEGIN">BEGIN</span><span data-a="DMY">D.MY</span><span data-a="PRGM">PRGM</span></div>
         </div></div>
         <div class="brand">
           <div class="nm">MP-15</div>
@@ -67,6 +67,11 @@
       <p class="mode">Σ+ adds the point (x in X, y in Y), Σ− removes it, and f CLEAR Σ clears all.</p>
     </details>
     <details>
+      <summary>Financial registers</summary>
+      <div class="regs" id="finregs"></div>
+      <div class="scroll"><table class="dtab" id="cftab"></table></div>
+    </details>
+    <details>
       <summary>Matrices A–E</summary>
       <div class="mats" id="mats"></div>
       <p class="mode">Elements are shown to 10 digits here; they are stored at full working precision.</p>
@@ -90,14 +95,16 @@
     <h2 style="margin-top:18px">Complex numbers and matrices</h2>
     <p><b>Complex:</b> key in the real part, ENTER, then the imaginary part, and press <b>f I</b>. The <b>C</b> annunciator lights up, the display shows the real part, and <b>f (i)</b> shows the imaginary part. <b>Re⇄Im</b> swaps the two parts, and <b>g CF 8</b> leaves complex mode. With <b>h AUTO C</b> on, √−1, ln −1, asin 2 and similar switch to complex mode on their own instead of giving Error 0. Arithmetic, √x, x², eˣ, LN, yˣ, 10ˣ, LOG, 1/x, ABS and all the trig and hyperbolic functions work on complex numbers. Complex trig uses radians.</p>
     <p><b>Matrices:</b> put rows in Y and columns in X, then press <b>f DIM</b> and a letter A–E. Press <b>f MATRIX 1</b> to set R0 = R1 = 1. Then, in USER mode, <b>STO A</b> fills the matrix element by element. <b>RCL MATRIX A</b> puts A on the stack, where <b>+ − × ÷</b> and <b>1/x</b> write their result to the RESULT matrix (<b>f RESULT</b> chooses it; C at the start). With matrices B in Y and A in X, <b>÷</b> solves A·X = B. <b>MATRIX 4</b> transposes, <b>7</b>/<b>8</b> give norms and <b>9</b> the determinant.</p>
+    <h2 style="margin-top:18px">Finance keys</h2>
+    <p>As on the HP-12C: key in a number and press <b>n</b>, <b>i</b>, <b>PV</b>, <b>PMT</b> or <b>FV</b> to store it. Press one of those keys straight after another one to solve for that value. Money paid out is negative, and i is the rate per period, in percent. <b>AMORT</b> rounds each period's interest to the FIX setting. For a bond, i is the yield and PMT the coupon. Dates are M.DDYYYY (or D.MMYYYY after <b>D.MY</b>).</p>
     <p>Keyboard: digits, <kbd>.</kbd>, <kbd>+ − * /</kbd>, <kbd>Enter</kbd>, <kbd>Backspace</kbd>, <kbd>f</kbd> <kbd>g</kbd> <kbd>h</kbd>, <kbd>e</kbd> EEX, <kbd>n</kbd> CHS, <kbd>x</kbd> x⇄y, <kbd>r</kbd> R/S, <kbd>Esc</kbd> clears a prefix. Your stack, registers and program are kept between visits.</p>
     <h2 style="margin-top:18px">Roadmap</h2>
     <ul class="phase">
       <li><span>1 ✓</span>15C keyboard, RPN stack, scientific, statistics, registers, display modes, multiprecision core</li>
       <li><span>1b ✓</span>Keystroke programming, SOLVE, ∫ᵧˣ</li>
       <li><span>1c ✓</span>Complex mode, matrices</li>
-      <li class="now"><span>2a ✓</span>Extension keypad; statistics: distributions, inference, curve fits</li>
-      <li><span>2b</span>Finance (12C-style TVM, NPV, IRR, amortization, bonds)</li>
+      <li><span>2a ✓</span>Extension keypad; statistics: distributions, inference, curve fits</li>
+      <li class="now"><span>2b ✓</span>Finance: TVM, NPV, IRR, amortization, depreciation, bonds, dates</li>
       <li><span>3</span>Abramowitz &amp; Stegun special functions on h</li>
       <li><span>4</span>Numerical analysis toolkit</li>
       <li><span>5</span>Symbolic algebra and integral tables</li>

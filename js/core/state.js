@@ -10,6 +10,8 @@ export const MATS = ['A', 'B', 'C', 'D', 'E'];
 const STK = ['x', 'y', 'z', 't', 'last'];
 const IMG = ['xi', 'yi', 'zi', 'ti', 'lasti'];
 
+const freshFin = () => ({ n: zero(), i: zero(), pv: zero(), pmt: zero(), fv: zero(), begin: false, dmy: false, cf: [] });
+const FINREG = ['n', 'i', 'pv', 'pmt', 'fv'];
 const emptyMats = () => Object.fromEntries(MATS.map(n => [n, { r: 0, c: 0, v: [] }]));
 const fresh = () => ({
   x: zero(), y: zero(), z: zero(), t: zero(), last: zero(),
@@ -17,6 +19,7 @@ const fresh = () => ({
   R: Array.from({ length: NREG }, zero),
   M: emptyMats(), result: 'C',                                    // matrices A–E and the RESULT matrix
   data: [], fit: 'LIN',                                           // Σ+ data points [x, y] and the curve-fit model
+  fin: freshFin(), finFresh: true,                                // financial registers; finFresh: a number was keyed or calculated
   disp: 'FIX', n: 4, ang: 'DEG',
   lift: true, on: true, user: false,
   autoCx: false,                                                  // h AUTO C: switch to complex instead of Error 0
@@ -50,6 +53,8 @@ export function setPrecision(n) {
   S.R = S.R.map(v => sd(v, n));
   for (const m of Object.values(S.M)) m.v = m.v.map(v => v.toSD(n));
   S.data = S.data.map(([x, y]) => [x.toSD(n), y.toSD(n)]);
+  for (const k of FINREG) S.fin[k] = S.fin[k].toSD(n);
+  S.fin.cf = S.fin.cf.map(c => ({ v: c.v.toSD(n), nj: c.nj }));
   hooks.precChanged(n);
 }
 
@@ -65,6 +70,7 @@ export function save() {
     const o = { P: getP(), R: S.R.map(String), disp: S.disp, n: S.n, ang: S.ang, lift: S.lift, on: S.on,
       user: S.user, autoCx: S.autoCx, flags: S.flags, prog: S.prog.map(({ op, a, keys }) => ({ op, a, keys })), result: S.result,
       data: S.data.map(p => p.map(String)), fit: S.fit,
+      fin: { ...Object.fromEntries(FINREG.map(k => [k, String(S.fin[k])])), begin: S.fin.begin, dmy: S.fin.dmy, cf: S.fin.cf.map(c => [String(c.v), String(c.nj)]) },
       M: Object.fromEntries(MATS.map(n => [n, { r: S.M[n].r, c: S.M[n].c, v: S.M[n].v.map(String) }])) };
     for (const k of [...STK, ...IMG]) o[k] = String(S[k]);
     localStorage.setItem(KEY, JSON.stringify(o));
@@ -85,5 +91,9 @@ export function load() {
     if (o.result) S.result = o.result;
     if (Array.isArray(o.data)) S.data = o.data.map(([x, y]) => [new D(x), new D(y)]);
     if (o.fit) S.fit = o.fit;
+    if (o.fin) {
+      for (const k of FINREG) S.fin[k] = new D(o.fin[k] || 0);
+      Object.assign(S.fin, { begin: !!o.fin.begin, dmy: !!o.fin.dmy, cf: (o.fin.cf || []).map(([v, nj]) => ({ v: new D(v), nj: new D(nj) })) });
+    }
   } catch (e) { /* missing or corrupt: keep defaults */ }
 }

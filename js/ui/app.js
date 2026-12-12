@@ -67,7 +67,7 @@ export function start() {
   function render() {
     digitsEl.innerHTML = lcdCells(temp).map(o =>
       `<div class="cell">${o.c === ' ' ? '' : o.c}${o.m ? `<i class="${o.m === ',' ? 'c' : ''}"></i>` : ''}</div>`).join('');
-    const on = { C: isCx(), USER: S.user, f: S.shift === 'f', g: S.shift === 'g', h: S.shift === 'h', RAD: S.ang === 'RAD', GRAD: S.ang === 'GRD', PRGM: S.prgm };
+    const on = { BEGIN: S.fin.begin, DMY: S.fin.dmy, C: isCx(), USER: S.user, f: S.shift === 'f', g: S.shift === 'g', h: S.shift === 'h', RAD: S.ang === 'RAD', GRAD: S.ang === 'GRD', PRGM: S.prgm };
     document.querySelectorAll('#ann [data-a]').forEach(s => s.classList.toggle('on', S.on && !!on[s.dataset.a]));
     if (S.shift) calc.dataset.s = S.shift; else delete calc.dataset.s;
     const st = [['T', S.t, S.ti], ['Z', S.z, S.zi], ['Y', S.y, S.yi], ['X', S.x, S.xi], ['LSTx', S.last, S.lasti]];
@@ -75,6 +75,7 @@ export function start() {
     $('#stack').innerHTML = st.map(([k, v, vi]) => `<div class="row${k === 'X' ? ' x' : ''}"><span>${k}</span><code>${cxs(v, vi)}</code></div>`).join('');
     renderMatrices();
     renderData();
+    renderFin();
     $('#regs').innerHTML = S.R.map((v, i) => `<div><b>${i === 20 ? 'I' : 'R' + (i < 10 ? i : '.' + (i - 10))}</b> ${fullStr(v)}</div>`).join('');
     renderListing();
     const p = S.pend;
@@ -82,6 +83,12 @@ export function start() {
       (p ? ` · waiting for the rest of ${mnemonic({ op: p.op, a: {} }).trim()}` : '') + (S.user ? ' · USER' : '') + (S.autoCx ? ' · AUTO C' : '');
   }
 
+  function renderFin() {
+    const f = S.fin;
+    $('#finregs').innerHTML = [['n', f.n], ['i', f.i], ['PV', f.pv], ['PMT', f.pmt], ['FV', f.fv]]
+      .map(([k, v]) => `<div><b>${k}</b> ${fullStr(v)}</div>`).join('') + `<div><b>mode</b> ${f.begin ? 'BEGIN' : 'END'} · ${f.dmy ? 'D.MY' : 'M.DY'}</div>`;
+    $('#cftab').innerHTML = f.cf.length ? '<tr><th>j</th><th>CFj</th><th>Nj</th></tr>' + f.cf.map((c, j) => `<tr><td>${j}</td><td>${fullStr(c.v)}</td><td>${c.nj}</td></tr>`).join('') : '';
+  }
   function renderData() {
     const d = S.data, short = v => { const r = v.toSD(10); return r.isZero() ? '0' : (r.e >= -5 && r.e < 10 ? r.toFixed() : r.toExponential().replace('e+', 'e')); };
     $('#dcount').textContent = `${d.length} point${d.length === 1 ? '' : 's'} · fit ${S.fit}`;
