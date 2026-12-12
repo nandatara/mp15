@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MP-15 multiprecision RPN calculator</title>
+<meta name="claude:search" content="A working RPN scientific calculator in the style of the classic 15C, with gold f, blue g and a new coral h shift layer. You key in numbers with ENTER, use trig, logs, statistics, registers and display modes, and every result is computed to 10–1000 significant digits. It looks like a dark landscape pocket calculator with a grey-green LCD, with a full-precision stack panel below. Also called an HP-15C emulator, multiprecision calculator or RPN calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Inter:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/calculator.css">
+<!-- Bare "decimal.js" imports resolve here. To work offline, put decimal.mjs in vendor/ and point this at ./vendor/decimal.mjs -->
+<script type="importmap">{"imports":{"decimal.js":"https://cdn.jsdelivr.net/npm/decimal.js@10.4.3/decimal.mjs"}}</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header class="wrap">
+  <h1>MP-15: the 15C keyboard, computed to as many digits as you like</h1>
+  <p>Phase 1 has the full 15C scientific keyboard in RPN, with <b>f</b>, <span style="color:var(--blue)">g</span> and a new <span style="color:var(--h)">h</span> layer. Every operation runs in decimal multiprecision: the display shows 10 digits, and the panel below shows the full value.</p>
+</header>
+
+<main class="wrap">
+  <div class="calc" id="calc">
+    <div class="body">
+      <div class="bezel">
+        <div class="lcdwin"><div class="lcd">
+          <div class="digits" id="digits"></div>
+          <div class="ann" id="ann"><span>USER</span><span data-a="f">f</span><span data-a="g">g</span><span data-a="h">h</span><span data-a="RAD">RAD</span><span data-a="GRAD">GRAD</span><span data-a="P">PREC</span></div>
+        </div></div>
+        <div class="brand">
+          <div class="nm">MP-15</div>
+          <div class="sub">Multiprecision RPN</div>
+          <button class="on" id="onkey" aria-label="On / off">ON</button>
+        </div>
+      </div>
+      <div class="kb" id="kb"></div>
+    </div>
+  </div>
+  <div class="status" id="msg" role="status"></div>
+</main>
+
+<section class="panel wrap">
+  <div>
+    <h2>Full-precision stack</h2>
+    <div class="stack" id="stack"></div>
+    <div class="ctl">
+      <label for="prec">Working precision</label>
+      <select id="prec"></select>
+      <button class="btn" id="copyx">Copy X</button>
+      <button class="btn" id="reset">Clear all memory</button>
+    </div>
+    <div class="mode" id="mode"></div>
+    <details>
+      <summary>Storage registers R0–R9, R.0–R.9</summary>
+      <div class="regs" id="regs"></div>
+      <p class="mode">R2–R7 hold the Σ+ sums: n, Σx, Σx², Σy, Σy², Σxy.</p>
+    </details>
+  </div>
+  <div class="tips">
+    <h2>Shift layers</h2>
+    <div class="lay">
+      <b style="color:var(--gold)">f</b><span>The 15C gold functions: FIX/SCI/ENG, HYP, →R, →H.MS, x!, L.R., CLEAR …</span>
+      <b style="color:var(--blue)">g</b><span>The 15C blue functions: x², LN, LOG, %, inverse trig, →P, LSTx, x̄, s …</span>
+      <b style="color:var(--h)">h</b><span>New layer: ∛x, 2ˣ, LOG₂, ˣ√y, MOD, SGN, GCD, LCM, HYPOT, e, Γ, lnΓ, erf. <b>PREC</b> sets precision from X, and <b>COPY</b> copies X at full precision.</span>
+    </div>
+    <p>Keyboard: digits, <kbd>.</kbd>, <kbd>+ − * /</kbd>, <kbd>Enter</kbd>, <kbd>Backspace</kbd>, <kbd>f</kbd> <kbd>g</kbd> <kbd>h</kbd>, <kbd>e</kbd> EEX, <kbd>n</kbd> CHS, <kbd>x</kbd> x⇄y, <kbd>Esc</kbd> clears a prefix. Your stack and registers are kept between visits.</p>
+    <h2 style="margin-top:18px">Roadmap</h2>
+    <ul class="phase">
+      <li class="now"><span>1</span>15C keyboard, RPN stack, scientific, statistics, registers, display modes, multiprecision core</li>
+      <li><span>1b</span>Keystroke programming, SOLVE, ∫ᵧˣ, complex mode, matrices</li>
+      <li><span>2</span>Financial and advanced statistics (12C-style TVM, NPV, IRR, distributions)</li>
+      <li><span>3</span>Abramowitz &amp; Stegun special functions on h</li>
+      <li><span>4</span>Numerical analysis toolkit</li>
+      <li><span>5</span>Symbolic algebra and integral tables</li>
+    </ul>
+  </div>
+</section>
+
+<noscript><p class="wrap">MP-15 needs JavaScript.</p></noscript>
+</body>
+</html>

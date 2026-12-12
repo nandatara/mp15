@@ -1,0 +1,14 @@
+{
+  "name": "mp15",
+  "version": "0.1.0",
+  "description": "MP-15: a multiprecision RPN calculator in the spirit of the HP-15C",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "serve": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "decimal.js": "10.4.3"
+  }
+}

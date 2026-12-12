@@ -1,0 +1,68 @@
+# MP-15
+
+A multiprecision RPN calculator in the spirit of the HP-15C. It has the familiar keyboard with gold **f** and blue **g** shifts, plus a third **h** layer for new functions.
+Every operation runs in decimal arithmetic at a working precision you choose, from 12 to 1000 significant digits.
+
+**Live:** `https://<your-username>.github.io/mp15/` (once GitHub Pages is on)
+
+## Run it locally
+
+The page uses JavaScript modules, which browsers won't load from `file://`. Serve the folder instead:
+
+```sh
+cd mp15
+python3 -m http.server 8000      # or: npm run serve
+```
+
+Then open <http://localhost:8000>.
+
+## Run the tests
+
+You need Node 20 or later.
+
+```sh
+npm install      # fetches decimal.js, used only by the tests
+npm test
+```
+
+## Project layout
+
+```
+mp15/
+├── index.html                 the page (GitHub Pages serves this)
+├── .nojekyll                  tells Pages to serve files as-is
+├── css/
+│   ├── base.css               page, header, panel
+│   └── calculator.css         body, LCD, keys
+├── js/
+│   ├── main.js                entry point
+│   ├── keys.js                keyboard layout and labels
+│   ├── ops.js                 key → function table (extend this)
+│   ├── core/                  precision, state, stack, dispatcher
+│   ├── functions/             elementary, trig, integer, statistics
+│   │   └── special/           A&S functions: gamma.js, erf.js, …
+│   ├── ui/                    DOM: app.js, display.js
+│   ├── programming/           phase 1b
+│   ├── finance/               phase 2
+│   ├── numerics/              phase 4
+│   └── symbolic/              phase 5
+├── tests/                     node --test, keystroke-driven
+└── docs/architecture.md       how the pieces fit, and how to add a function
+```
+
+## Roadmap
+
+| Phase | Scope |
+|---|---|
+| 1 ✅ | 15C keyboard, RPN, scientific, statistics, registers, display modes, multiprecision core |
+| 1b | Keystroke programming, SOLVE, ∫ᵧˣ, complex mode, matrices |
+| 2 | Financial (12C-style TVM, NPV, IRR) and advanced statistics |
+| 3 | Abramowitz & Stegun special functions |
+| 4 | Numerical analysis toolkit |
+| 5 | Symbolic algebra and integral tables |
+
+## Credits
+
+The arithmetic uses [decimal.js](https://github.com/MikeMcl/decimal.js) (MIT), loaded from jsDelivr through the import map in `index.html`.
+The display font is [DSEG](https://github.com/keshikan/DSEG) (OFL).
+The keyboard layout follows the HP-15C. This project is not affiliated with HP.
