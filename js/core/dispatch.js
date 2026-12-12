@@ -1,64 +1,103 @@
-// Keystroke dispatcher: shift keys, prefixes (FIX n, STO n, HYP …) and errors.
+// Keystroke dispatcher: shift keys, instruction assembly, program mode and errors.
 // press(id) is the single entry point for the UI and for tests.
-import { done } from './precision.js';
+//
+//   key ─▶ assembler (ARGSPEC/feed) ─▶ complete instruction ─┬─▶ program mode: insert as a step
+//                                                             └─▶ run mode: exec(ins, 'kbd')
+import { E, fullStr } from './precision.js';
 import { S, hooks, save } from './state.js';
-import { digit, push, unary } from './stack.js';
-import { OPS, AR, Tr } from '../ops.js';
+import { finalize } from './stack.js';
+import { exec, known } from './exec.js';
+import { clearPrefix } from '../ops.js';
+import { ARGSPEC, ROW1, feed } from '../programming/assembler.js';
+import { step } from '../programming/runner.js';
 import { KM } from '../keys.js';
 
-/** Returns true if the key completed or extended the pending prefix. */
-function handlePend(layer, id) {
-  const p = S.pend, d = /^\d$/.test(id) && !layer;
-  if (['FIX', 'SCI', 'ENG'].includes(p.t)) {
-    if (d) { S.disp = p.t; S.n = +id; S.pend = null; return true; }
-    return false;
+const MAXLINES = 999;
+
+/** Keys that act immediately and are never recorded in a program. */
+const NONPROG = {
+  'g:rs': () => { finalize(); S.prgm = !S.prgm; },                                      // P/R
+  ':sst': () => { if (S.prgm) S.pc = S.pc >= S.prog.length ? 0 : S.pc + 1; else singleStep(); }, // SST
+  'g:sst': () => { S.pc = S.pc <= 0 ? S.prog.length : S.pc - 1; },                     // BST
+  'f:rdn': () => {                                                                        // CLEAR PRGM
+    if (S.prgm) { S.prog = []; S.pc = 0; hooks.msg('Program memory cleared.'); } else { S.pc = 0; S.rets = []; }
+  },
+  'f:rcl': () => { S.user = !S.user; },                                                 // USER
+  'g:rcl': () => hooks.msg(`Program memory: <b>${S.prog.length}</b> of ${MAXLINES} lines. Registers R0–R9, R.0–R.9 and I.`), // MEM
+  'f:bsp': clearPrefix,                                                                   // CLEAR PREFIX
+  'h:8': () => { finalize(); hooks.copy(fullStr(S.x)); },                               // COPY
+};
+
+/** SST in run mode: execute one program line. */
+function singleStep() {
+  if (!S.prog.length) return;
+  S.running = true;
+  try { step(); } finally { S.running = false; }
+}
+
+/** Handle an error thrown while executing. Exported for the UI's program runner. */
+export function fail(e) {
+  S.running = false; S.pend = null;
+  if (e && e.calcErr !== undefined) S.error = e.calcErr;
+  else if (e && e.nyi) hooks.msg(nyiMsg(e.nyi));
+  else { console.error(e); S.error = 0; }
+}
+function nyiMsg(op) {
+  const [layer, id] = op.split(':'), lab = layer ? KM[id][layer] : KM[id].main;
+  return `<b>${layer ? layer + ' ' : ''}${lab}</b> belongs to phase 1c (complex mode and matrices).`;
+}
+
+/** A finished instruction: store it (program mode) or run it. */
+function complete(ins) {
+  if (ins.op === ':gto' && ins.a.line !== undefined) {          // GTO CHS nnn moves the line pointer
+    if (ins.a.line > S.prog.length) throw E(4);
+    S.pc = ins.a.line; return;
   }
-  if (p.t === 'HYP' || p.t === 'AHYP') {
-    if (!layer && ['sin', 'cos', 'tan'].includes(id)) {
-      S.pend = null; unary((p.t === 'HYP' ? Tr.hyp : Tr.ahyp)[id])(); return true;
-    }
-    return false;
+  if (S.prgm) {
+    if (!known(ins.op)) { hooks.msg(nyiMsg(ins.op)); return; }
+    if (S.prog.length >= MAXLINES) throw E(10);
+    S.prog.splice(S.pc, 0, ins); S.pc++;
+    return;
   }
-  // STO / RCL [+ − × ÷] [.] digit
-  if (!layer && AR[id] && !p.ar && !p.dot) { p.ar = id; return true; }
-  if (!layer && id === 'dot' && !p.dot) { p.dot = true; return true; }
-  if (d) {
-    const i = (p.dot ? 10 : 0) + (+id); S.pend = null;
-    if (p.t === 'STO') { S.R[i] = p.ar ? done(AR[p.ar](S.R[i], S.x)) : S.x; S.lift = true; }
-    else if (p.ar) { const x = S.x; S.x = done(AR[p.ar](x, S.R[i])); S.last = x; S.lift = true; }
-    else push(S.R[i]);
-    return true;
-  }
-  if (p.t === 'RCL' && !layer && id === 'sig' && !p.ar) { S.pend = null; push(S.R[5]); push(S.R[3]); return true; }
-  return false;
+  exec(ins, 'kbd');
 }
 
 export function press(id) {
   if (!S.on) return;
+  if (S.running) { S.running = false; S.paused = false; hooks.msg('Program stopped.'); return; }  // any key stops it
   hooks.msg('');
-  if (S.error !== null) { S.error = null; S.shift = null; S.pend = null; return; }  // any key clears an error
+  if (S.error !== null) { S.error = null; S.shift = null; S.pend = null; return; }               // any key clears an error
   if (id === 'f' || id === 'g' || id === 'h') { S.shift = id; return; }
-  const layer = S.shift || ''; S.shift = null;
+
+  let layer = S.shift || ''; S.shift = null;
+  // USER mode swaps the unshifted and f functions of the A–E keys
+  if (S.user && !S.pend && ROW1.includes(id) && (layer === '' || layer === 'f')) layer = layer ? '' : 'f';
+  const ks = layer ? [layer, id] : [id];
+
   try {
     if (S.pend) {
-      if (handlePend(layer, id)) { save(); return; }
-      S.pend = null;
-      if (id === 'bsp' && !layer) return;            // ← cancels the prefix only
+      const r = feed(S.pend, layer, id);
+      if (r === 'more') { S.pend.keys.push(...ks); return save(); }
+      if (r === 'done') {
+        const p = S.pend; S.pend = null; p.keys.push(...ks);
+        complete({ op: p.op, a: p.a, keys: p.keys });
+        return save();
+      }
+      S.pend = null;                                   // key doesn't fit: drop the prefix
+      if (id === 'bsp' && !layer) return save();        // ← just cancels it
     }
-    const op = OPS[layer + ':' + id];
-    if (op) op();
-    else if (!layer && /^\d$/.test(id)) digit(id);
-    else if (!layer && id === 'dot') digit('.');
-    else {
-      const lab = layer ? KM[id][layer] : KM[id].main;
-      if (lab) hooks.msg(`<b>${layer ? layer + ' ' : ''}${lab}</b> belongs to phase 1b (programming, SOLVE, ∫, complex and matrices).`);
+    const op = layer + ':' + id;
+    if (NONPROG[op]) { NONPROG[op](); return save(); }
+    if (S.prgm && op === ':bsp') {                      // ← in program mode deletes the current line
+      if (S.pc > 0) { S.prog.splice(S.pc - 1, 1); S.pc--; }
+      return save();
     }
-  } catch (e) {
-    if (e && e.calcErr !== undefined) S.error = e.calcErr; else { console.error(e); S.error = 0; }
-    S.pend = null;
-  }
+    if (ARGSPEC[op]) { S.pend = { op, spec: ARGSPEC[op], a: {}, keys: ks }; return save(); }
+    if (layer === 'f' && ROW1.includes(id)) { complete({ op: ':gsb', a: { lab: 'ABCDE'[ROW1.indexOf(id)] }, keys: ks }); return save(); }
+    complete({ op, keys: ks });
+  } catch (e) { fail(e); }
   save();
 }
 
-/** Convenience for tests and scripting: press('2 enter 3 add'). */
+/** Convenience for tests and scripting: keys('2 enter 3 add'). */
 export function keys(seq) { for (const k of seq.trim().split(/\s+/)) press(k); }

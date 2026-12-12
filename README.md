@@ -16,6 +16,18 @@ python3 -m http.server 8000      # or: npm run serve
 
 Then open <http://localhost:8000>.
 
+## Programming in brief
+
+`g P/R` enters program mode. For example, here is f(x) = x² − 2 under label A:
+
+```
+g P/R   f LBL √x   g x²   2   −   g RTN   g P/R
+1 ENTER 2   f SOLVE √x        →  1.41421356237309504880168872420969807856967187537694…
+```
+
+`∫ᵧˣ` works the same way: put the lower limit in Y and the upper limit in X, then press `f ∫ᵧˣ` and a label.
+SOLVE uses secant steps followed by the Illinois method, and ∫ uses tanh–sinh quadrature. Both work to the full working precision.
+
 ## Run the tests
 
 You need Node 20 or later.
@@ -38,11 +50,11 @@ mp15/
 │   ├── main.js                entry point
 │   ├── keys.js                keyboard layout and labels
 │   ├── ops.js                 key → function table (extend this)
-│   ├── core/                  precision, state, stack, dispatcher
+│   ├── core/                  precision, state, stack, executor, dispatcher
 │   ├── functions/             elementary, trig, integer, statistics
 │   │   └── special/           A&S functions: gamma.js, erf.js, …
 │   ├── ui/                    DOM: app.js, display.js
-│   ├── programming/           phase 1b
+│   ├── programming/           assembler, runner, SOLVE, ∫ (phase 1b)
 │   ├── finance/               phase 2
 │   ├── numerics/              phase 4
 │   └── symbolic/              phase 5
@@ -55,7 +67,8 @@ mp15/
 | Phase | Scope |
 |---|---|
 | 1 ✅ | 15C keyboard, RPN, scientific, statistics, registers, display modes, multiprecision core |
-| 1b | Keystroke programming, SOLVE, ∫ᵧˣ, complex mode, matrices |
+| 1b ✅ | Keystroke programming, SOLVE, ∫ᵧˣ |
+| 1c | Complex mode, matrices |
 | 2 | Financial (12C-style TVM, NPV, IRR) and advanced statistics |
 | 3 | Abramowitz & Stegun special functions |
 | 4 | Numerical analysis toolkit |

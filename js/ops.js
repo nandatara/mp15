@@ -1,5 +1,7 @@
 // What each key does, by layer: '' (unshifted), 'f', 'g', 'h'.  Entry key = layer + ':' + key id.
 // This is the one table later phases extend: import a function, wrap it with unary/binary, add a line.
+// Keys that take an argument (STO n, FIX n, LBL A …) are in programming/assembler.js and core/exec.js;
+// flow control (GTO, GSB, tests, SOLVE, ∫) is in programming/runner.js.
 import { D, E, PI, zero, done, getP, fullStr } from './core/precision.js';
 import { S, hooks, setPrecision } from './core/state.js';
 import * as St from './core/stack.js';
@@ -11,7 +13,6 @@ import { gamma, lnGamma, fact } from './functions/special/gamma.js';
 import { erf } from './functions/special/erf.js';
 
 const { unary, binary, pushC, finalize } = St;
-const prefix = t => () => { finalize(); S.pend = { t }; };
 const angle = a => () => { finalize(); S.ang = a; };
 
 function percent() { finalize(); const x = S.x, y = S.y; const r = done(y.times(x).div(100)); S.last = x; S.x = r; S.lift = true; }
@@ -44,7 +45,7 @@ function clearSigma() {
   hooks.msg('Statistics registers R2–R7 and the stack cleared.');
 }
 function clearReg() { finalize(); S.R = S.R.map(zero); hooks.msg('All storage registers cleared.'); }
-function clearPrefix() { // show the 10-digit mantissa of X
+export function clearPrefix() { // show the 10-digit mantissa of X
   finalize(); const d = S.x.abs().toSD(10).toExponential(9).split('e')[0].replace('.', '');
   hooks.temp(' ' + d, 1500);
 }
@@ -57,13 +58,11 @@ export const OPS = {
   ':yx': binary(El.powYX), 'g:yx': percent, 'h:yx': binary(El.rootYX),
   ':inv': unary(El.recip), 'g:inv': dpercent, 'h:inv': binary(In.mod),
   ':chs': St.chs, 'g:chs': unary(x => x.abs()), 'h:chs': unary(El.sign),
-  'f:7': prefix('FIX'), 'f:8': prefix('SCI'), 'f:9': prefix('ENG'),
   'g:7': angle('DEG'), 'g:8': angle('RAD'), 'g:9': angle('GRD'),
-  'h:7': prec, 'h:8': () => { finalize(); hooks.copy(fullStr(S.x)); },
+  'h:7': prec,
   ':div': binary((y, x) => { if (x.isZero()) throw E(0); return y.div(x); }), 'h:div': binary(In.gcd),
 
   /* row 2 */
-  'f:gto': prefix('HYP'), 'g:gto': prefix('AHYP'),
   ':sin': unary(x => Tr.trig('sin', x)), ':cos': unary(x => Tr.trig('cos', x)), ':tan': unary(x => Tr.trig('tan', x)),
   'g:sin': unary(Tr.asin), 'g:cos': unary(Tr.acos), 'g:tan': unary(Tr.atan),
   'h:sin': unary(gamma), 'h:cos': unary(lnGamma), 'h:tan': unary(erf),
@@ -74,7 +73,7 @@ export const OPS = {
   'f:gsb': clearSigma,
   ':rdn': St.rollDown, 'g:rdn': St.rollUp,
   ':xy': St.swap, 'f:xy': clearReg, 'g:xy': unary(rnd),
-  ':bsp': St.bsp, 'f:bsp': clearPrefix, 'g:bsp': St.clx,
+  ':bsp': St.bsp, 'g:bsp': St.clx,
   ':enter': St.enter, 'f:enter': pushC(() => D.random(getP())), 'g:enter': St.lastX,
   'f:1': pair(Tr.rect), 'g:1': pair(Tr.polar),
   'f:2': unary(El.toHMS), 'g:2': unary(El.fromHMS),
@@ -82,7 +81,6 @@ export const OPS = {
   ':sub': binary((y, x) => y.minus(x)),
 
   /* row 4 */
-  ':sto': prefix('STO'), ':rcl': prefix('RCL'),
   'f:sto': unary(El.frac), 'g:sto': unary(x => x.trunc()),
   'f:0': unary(fact), 'g:0': Stat.mean, 'f:dot': Stat.yhat, 'g:dot': Stat.sdev,
   ':sig': Stat.sigma(1), 'g:sig': Stat.sigma(-1), 'f:sig': Stat.linreg,
@@ -94,4 +92,3 @@ export const AR = {
   add: (a, b) => a.plus(b), sub: (a, b) => a.minus(b), mul: (a, b) => a.times(b),
   div: (a, b) => { if (b.isZero()) throw E(0); return a.div(b); },
 };
-export { Tr };

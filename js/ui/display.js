@@ -2,6 +2,7 @@
 // Pure functions, so they can be tested without a browser.
 import { D } from '../core/precision.js';
 import { S } from '../core/state.js';
+import { keyCodes } from '../programming/codes.js';
 
 const group = intStr => intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
@@ -70,11 +71,29 @@ function entryCells() {
   return numCells(e.neg, mant, e.exp !== null ? e.exp : null, true, e.eneg);
 }
 
+/** Program-mode line: " 001-42,21,11", key codes right-aligned in the last six cells. */
+export function progCells(line) {
+  const head = textCells(' ' + String(line).padStart(3, '0') + '-').slice(0, 5);
+  let codes = [];
+  if (line > 0) {
+    keyCodes(S.prog[line - 1]).forEach((c, i, all) => {
+      for (const ch of c) codes.push({ c: ch });
+      if (i < all.length - 1) codes[codes.length - 1].m = ',';
+    });
+    while (codes.length && codes[0].c === ' ') codes.shift();
+  }
+  if (codes.length > 6) codes = codes.slice(-6);
+  while (codes.length < 6) codes.unshift({ c: ' ' });
+  return head.concat(codes);
+}
+
 /** Cells for the current machine state; `temp` overrides with a message. */
 export function lcdCells(temp) {
   if (!S.on) return textCells('');
   if (temp) return textCells(temp);
   if (S.error !== null) return textCells('  Error ' + S.error);
+  if (S.running && !S.paused) return textCells(' running');
+  if (S.prgm) return progCells(S.pc);
   if (S.entering) return entryCells();
   const f = fmt(S.x); return numCells(f.neg, f.mant, f.exp);
 }

@@ -2,13 +2,15 @@
 import { getP, fullStr } from '../core/precision.js';
 import { S, hooks, load, save, setPrecision, resetAll } from '../core/state.js';
 import { finalize } from '../core/stack.js';
-import { press } from '../core/dispatch.js';
+import { press, fail } from '../core/dispatch.js';
+import { step } from '../programming/runner.js';
+import { mnemonic, keyCodes } from '../programming/codes.js';
 import { KEYS } from '../keys.js';
 import { lcdCells } from './display.js';
 
 const $ = s => document.querySelector(s);
 const PRECS = [12, 16, 20, 34, 50, 100, 200, 500, 1000];
-let temp = null, tempTimer = 0;
+let temp = null, tempTimer = 0, runTimer = 0, pauseReq = false;
 
 export function start() {
   const msgEl = $('#msg'), calc = $('#calc'), digitsEl = $('#digits'), kbEl = $('#kb'), sel = $('#prec');
@@ -20,6 +22,21 @@ export function start() {
     () => hooks.msg('Copied X to the clipboard at full precision.'),
     () => hooks.msg('The browser blocked clipboard access. Select the X value below to copy it.'));
   hooks.precChanged = () => syncPrecSel();
+  hooks.pause = () => { pauseReq = true; };
+  hooks.run = () => { if (!runTimer) runTimer = setTimeout(runSlice, 0); render(); };
+
+  /* run a program in ~25 ms slices so the page stays responsive and any key can stop it */
+  function runSlice() {
+    runTimer = 0; S.paused = false;
+    const t0 = performance.now();
+    try {
+      while (S.running && performance.now() - t0 < 25) { step(); if (pauseReq) break; }
+    } catch (e) { fail(e); }
+    let wait = 0;
+    if (pauseReq && S.running) { pauseReq = false; S.paused = true; wait = 1000; }   // PSE: show X for a second
+    render(); save();
+    if (S.running) runTimer = setTimeout(runSlice, wait);
+  }
 
   /* keyboard */
   kbEl.innerHTML = KEYS.map(([id, m, f, g, h]) => {
@@ -32,16 +49,28 @@ export function start() {
   function render() {
     digitsEl.innerHTML = lcdCells(temp).map(o =>
       `<div class="cell">${o.c === ' ' ? '' : o.c}${o.m ? `<i class="${o.m === ',' ? 'c' : ''}"></i>` : ''}</div>`).join('');
-    const on = { f: S.shift === 'f', g: S.shift === 'g', h: S.shift === 'h', RAD: S.ang === 'RAD', GRAD: S.ang === 'GRD', P: !!S.pend };
+    const on = { USER: S.user, f: S.shift === 'f', g: S.shift === 'g', h: S.shift === 'h', RAD: S.ang === 'RAD', GRAD: S.ang === 'GRD', PRGM: S.prgm };
     document.querySelectorAll('#ann [data-a]').forEach(s => s.classList.toggle('on', S.on && !!on[s.dataset.a]));
     if (S.shift) calc.dataset.s = S.shift; else delete calc.dataset.s;
     const st = [['T', S.t], ['Z', S.z], ['Y', S.y], ['X', S.x], ['LSTx', S.last]];
     $('#stack').innerHTML = st.map(([k, v]) => `<div class="row${k === 'X' ? ' x' : ''}"><span>${k}</span><code>${fullStr(v)}</code></div>`).join('');
-    $('#regs').innerHTML = S.R.map((v, i) => `<div><b>R${i < 10 ? i : '.' + (i - 10)}</b> ${fullStr(v)}</div>`).join('');
+    $('#regs').innerHTML = S.R.map((v, i) => `<div><b>${i === 20 ? 'I' : 'R' + (i < 10 ? i : '.' + (i - 10))}</b> ${fullStr(v)}</div>`).join('');
+    renderListing();
     const p = S.pend;
-    $('#mode').textContent = `${S.disp} ${S.n} · ${S.ang === 'GRD' ? 'GRAD' : S.ang} · ${getP()} significant digits` +
-      (p ? ` · waiting for ${p.t}${p.ar ? ' ' + { add: '+', sub: '−', mul: '×', div: '÷' }[p.ar] : ''}${p.dot ? ' .' : ''}` : '');
+    $('#mode').textContent = `${S.prgm ? 'Program mode · ' : ''}${S.disp} ${S.n} · ${S.ang === 'GRD' ? 'GRAD' : S.ang} · ${getP()} significant digits` +
+      (p ? ` · waiting for the rest of ${mnemonic({ op: p.op, a: {} }).trim()}` : '') + (S.user ? ' · USER' : '');
   }
+
+  let lastList = '';
+  function renderListing() {
+    const rows = ['<li class="ln0' + (S.pc === 0 ? ' cur' : '') + '"><span>000</span><b>top of memory</b><i></i></li>']
+      .concat(S.prog.map((ins, i) => `<li${S.pc === i + 1 ? ' class="cur"' : ''}><span>${String(i + 1).padStart(3, '0')}</span><b>${esc(mnemonic(ins))}</b><i>${keyCodes(ins).map(c => c.trim()).join(' ')}</i></li>`));
+    const html = rows.join('');
+    if (html !== lastList) { $('#plist').innerHTML = html; lastList = html; }
+    $('#pcount').textContent = `${S.prog.length} line${S.prog.length === 1 ? '' : 's'}`;
+    const cur = $('#plist .cur'); if (cur && S.prgm) cur.scrollIntoView({ block: 'nearest' });
+  }
+  const esc = t => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function syncPrecSel() {
     const P = getP(), opts = PRECS.includes(P) ? PRECS : [...PRECS, P].sort((a, b) => a - b);
@@ -57,6 +86,10 @@ export function start() {
   kbEl.addEventListener('click', e => { const b = e.target.closest('.k'); if (b) key(b.dataset.id); });
   sel.addEventListener('change', () => { finalize(); setPrecision(+sel.value); render(); save(); });
   $('#copyx').addEventListener('click', () => { finalize(); hooks.copy(fullStr(S.x)); render(); });
+  $('#copyprog').addEventListener('click', () => {
+    const text = S.prog.map((ins, i) => `${String(i + 1).padStart(3, '0')}  ${mnemonic(ins).padEnd(14)} ${keyCodes(ins).map(c => c.trim()).join(' ')}`).join('\n');
+    navigator.clipboard.writeText(text || '(empty)').then(() => hooks.msg('Program listing copied.'), () => hooks.msg('The browser blocked clipboard access.'));
+  });
   $('#onkey').addEventListener('click', () => { S.on = !S.on; S.shift = null; S.pend = null; if (!S.on) finalize(); render(); save(); });
 
   let armed = false; const rb = $('#reset');
@@ -66,7 +99,7 @@ export function start() {
   });
 
   const KB = { '+': 'add', '-': 'sub', '*': 'mul', '/': 'div', '.': 'dot', ',': 'dot', Enter: 'enter', Backspace: 'bsp',
-    f: 'f', g: 'g', h: 'h', e: 'eex', E: 'eex', n: 'chs', x: 'xy', '^': 'yx', q: 'sqrt' };
+    f: 'f', g: 'g', h: 'h', e: 'eex', E: 'eex', n: 'chs', x: 'xy', '^': 'yx', q: 'sqrt', r: 'rs' };
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.closest('select,button:not(.k),input,summary')) return;

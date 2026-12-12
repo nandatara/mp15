@@ -10,7 +10,10 @@ The browser loads `index.html` → `js/main.js` → `js/ui/app.js`, and everythi
  js/ui/                    DOM: keyboard, LCD, panel, input         (browser only)
  js/keys.js                key layout and labels                    (data)
  js/ops.js                 what each key does, per shift layer      (the table you extend)
- js/core/dispatch.js       press(id): shifts, prefixes, errors
+ js/core/dispatch.js       press(id): shifts, assembly, program mode, errors
+ js/core/exec.js           exec(instruction, ctx): runs one instruction
+ js/programming/           assembler (keys → instructions), runner (flow control),
+                           codes (key codes, mnemonics), solve.js, integrate.js
  js/core/stack.js          RPN stack, number entry, unary/binary wrappers
  js/core/state.js          machine state, persistence, hooks to the UI
  js/core/precision.js      Decimal, working precision, done(), withPrec()
@@ -19,6 +22,23 @@ The browser loads `index.html` → `js/main.js` → `js/ui/app.js`, and everythi
 
 Everything below `js/ui/` runs without a browser. The tests in `tests/` drive the calculator with
 `keys('2 enter 3 add')` and check the result.
+
+## Keystrokes, instructions, programs
+
+Every key press goes through `press(id)`:
+
+1. **Shift keys** (f, g, h) set the layer for the next key.
+2. **Assembly.** A key listed in `ARGSPEC` (`programming/assembler.js`) opens a pending instruction, such as `STO`, `LBL` or `FIX`.
+   The following keys fill its argument (`+`, `.`, `3` …) until it is complete.
+3. **A complete instruction** `{ op: 'layer:id', a: {…}, keys: [...] }` is either stored as a program
+   step (program mode) or passed to `exec(ins, 'kbd')`.
+4. **A running program** calls `step()`, which runs `exec(ins, 'prog')`. Flow control (`CONTROL` in
+   `runner.js`) behaves differently by context. For example, a test skips the next line in a program, but shows true/false from the keyboard.
+5. **SOLVE and ∫** evaluate the user's program through `callFn(label, x)`, which runs it as a subroutine
+   with x in every stack register.
+
+The browser runs programs in 25 ms slices (`ui/app.js`), so any key can stop them. Tests run them
+synchronously (`runSync`).
 
 ## Rules that keep it extensible
 
@@ -37,7 +57,7 @@ Everything below `js/ui/` runs without a browser. The tests in `tests/` drive th
    export function besselJ0(x) { return withPrec(10, () => { /* series or asymptotic */ }); }
    ```
 2. Put the label in `js/keys.js`: change `['4','4','x⇄','SF','']` to `['4','4','x⇄','SF','J₀']`.
-3. Add one line to `OPS` in `js/ops.js`: `'h:4': unary(besselJ0),`
+3. Add one line to `OPS` in `js/ops.js`: `'h:4': unary(besselJ0),`. It is now programmable as well.
 4. Add a test with a known value from A&S tables.
 
 ## Running out of keys
