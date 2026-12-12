@@ -1,6 +1,10 @@
 // RPN stack primitives, number entry and the unary/binary wrappers every function uses.
-import { D, zero, done, getP } from './precision.js';
-import { S } from './state.js';
+// Each stack register has an imaginary twin (xi, yi, …) that moves with it; outside complex mode it stays 0.
+import { D, E, zero, done, getP } from './precision.js';
+import { S, isCx, CX_FLAG } from './state.js';
+import { isMat } from './matref.js';
+
+const C = (re, im) => ({ re, im });
 
 function parseEnt() {
   const e = S.ent, m = e.m || '0';
@@ -8,16 +12,45 @@ function parseEnt() {
 }
 /** End number entry, so X holds the typed value. */
 export function finalize() { if (S.entering) { S.x = parseEnt().toSD(getP()); S.entering = false; S.ent = null; } }
-export function liftStack() { S.t = S.z; S.z = S.y; S.y = S.x; }
-/** Put v in X, lifting the stack if stack lift is enabled. */
-export function push(v) { if (S.lift) liftStack(); S.x = v; S.lift = true; }
+export function liftStack() { S.t = S.z; S.z = S.y; S.y = S.x; S.ti = S.zi; S.zi = S.yi; S.yi = S.xi; }
+export function dropStack() { S.y = S.z; S.z = S.t; S.yi = S.zi; S.zi = S.ti; }
+/** Put v (+ vi·i) in X, lifting the stack if stack lift is enabled. */
+export function push(v, vi = zero()) { if (S.lift) liftStack(); S.x = v; S.xi = vi; S.lift = true; }
 
-/** Wrap f(x) as a keystroke: saves LSTx, replaces X. */
-export const unary = fn => () => { finalize(); const x = S.x; const r = done(fn(x)); S.last = x; S.x = r; S.lift = true; };
-/** Wrap f(y, x) as a keystroke: saves LSTx, drops the stack. */
-export const binary = fn => () => {
-  finalize(); const x = S.x, y = S.y; const r = done(fn(y, x));
-  S.last = x; S.x = r; S.y = S.z; S.z = S.t; S.lift = true;
+const fin = r => isMat(r) ? r : done(r);
+
+/** Real result, or — with AUTO C on and a complex version available — the complex result
+ *  when the real function fails only because the answer isn't real (√−1, ln −1, asin 2 …). */
+function realOrAuto(real, complex, o) {
+  try { return [done(real()), null]; }
+  catch (e) {
+    if (!(S.autoCx && o.cx && e && e.calcErr === 0)) throw e;
+    let r; try { r = complex(); } catch (e2) { throw e; }     // e.g. 1/0: still Error 0
+    S.flags[CX_FLAG] = true;
+    return [done(r.re), done(r.im)];
+  }
+}
+
+/**
+ * Wrap f(x) as a keystroke: saves LSTx, replaces X.
+ * Options: o.cx(z) — complex version, used in complex mode;
+ *          o.mat(X) — matrix version, used when X holds a matrix descriptor (otherwise Error 1).
+ * A real-only function in complex mode acts on the real part and leaves the imaginary part alone.
+ */
+export const unary = (fn, o = {}) => () => {
+  finalize(); const x = S.x, xi = S.xi; let re, im = xi;
+  if (isMat(x)) { if (!o.mat) throw E(1); re = fin(o.mat(x)); im = zero(); }
+  else if (isCx() && o.cx) { const r = o.cx(C(x, xi)); re = done(r.re); im = done(r.im); }
+  else { const [a, b] = realOrAuto(() => fn(x), () => o.cx(C(x, xi)), o); re = a; if (b) im = b; }
+  S.last = x; S.lasti = xi; S.x = re; S.xi = im; S.lift = true;
+};
+/** Wrap f(y, x) as a keystroke: saves LSTx, drops the stack. Same options as unary. */
+export const binary = (fn, o = {}) => () => {
+  finalize(); const x = S.x, y = S.y, xi = S.xi, yi = S.yi; let re, im = zero();
+  if (isMat(x) || isMat(y)) { if (!o.mat) throw E(1); re = fin(o.mat(y, x)); }
+  else if (isCx() && o.cx) { const r = o.cx(C(y, yi), C(x, xi)); re = done(r.re); im = done(r.im); }
+  else { const [a, b] = realOrAuto(() => fn(y, x), () => o.cx(C(y, yi), C(x, xi)), o); re = a; if (b) im = b; }
+  S.last = x; S.lasti = xi; S.x = re; S.xi = im; dropStack(); S.lift = true;
 };
 /** Wrap a constant or generator as a keystroke that pushes its value. */
 export const pushC = f => () => { finalize(); push(done(f())); };
@@ -26,6 +59,7 @@ export const pushC = f => () => { finalize(); push(done(f())); };
 export function digit(ch) {
   if (!S.entering) {
     if (S.lift) liftStack();
+    S.xi = zero();                                     // a typed number is real
     S.entering = true; S.ent = { neg: false, m: '', exp: null, eneg: false }; S.lift = true;
   }
   const e = S.ent;
@@ -43,7 +77,7 @@ export function chs() {
   if (S.entering) { const e = S.ent; if (e.exp !== null) e.eneg = !e.eneg; else e.neg = !e.neg; S.x = parseEnt(); }
   else S.x = S.x.neg();
 }
-export function clx() { S.entering = false; S.ent = null; S.x = zero(); S.lift = false; }
+export function clx() { S.entering = false; S.ent = null; S.x = zero(); S.lift = false; }   // real part only, as on the 15C
 export function bsp() {
   if (!S.entering) return clx();
   const e = S.ent;
@@ -54,7 +88,13 @@ export function bsp() {
 
 /* ---- stack moves ---- */
 export function enter() { finalize(); liftStack(); S.lift = false; }
-export function swap() { finalize(); [S.x, S.y] = [S.y, S.x]; S.lift = true; }
-export function rollDown() { finalize(); const x = S.x; S.x = S.y; S.y = S.z; S.z = S.t; S.t = x; S.lift = true; }
-export function rollUp() { finalize(); const x = S.x; S.x = S.t; S.t = S.z; S.z = S.y; S.y = x; S.lift = true; }
-export function lastX() { finalize(); push(S.last); }
+export function swap() { finalize(); [S.x, S.y, S.xi, S.yi] = [S.y, S.x, S.yi, S.xi]; S.lift = true; }
+export function rollDown() {
+  finalize(); const x = S.x, xi = S.xi;
+  S.x = S.y; S.y = S.z; S.z = S.t; S.t = x; S.xi = S.yi; S.yi = S.zi; S.zi = S.ti; S.ti = xi; S.lift = true;
+}
+export function rollUp() {
+  finalize(); const x = S.x, xi = S.xi;
+  S.x = S.t; S.t = S.z; S.z = S.y; S.y = x; S.xi = S.ti; S.ti = S.zi; S.zi = S.yi; S.yi = xi; S.lift = true;
+}
+export function lastX() { finalize(); push(S.last, S.lasti); }

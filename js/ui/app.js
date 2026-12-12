@@ -6,7 +6,9 @@ import { press, fail } from '../core/dispatch.js';
 import { step } from '../programming/runner.js';
 import { mnemonic, keyCodes } from '../programming/codes.js';
 import { KEYS } from '../keys.js';
-import { lcdCells } from './display.js';
+import { lcdCells, valueCells } from './display.js';
+import { isCx, MATS } from '../core/state.js';
+import { isMat } from '../core/matref.js';
 
 const $ = s => document.querySelector(s);
 const PRECS = [12, 16, 20, 34, 50, 100, 200, 500, 1000];
@@ -23,6 +25,7 @@ export function start() {
     () => hooks.msg('The browser blocked clipboard access. Select the X value below to copy it.'));
   hooks.precChanged = () => syncPrecSel();
   hooks.pause = () => { pauseReq = true; };
+  hooks.showImag = () => { if (!isMat(S.x)) hooks.temp(valueCells(S.xi), 1500); };
   hooks.run = () => { if (!runTimer) runTimer = setTimeout(runSlice, 0); render(); };
 
   /* run a program in ~25 ms slices so the page stays responsive and any key can stop it */
@@ -49,18 +52,29 @@ export function start() {
   function render() {
     digitsEl.innerHTML = lcdCells(temp).map(o =>
       `<div class="cell">${o.c === ' ' ? '' : o.c}${o.m ? `<i class="${o.m === ',' ? 'c' : ''}"></i>` : ''}</div>`).join('');
-    const on = { USER: S.user, f: S.shift === 'f', g: S.shift === 'g', h: S.shift === 'h', RAD: S.ang === 'RAD', GRAD: S.ang === 'GRD', PRGM: S.prgm };
+    const on = { C: isCx(), USER: S.user, f: S.shift === 'f', g: S.shift === 'g', h: S.shift === 'h', RAD: S.ang === 'RAD', GRAD: S.ang === 'GRD', PRGM: S.prgm };
     document.querySelectorAll('#ann [data-a]').forEach(s => s.classList.toggle('on', S.on && !!on[s.dataset.a]));
     if (S.shift) calc.dataset.s = S.shift; else delete calc.dataset.s;
-    const st = [['T', S.t], ['Z', S.z], ['Y', S.y], ['X', S.x], ['LSTx', S.last]];
-    $('#stack').innerHTML = st.map(([k, v]) => `<div class="row${k === 'X' ? ' x' : ''}"><span>${k}</span><code>${fullStr(v)}</code></div>`).join('');
+    const st = [['T', S.t, S.ti], ['Z', S.z, S.zi], ['Y', S.y, S.yi], ['X', S.x, S.xi], ['LSTx', S.last, S.lasti]];
+    const cxs = (v, vi) => fullStr(v) + (isCx() && !isMat(v) ? (vi.isNeg() ? ' − ' : ' + ') + fullStr(vi.abs()) + ' i' : '');
+    $('#stack').innerHTML = st.map(([k, v, vi]) => `<div class="row${k === 'X' ? ' x' : ''}"><span>${k}</span><code>${cxs(v, vi)}</code></div>`).join('');
+    renderMatrices();
     $('#regs').innerHTML = S.R.map((v, i) => `<div><b>${i === 20 ? 'I' : 'R' + (i < 10 ? i : '.' + (i - 10))}</b> ${fullStr(v)}</div>`).join('');
     renderListing();
     const p = S.pend;
     $('#mode').textContent = `${S.prgm ? 'Program mode · ' : ''}${S.disp} ${S.n} · ${S.ang === 'GRD' ? 'GRAD' : S.ang} · ${getP()} significant digits` +
-      (p ? ` · waiting for the rest of ${mnemonic({ op: p.op, a: {} }).trim()}` : '') + (S.user ? ' · USER' : '');
+      (p ? ` · waiting for the rest of ${mnemonic({ op: p.op, a: {} }).trim()}` : '') + (S.user ? ' · USER' : '') + (S.autoCx ? ' · AUTO C' : '');
   }
 
+  function renderMatrices() {
+    const short = v => { const r = v.toSD(10); return r.isZero() ? '0' : (r.e >= -5 && r.e < 10 ? r.toFixed() : r.toExponential().replace('e+', 'e')); };
+    $('#mats').innerHTML = MATS.map(n => {
+      const m = S.M[n], tag = n === S.result ? ' <em>result</em>' : '';
+      if (!m.r || !m.c) return `<div class="mat"><b>${n}</b> 0 × 0${tag}</div>`;
+      const rows = []; for (let i = 0; i < m.r; i++) rows.push('<tr>' + m.v.slice(i * m.c, (i + 1) * m.c).map(v => `<td>${short(v)}</td>`).join('') + '</tr>');
+      return `<div class="mat"><b>${n}</b> ${m.r} × ${m.c}${tag}<div class="scroll"><table>${rows.join('')}</table></div></div>`;
+    }).join('');
+  }
   let lastList = '';
   function renderListing() {
     const rows = ['<li class="ln0' + (S.pc === 0 ? ' cur' : '') + '"><span>000</span><b>top of memory</b><i></i></li>']

@@ -12,6 +12,8 @@ export const ARGSPEC = {
   'f:div': 'label', 'f:mul': 'label',                       // SOLVE, ∫
   'f:gto': 'trig', 'g:gto': 'trig',                         // HYP, HYP⁻¹
   'g:sub': 'digit', 'g:4': 'digit', 'g:5': 'digit', 'g:6': 'digit', // TEST n, SF, CF, F?
+  'f:sin': 'mat', 'f:eex': 'mat',                           // DIM A–E, RESULT A–E
+  'f:chs': 'digit',                                         // MATRIX 0–9
 };
 
 export const ROW1 = ['sqrt', 'exp', 'tenx', 'yx', 'inv'];   // keys that act as A–E after a label prefix
@@ -30,7 +32,19 @@ export function feed(p, layer, id) {
     case 'trig':
       if (plain && ['sin', 'cos', 'tan'].includes(id)) { a.fn = id; return 'done'; }
       return 'bad';
+    case 'mat':
+      if ((layer === '' || layer === 'f') && ROW1.includes(id)) { a.mat = 'ABCDE'[ROW1.indexOf(id)]; return 'done'; }
+      return 'bad';
     case 'reg': case 'regs':
+      if (p.spec === 'reg') {
+        // matrices: STO/RCL A (element R0,R1) · g A (element Y,X) · MATRIX A (whole matrix) · RCL DIM A
+        const m = ROW1.indexOf(id);
+        if (m >= 0 && !a.dot && (plain || layer === 'g') && !a.whole && !a.dim) { a.mat = 'ABCDE'[m]; if (layer === 'g') a.g = true; return 'done'; }
+        if (m >= 0 && plain && (a.whole || a.dim)) { a.mat = 'ABCDE'[m]; return 'done'; }
+        if (plain && id === 'chs' && !a.ar && !a.dot && !a.whole && !a.dim) { a.whole = true; return 'more'; }
+        if (p.op === ':rcl' && plain && id === 'sin' && !a.ar && !a.dot && !a.whole && !a.dim) { a.dim = true; return 'more'; }
+        if (a.whole || a.dim) return 'bad';
+      }
       if (p.spec === 'reg' && plain && ARITH.includes(id) && !a.ar && !a.dot) { a.ar = id; return 'more'; }
       if (plain && id === 'dot' && !a.dot) { a.dot = true; return 'more'; }
       if (dig) { a.reg = (a.dot ? 10 : 0) + (+id); return 'done'; }

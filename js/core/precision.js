@@ -1,6 +1,7 @@
 // Multiprecision core: the Decimal class, working precision and shared helpers.
 // Every module that computes imports from here, so precision lives in one place.
 import Decimal from 'decimal.js';
+import { isMat } from './matref.js';
 
 export const D = Decimal;
 
@@ -34,6 +35,7 @@ export function withPrec(extra, f) {
 
 /** Full-precision text for panels and copying. */
 export function fullStr(x) {
+  if (isMat(x)) return 'matrix ' + x.mat;
   const r = x.toSD(P); if (r.isZero()) return '0';
   const e = r.e; return (e >= -7 && e < P) ? r.toFixed() : r.toExponential().replace('e+', 'e');
 }

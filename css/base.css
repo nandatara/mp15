@@ -44,3 +44,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .plist li span{color:var(--mute)}.plist li b{font-weight:400;color:var(--ink)}.plist li i{font-style:normal;color:var(--mute)}
 .plist li.ln0 b{color:var(--mute)}
 .plist li.cur{background:#3a3226}.plist li.cur b{color:#ffd27a}
+.mats{display:grid;gap:12px;margin-top:8px}
+.mat{font-size:15px}.mat b{color:var(--gold)}.mat em{font-style:normal;color:var(--mute);font-size:13px}
+.mat table{border-collapse:collapse;margin-top:4px;font:13px/1.4 'Share Tech Mono',monospace}
+.mat td{border:1px solid var(--line);padding:2px 8px;text-align:right}

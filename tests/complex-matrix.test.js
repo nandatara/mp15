@@ -131,3 +131,15 @@ test('AUTO C: complex results instead of Error 0', () => {
   keys('g 5 8 1 enter 0 div'); assert.equal(S.error, 0); assert.equal(isCx(), false);   // 1/0 stays an error
   keys('bsp 4 sqrt'); near(S.x, 2); assert.equal(isCx(), false);           // real results stay real
 });
+
+test('odd roots of real numbers stay real, even in complex mode', () => {
+  resetAll(); keys('8 chs h sqrt'); near(S.x, -2);                        // real mode
+  resetAll(); keys('g 4 8 8 chs h sqrt'); near(S.x, -2); near(S.xi, 0);  // complex mode: ∛−8 = −2
+  keys('3 2 chs enter 5 h yx'); near(S.x, -2); near(S.xi, 0);            // 5th root of −32
+  keys('4 chs enter 2 h yx'); near(S.x, 0); near(S.xi, 2);               // even root: principal, 2i
+});
+
+test('turning AUTO C off also leaves complex mode', () => {
+  resetAll(); keys('h 9 1 chs sqrt'); assert.equal(isCx(), true);
+  keys('h 9'); assert.equal(isCx(), false); assert.equal(S.autoCx, false); near(S.xi, 0);
+});

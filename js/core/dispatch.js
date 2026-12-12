@@ -4,7 +4,8 @@
 //   key ─▶ assembler (ARGSPEC/feed) ─▶ complete instruction ─┬─▶ program mode: insert as a step
 //                                                             └─▶ run mode: exec(ins, 'kbd')
 import { E, fullStr } from './precision.js';
-import { S, hooks, save } from './state.js';
+import { S, hooks, save, isCx, clearCx } from './state.js';
+import { isMat } from './matref.js';
 import { finalize } from './stack.js';
 import { exec, known } from './exec.js';
 import { clearPrefix } from '../ops.js';
@@ -26,6 +27,13 @@ const NONPROG = {
   'g:rcl': () => hooks.msg(`Program memory: <b>${S.prog.length}</b> of ${MAXLINES} lines. Registers R0–R9, R.0–R.9 and I.`), // MEM
   'f:bsp': clearPrefix,                                                                   // CLEAR PREFIX
   'h:8': () => { finalize(); hooks.copy(fullStr(S.x)); },                               // COPY
+  'f:cos': () => { finalize(); hooks.showImag(); },
+  'h:9': () => {                                                                         // AUTO C
+    S.autoCx = !S.autoCx;
+    if (S.autoCx) return hooks.msg('<b>AUTO C on:</b> results that aren\'t real switch to complex mode instead of giving Error 0.');
+    const was = isCx(); if (was) { finalize(); clearCx(); }
+    hooks.msg('<b>AUTO C off</b>' + (was ? ' and complex mode off' : '') + ': Error 0 for results that aren\'t real, as on the 15C.');
+  },                                      // (i): show imaginary part
 };
 
 /** SST in run mode: execute one program line. */
@@ -40,11 +48,11 @@ export function fail(e) {
   S.running = false; S.pend = null;
   if (e && e.calcErr !== undefined) S.error = e.calcErr;
   else if (e && e.nyi) hooks.msg(nyiMsg(e.nyi));
-  else { console.error(e); S.error = 0; }
+  else { console.error(e); S.error = [S.x, S.y, S.z, S.t].some(isMat) ? 1 : 0; }   // a number op given a matrix
 }
 function nyiMsg(op) {
   const [layer, id] = op.split(':'), lab = layer ? KM[id][layer] : KM[id].main;
-  return `<b>${layer ? layer + ' ' : ''}${lab}</b> belongs to phase 1c (complex mode and matrices).`;
+  return `<b>${layer ? layer + ' ' : ''}${lab}</b> isn't available yet.`;
 }
 
 /** A finished instruction: store it (program mode) or run it. */

@@ -3,7 +3,7 @@
 export const KEYS = [
   ['sqrt', '√x', 'A', 'x²', '∛x'], ['exp', 'eˣ', 'B', 'LN', '2ˣ'], ['tenx', '10ˣ', 'C', 'LOG', 'LOG₂'],
   ['yx', 'yˣ', 'D', '%', 'ˣ√y'], ['inv', '1/x', 'E', 'Δ%', 'MOD'], ['chs', 'CHS', 'MATRIX', 'ABS', 'SGN'],
-  ['7', '7', 'FIX', 'DEG', 'PREC'], ['8', '8', 'SCI', 'RAD', 'COPY'], ['9', '9', 'ENG', 'GRD', ''], ['div', '÷', 'SOLVE', 'x≤y', 'GCD'],
+  ['7', '7', 'FIX', 'DEG', 'PREC'], ['8', '8', 'SCI', 'RAD', 'COPY'], ['9', '9', 'ENG', 'GRD', 'AUTO C'], ['div', '÷', 'SOLVE', 'x≤y', 'GCD'],
 
   ['sst', 'SST', 'LBL', 'BST', ''], ['gto', 'GTO', 'HYP', 'HYP⁻¹', ''], ['sin', 'SIN', 'DIM', 'SIN⁻¹', 'Γ'],
   ['cos', 'COS', '(i)', 'COS⁻¹', 'lnΓ'], ['tan', 'TAN', 'I', 'TAN⁻¹', 'erf'], ['eex', 'EEX', 'RESULT', 'π', 'e'],

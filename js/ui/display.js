@@ -3,6 +3,7 @@
 import { D } from '../core/precision.js';
 import { S } from '../core/state.js';
 import { keyCodes } from '../programming/codes.js';
+import { isMat } from '../core/matref.js';
 
 const group = intStr => intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
@@ -71,6 +72,14 @@ function entryCells() {
   return numCells(e.neg, mant, e.exp !== null ? e.exp : null, true, e.eneg);
 }
 
+/** Cells showing any number, e.g. the imaginary part for f (i). */
+export function valueCells(v) { const f = fmt(v); return numCells(f.neg, f.mant, f.exp); }
+/** A matrix descriptor, as on the 15C: " A    2  3" (name, rows, columns). */
+export function matCells(ref) {
+  const m = S.M[ref.mat];
+  return textCells(' ' + ref.mat + '   ' + String(m.r).padStart(2) + ' ' + String(m.c).padStart(2));
+}
+
 /** Program-mode line: " 001-42,21,11", key codes right-aligned in the last six cells. */
 export function progCells(line) {
   const head = textCells(' ' + String(line).padStart(3, '0') + '-').slice(0, 5);
@@ -90,12 +99,13 @@ export function progCells(line) {
 /** Cells for the current machine state; `temp` overrides with a message. */
 export function lcdCells(temp) {
   if (!S.on) return textCells('');
-  if (temp) return textCells(temp);
+  if (temp) return Array.isArray(temp) ? temp : textCells(temp);
   if (S.error !== null) return textCells('  Error ' + S.error);
   if (S.running && !S.paused) return textCells(' running');
   if (S.prgm) return progCells(S.pc);
   if (S.entering) return entryCells();
-  const f = fmt(S.x); return numCells(f.neg, f.mant, f.exp);
+  if (isMat(S.x)) return matCells(S.x);
+  return valueCells(S.x);
 }
 
 /** Readable string of the LCD, e.g. " 3.1416    " — handy in tests. */

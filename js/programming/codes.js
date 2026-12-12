@@ -23,6 +23,7 @@ export function mnemonic(ins) {
   if (a.n !== undefined) s += ' ' + a.n;
   if (a.ar) s += ' ' + AR[a.ar];
   if (a.reg !== undefined) s += ' ' + regName(a.reg);
+  if (a.mat !== undefined) s += (a.whole ? ' MATRIX' : a.dim ? ' DIM' : a.g ? ' g' : '') + ' ' + a.mat;
   if (a.lab !== undefined) s += ' ' + a.lab;
   if (a.line !== undefined) s += ' CHS ' + String(a.line).padStart(3, '0');
   return s;

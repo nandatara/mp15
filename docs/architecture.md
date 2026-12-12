@@ -40,6 +40,17 @@ Every key press goes through `press(id)`:
 The browser runs programs in 25 ms slices (`ui/app.js`), so any key can stop them. Tests run them
 synchronously (`runSync`).
 
+## Complex numbers and matrices
+
+- **Imaginary stack.** Each stack register has an imaginary twin (`xi`, `yi`, `zi`, `ti`, `lasti`) that
+  moves with it. Outside complex mode (flag 8) these stay 0, so real-mode code can ignore them.
+- **Matrix descriptors.** A stack or storage register can hold a `MatRef` (`core/matref.js`) that names
+  one of the matrices A–E in `S.M`.
+- **One function, three versions.** `unary(fn, { cx, mat })` and `binary(fn, { cx, mat })` pick the
+  matrix version when X or Y is a descriptor, the complex version in complex mode, and otherwise `fn`.
+  A function with no `mat` version gives Error 1 on a matrix.
+  A function with no `cx` version acts on the real part only, as on the 15C.
+
 ## Rules that keep it extensible
 
 1. **Maths functions are pure.** They take and return `Decimal` values, and they throw `E(0)` when the argument is outside the domain.

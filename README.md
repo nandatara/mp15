@@ -28,6 +28,16 @@ g P/R   f LBL √x   g x²   2   −   g RTN   g P/R
 `∫ᵧˣ` works the same way: put the lower limit in Y and the upper limit in X, then press `f ∫ᵧˣ` and a label.
 SOLVE uses secant steps followed by the Illinois method, and ∫ uses tanh–sinh quadrature. Both work to the full working precision.
 
+## Complex numbers and matrices in brief
+
+```
+3 ENTER 4  f I          → 3 + 4i   (C annunciator; f (i) shows the imaginary part)
+g CF 8                  → leave complex mode
+h AUTO C                → toggle: √−1, ln −1 … give complex results instead of Error 0
+2 ENTER 2  f DIM A      → A is 2×2;  f MATRIX 1, f USER, then STO A repeatedly fills it
+RCL MATRIX B  RCL MATRIX A  ÷   → solves A·X = B; the result goes to C (f RESULT changes this)
+```
+
 ## Run the tests
 
 You need Node 20 or later.
@@ -51,7 +61,7 @@ mp15/
 │   ├── keys.js                keyboard layout and labels
 │   ├── ops.js                 key → function table (extend this)
 │   ├── core/                  precision, state, stack, executor, dispatcher
-│   ├── functions/             elementary, trig, integer, statistics
+│   ├── functions/             elementary, trig, integer, statistics, complex, matrix
 │   │   └── special/           A&S functions: gamma.js, erf.js, …
 │   ├── ui/                    DOM: app.js, display.js
 │   ├── programming/           assembler, runner, SOLVE, ∫ (phase 1b)
@@ -68,7 +78,7 @@ mp15/
 |---|---|
 | 1 ✅ | 15C keyboard, RPN, scientific, statistics, registers, display modes, multiprecision core |
 | 1b ✅ | Keystroke programming, SOLVE, ∫ᵧˣ |
-| 1c | Complex mode, matrices |
+| 1c ✅ | Complex mode, matrices |
 | 2 | Financial (12C-style TVM, NPV, IRR) and advanced statistics |
 | 3 | Abramowitz & Stegun special functions |
 | 4 | Numerical analysis toolkit |

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MP-15 multiprecision RPN calculator</title>
-<meta name="claude:search" content="A working RPN scientific calculator in the style of the classic 15C, with gold f, blue g and a new coral h shift layer. You key in numbers with ENTER, use trig, logs, statistics, registers and display modes, write keystroke programs, and use SOLVE and numerical integration. Every result is computed to 10–1000 significant digits. It looks like a dark landscape pocket calculator with a grey-green LCD, with a full-precision stack panel below. Also called an HP-15C emulator, multiprecision calculator or RPN calculator.">
+<meta name="claude:search" content="A working RPN scientific calculator in the style of the classic 15C, with gold f, blue g and a new coral h shift layer. You key in numbers with ENTER, use trig, logs, statistics, registers and display modes, write keystroke programs, use SOLVE and numerical integration, and work with complex numbers and matrices. Every result is computed to 10–1000 significant digits. It looks like a dark landscape pocket calculator with a grey-green LCD, with a full-precision stack panel below. Also called an HP-15C emulator, multiprecision calculator or RPN calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Inter:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
@@ -25,7 +25,7 @@
       <div class="bezel">
         <div class="lcdwin"><div class="lcd">
           <div class="digits" id="digits"></div>
-          <div class="ann" id="ann"><span data-a="USER">USER</span><span data-a="f">f</span><span data-a="g">g</span><span data-a="h">h</span><span data-a="RAD">RAD</span><span data-a="GRAD">GRAD</span><span data-a="PRGM">PRGM</span></div>
+          <div class="ann" id="ann"><span data-a="USER">USER</span><span data-a="C">C</span><span data-a="f">f</span><span data-a="g">g</span><span data-a="h">h</span><span data-a="RAD">RAD</span><span data-a="GRAD">GRAD</span><span data-a="PRGM">PRGM</span></div>
         </div></div>
         <div class="brand">
           <div class="nm">MP-15</div>
@@ -56,6 +56,11 @@
       <div class="ctl"><button class="btn" id="copyprog">Copy listing</button></div>
     </details>
     <details>
+      <summary>Matrices A–E</summary>
+      <div class="mats" id="mats"></div>
+      <p class="mode">Elements are shown to 10 digits here; they are stored at full working precision.</p>
+    </details>
+    <details>
       <summary>Storage registers R0–R9, R.0–R.9, I</summary>
       <div class="regs" id="regs"></div>
       <p class="mode">R2–R7 hold the Σ+ sums: n, Σx, Σx², Σy, Σy², Σxy.</p>
@@ -66,17 +71,20 @@
     <div class="lay">
       <b style="color:var(--gold)">f</b><span>The 15C gold functions: FIX/SCI/ENG, HYP, →R, →H.MS, x!, L.R., CLEAR …</span>
       <b style="color:var(--blue)">g</b><span>The 15C blue functions: x², LN, LOG, %, inverse trig, →P, LSTx, x̄, s …</span>
-      <b style="color:var(--h)">h</b><span>New layer: ∛x, 2ˣ, LOG₂, ˣ√y, MOD, SGN, GCD, LCM, HYPOT, e, Γ, lnΓ, erf. <b>PREC</b> sets precision from X, and <b>COPY</b> copies X at full precision.</span>
+      <b style="color:var(--h)">h</b><span>New layer: ∛x, 2ˣ, LOG₂, ˣ√y, MOD, SGN, GCD, LCM, HYPOT, e, Γ, lnΓ, erf, AUTO C (automatic complex results). <b>PREC</b> sets precision from X, and <b>COPY</b> copies X at full precision.</span>
     </div>
     <h2 style="margin-top:18px">Programming</h2>
     <p><b>g P/R</b> switches to program mode. Keys are then recorded as numbered lines, shown as key codes on the display and listed in full beside it. <b>SST</b>/<b>BST</b> move between lines, <b>←</b> deletes one, and <b>f CLEAR PRGM</b> clears all. Back in run mode, <b>f A</b>–<b>E</b> or <b>GSB</b> runs a label, <b>R/S</b> runs or stops, and <b>SST</b> steps through one line at a time.</p>
     <p><b>SOLVE</b> (f ÷) and <b>∫ᵧˣ</b> (f ×) take a label. Put two guesses (SOLVE) or the limits (∫) in Y and X. Both work to the full working precision.</p>
+    <h2 style="margin-top:18px">Complex numbers and matrices</h2>
+    <p><b>Complex:</b> key in the real part, ENTER, then the imaginary part, and press <b>f I</b>. The <b>C</b> annunciator lights up, the display shows the real part, and <b>f (i)</b> shows the imaginary part. <b>Re⇄Im</b> swaps the two parts, and <b>g CF 8</b> leaves complex mode. With <b>h AUTO C</b> on, √−1, ln −1, asin 2 and similar switch to complex mode on their own instead of giving Error 0. Arithmetic, √x, x², eˣ, LN, yˣ, 10ˣ, LOG, 1/x, ABS and all the trig and hyperbolic functions work on complex numbers. Complex trig uses radians.</p>
+    <p><b>Matrices:</b> put rows in Y and columns in X, then press <b>f DIM</b> and a letter A–E. Press <b>f MATRIX 1</b> to set R0 = R1 = 1. Then, in USER mode, <b>STO A</b> fills the matrix element by element. <b>RCL MATRIX A</b> puts A on the stack, where <b>+ − × ÷</b> and <b>1/x</b> write their result to the RESULT matrix (<b>f RESULT</b> chooses it; C at the start). With matrices B in Y and A in X, <b>÷</b> solves A·X = B. <b>MATRIX 4</b> transposes, <b>7</b>/<b>8</b> give norms and <b>9</b> the determinant.</p>
     <p>Keyboard: digits, <kbd>.</kbd>, <kbd>+ − * /</kbd>, <kbd>Enter</kbd>, <kbd>Backspace</kbd>, <kbd>f</kbd> <kbd>g</kbd> <kbd>h</kbd>, <kbd>e</kbd> EEX, <kbd>n</kbd> CHS, <kbd>x</kbd> x⇄y, <kbd>r</kbd> R/S, <kbd>Esc</kbd> clears a prefix. Your stack, registers and program are kept between visits.</p>
     <h2 style="margin-top:18px">Roadmap</h2>
     <ul class="phase">
       <li><span>1 ✓</span>15C keyboard, RPN stack, scientific, statistics, registers, display modes, multiprecision core</li>
-      <li class="now"><span>1b ✓</span>Keystroke programming, SOLVE, ∫ᵧˣ</li>
-      <li><span>1c</span>Complex mode, matrices</li>
+      <li><span>1b ✓</span>Keystroke programming, SOLVE, ∫ᵧˣ</li>
+      <li class="now"><span>1c ✓</span>Complex mode, matrices</li>
       <li><span>2</span>Financial and advanced statistics (12C-style TVM, NPV, IRR, distributions)</li>
       <li><span>3</span>Abramowitz &amp; Stegun special functions on h</li>
       <li><span>4</span>Numerical analysis toolkit</li>

@@ -1,7 +1,7 @@
 // Program execution: flow control (LBL, GTO, GSB, RTN, R/S, PSE), tests, loop counters, flags,
 // and callFn(), which SOLVE and ∫ use to evaluate a user's program as a function.
 import { D, E } from '../core/precision.js';
-import { S, hooks, REG_I } from '../core/state.js';
+import { S, hooks, REG_I, CX_FLAG, clearCx } from '../core/state.js';
 import { finalize } from '../core/stack.js';
 import { exec, regIndex } from '../core/exec.js';
 import { solve } from './solve.js';
@@ -106,7 +106,7 @@ export const CONTROL = {
   'g:mul': (ins, ctx) => { finalize(); test(S.x.isZero(), ctx); },         // x=0
   'g:sub': (ins, ctx) => { finalize(); test(TESTS[ins.a.n](S.x, S.y), ctx); },
   'g:4': ins => { S.flags[ins.a.n] = true; },                               // SF
-  'g:5': ins => { S.flags[ins.a.n] = false; },                              // CF
+  'g:5': ins => { if (ins.a.n === CX_FLAG) clearCx(); else S.flags[ins.a.n] = false; },   // CF (CF 8 leaves complex mode)
   'g:6': (ins, ctx) => test(S.flags[ins.a.n], ctx),                         // F?
   'f:5': (ins, ctx) => loop(ins, ctx, false),                               // DSE
   'f:6': (ins, ctx) => loop(ins, ctx, true),                                // ISG
