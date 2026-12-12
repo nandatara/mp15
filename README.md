@@ -59,6 +59,17 @@ i                                       → 0.5   (pressed straight after a TVM 
 4.75 i  6.75 PMT  4.282004 ENTER 6.042018  PRICE   → 120.38 (accrued 2.69), as in the 12C manual
 ```
 
+## Numerical analysis keypad in brief
+
+Keys that work on a function take a program label, like SOLVE:
+
+```
+g P/R  f LBL √x  g x²  2  −  g RTN  g P/R      ← f(x) = x² − 2 at label A
+1  NEWTON √x                                  → 1.41421356237309504880… (iterations in Y)
+0 ENTER 1  ROMBERG eˣ                         → ∫₀¹ f at label B (error estimate in Y)
+0 ENTER 1 ENTER 1  ODE yˣ                     → y(1) for y′ = f(x, y) at label D (x in Y, y in X)
+```
+
 ## Run the tests
 
 You need Node 20 or later.
@@ -86,11 +97,11 @@ mp15/
 │   │   │                      distributions, regression, finance
 │   │   └── special/           A&S functions: gamma, erf, incomplete, expint, bessel,
 │   │                          elliptic, orthopoly, zeta, hypergeometric, constants
-│   ├── pad/                   extension keypad: index.js (tabs), stats.js, finance.js, special.js
+│   ├── pad/                   extension keypad: index.js (tabs), stats.js, finance.js, special.js, numerics.js
 │   ├── ui/                    DOM: app.js, display.js
 │   ├── programming/           assembler, runner, SOLVE, ∫ (phase 1b)
 │   ├── finance/               phase 2
-│   ├── numerics/              phase 4
+│   ├── numerics/              roots, calculus (quadrature, derivatives, ODEs), fitting & linear algebra
 │   └── symbolic/              phase 5
 ├── tests/                     node --test, keystroke-driven
 └── docs/architecture.md       how the pieces fit, and how to add a function
@@ -107,7 +118,7 @@ mp15/
 | 2b ✅ | Finance: TVM, NPV, IRR, amortization, depreciation, bonds, dates |
 | 3a ✅ | Special functions (real arguments): Γ, ψ, B, incomplete Γ/B, E₁, Ei, Si, Ci, erfc, Fresnel, Bessel J/Y/I/K, spherical, Airy, elliptic K/E, AGM, orthogonal polynomials, ζ, Bernoulli/Euler numbers, ₂F₁, ₁F₁ |
 | 3b | Complex arguments for Γ, ζ, Bessel; more A&S chapters |
-| 4 | Numerical analysis toolkit |
+| 4 ✅ | Numerical analysis: bisection, Newton, secant, fixed point; trapezoid, Simpson, Romberg, Gauss–Legendre; Richardson derivatives; Euler, RK4, Bulirsch–Stoer ODE; Newton interpolation, cubic spline, least squares; condition number, Jacobi, Gauss–Seidel, symmetric eigenvalues, power method |
 | 5 | Symbolic algebra and integral tables |
 
 ## Credits

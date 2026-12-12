@@ -12,6 +12,7 @@ import { clearPrefix } from '../ops.js';
 import { ARGSPEC, ROW1, feed } from '../programming/assembler.js';
 import { step } from '../programming/runner.js';
 import { KM } from '../keys.js';
+import { PADKEYS } from '../pad/index.js';
 
 const MAXLINES = 999;
 
@@ -80,6 +81,7 @@ export function press(id) {
 
   if (id.startsWith('p:')) {                                       // extension keypad: a complete instruction
     S.shift = null; S.pend = null;
+    if (PADKEYS[id] && PADKEYS[id].arg) { S.pend = { op: id, spec: PADKEYS[id].arg, a: {}, keys: [id] }; return save(); }
     try { complete({ op: id, keys: [id] }); } catch (e) { fail(e); }
     return save();
   }

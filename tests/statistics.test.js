@@ -2,6 +2,7 @@
 // 16-digit references are from SciPy; the 40-digit ones are closed forms
 // (t with ν = 2, χ² with k = 2, Poisson, F(2,2)) or an independent erf series.
 import test from 'node:test';
+// Each test has a 2-minute limit, so a slow test fails with its name instead of hanging the run.
 import assert from 'node:assert/strict';
 import { S, resetAll } from '../js/core/state.js';
 import { keys } from '../js/core/dispatch.js';
@@ -15,7 +16,7 @@ const near = (got, want, tol = 1e-12) => { const g = Number(fullStr(got)); asser
 const digits = (got, want, n = 40) => assert.equal(fullStr(got).slice(0, n), want.slice(0, n));
 const DATA = '4 dot 1 sig 5 dot 2 sig 6 dot 3 sig 5 dot 8 sig 4 dot 9 sig 5 dot 5 sig';
 
-test('normal distribution', () => {
+test('normal distribution', { timeout: 120000 }, () => {
   resetAll(); run('1 dot 9 6 @ncdf'); near(S.x, 0.9750021048517795);
   resetAll(); run('1 0 @nup'); near(S.x, 7.61985302416047e-24, 1e-12);          // far tail, relative accuracy
   resetAll(); run('0 @npdf'); near(S.x, 0.3989422804014327);
@@ -23,7 +24,7 @@ test('normal distribution', () => {
   resetAll(); run('0 dot 0 2 5 @ninv'); near(S.x, -1.959963984540054);
 });
 
-test('Student t, χ² and F', () => {
+test('Student t, χ² and F', { timeout: 120000 }, () => {
   resetAll(); run('1 0 enter 2 @tcdf'); near(S.x, 0.9633059826146299);
   resetAll(); run('1 0 enter 0 dot 9 7 5 @tinv'); near(S.x, 2.228138851986274);
   resetAll(); run('5 enter 1 @tpdf'); near(S.x, 0.2196797973509805);
@@ -36,7 +37,7 @@ test('Student t, χ² and F', () => {
   resetAll(); run('5 enter 1 0 enter 1 @fpdf'); near(S.x, 0.4954797834866395);
 });
 
-test('binomial and Poisson', () => {
+test('binomial and Poisson', { timeout: 120000 }, () => {
   resetAll(); run('1 0 enter 0 dot 3 enter 3 @bpmf'); near(S.x, 0.2668279319999998);
   resetAll(); run('1 0 enter 0 dot 3 enter 3 @bcdf'); near(S.x, 0.6496107184000002);
   resetAll(); run('1 0 enter 0 dot 5 enter 3 @bpmf'); assert.equal(fullStr(S.x), '0.1171875');   // 120/1024, exact
@@ -44,12 +45,12 @@ test('binomial and Poisson', () => {
   resetAll(); run('3 enter 2 @pcdf'); near(S.x, 0.42319008112684364);
 });
 
-test('domain errors', () => {
+test('domain errors', { timeout: 120000 }, () => {
   resetAll(); run('1 dot 5 @ninv'); assert.equal(S.error, 0);
   resetAll(); run('0 enter 1 @tcdf'); assert.equal(S.error, 0);                  // ν must be > 0
 });
 
-test('t confidence interval and t test on Σ+ data', () => {
+test('t confidence interval and t test on Σ+ data', { timeout: 120000 }, () => {
   resetAll(); run(DATA);
   run('9 5 @tci'); near(S.x, 6.099226372265493); near(S.y, 4.5007736277345085);   // 95 or 0.95 both work
   run('5 @ttest'); near(S.x, 0.3789100594600165); near(S.y, 0.9649012813540175);
@@ -57,7 +58,7 @@ test('t confidence interval and t test on Σ+ data', () => {
   run('@psd'); near(S.x, 0.695221787153807);
 });
 
-test('curve fits: EXP data is found by BEST', () => {
+test('curve fits: EXP data is found by BEST', { timeout: 120000 }, () => {
   resetAll();
   // y = 2·e^(x/2) at x = 1..5, computed on the calculator: x ENTER 2 ÷ eˣ 2 ×, then x Σ+
   for (let x = 1; x <= 5; x++) run(`${x} enter 2 div exp 2 mul ${x} sig`);
@@ -68,7 +69,7 @@ test('curve fits: EXP data is found by BEST', () => {
   run('@lin'); assert.equal(S.fit, 'LIN');
 });
 
-test('pad keys are programmable', () => {
+test('pad keys are programmable', { timeout: 120000 }, () => {
   resetAll(); run('g rs f sst sqrt @ncdf g gsb g rs');
   assert.deepEqual(S.prog.map(mnemonic), ['LBL A', 'Φ(x)', 'RTN']);
   run('g rs g sst');                                      // BST to line 002 in program mode
@@ -77,7 +78,7 @@ test('pad keys are programmable', () => {
 });
 
 /* ---------- full precision (50 digits) ---------- */
-test('40-digit checks against closed forms', () => {
+test('40-digit checks against closed forms', { timeout: 120000 }, () => {
   resetAll(); run('1 dot 9 6 @ncdf');            digits(S.x, '0.975002104851779565863415730959162809977500220938');
   resetAll(); run('0 dot 9 7 5 @ninv');          digits(S.x, '1.959963984540054235524594430520551527955550077869');
   resetAll(); run('2 enter 3 @tcdf');            digits(S.x, '0.952267016866645433970218100455093638717330256216');

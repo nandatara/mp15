@@ -4,13 +4,14 @@
 import { STATS } from './stats.js';
 import { FINANCE } from './finance.js';
 import { SPECIAL } from './special.js';
+import { NUMERICS } from './numerics.js';
 
 /** Tabs in order. A tab with `soon` is a placeholder for a later phase. */
 export const PADS = [
   STATS,
   FINANCE,
   SPECIAL,
-  { id: 'num', title: 'Numerical analysis', soon: 'Phase 4: roots, interpolation, quadrature, ODEs, linear algebra' },
+  NUMERICS,
 ];
 
 /** Every pad key by op: { label, hint, code: [tabCode, number], op } */
@@ -20,7 +21,7 @@ for (const pad of PADS) {
   let n = 0;
   for (const g of pad.groups) for (const k of g.keys) {
     n++;
-    PADKEYS[`p:${pad.id}.${k.id}`] = { label: k.label, hint: k.hint, code: [pad.code, n], op: k.op };
+    PADKEYS[`p:${pad.id}.${k.id}`] = { label: k.label, hint: k.hint, code: [pad.code, n], op: k.op, arg: k.arg };
   }
 }
 /** Pad instructions for the operation table. */

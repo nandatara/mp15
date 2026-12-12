@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MP-15 multiprecision RPN calculator</title>
-<meta name="claude:search" content="A working RPN scientific calculator in the style of the classic 15C, with gold f, blue g and a new coral h shift layer. You key in numbers with ENTER, use trig, logs, statistics, registers and display modes, write keystroke programs, use SOLVE and numerical integration, and work with complex numbers and matrices. A second keypad adds probability distributions, confidence intervals, t tests, curve fits, HP-12C-style finance, and special functions from Abramowitz &amp; Stegun. Every result is computed to 10–1000 significant digits. It looks like a dark landscape pocket calculator with a grey-green LCD, with a full-precision stack panel below. Also called an HP-15C emulator, multiprecision calculator or RPN calculator.">
+<meta name="claude:search" content="A working RPN scientific calculator in the style of the classic 15C, with gold f, blue g and a new coral h shift layer. You key in numbers with ENTER, use trig, logs, statistics, registers and display modes, write keystroke programs, use SOLVE and numerical integration, and work with complex numbers and matrices. A second keypad adds probability distributions, confidence intervals, t tests, curve fits, HP-12C-style finance, special functions from Abramowitz &amp; Stegun, and a numerical analysis toolkit. Every result is computed to 10–1000 significant digits. It looks like a dark landscape pocket calculator with a grey-green LCD, with a full-precision stack panel below. Also called an HP-15C emulator, multiprecision calculator or RPN calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Inter:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
@@ -42,7 +42,7 @@
 <section class="padwrap wrap" aria-label="Extension keypad">
   <div class="tabs" role="tablist" id="padtabs"></div>
   <div class="pad" id="pad"></div>
-  <p class="padnote">Arguments come from the stack, last one in X. For example, for t CDF put ν in Y and t in X. Pad keys can be recorded in programs.</p>
+  <p class="padnote">Arguments come from the stack, last one in X. For example, for t CDF put ν in Y and t in X. Numerical-analysis keys that work on a function are followed by a program label, as with SOLVE: <b>NEWTON A</b>. Pad keys can be recorded in programs.</p>
 </section>
 
 <section class="panel wrap">
@@ -105,9 +105,9 @@
       <li><span>1c ✓</span>Complex mode, matrices</li>
       <li><span>2a ✓</span>Extension keypad; statistics: distributions, inference, curve fits</li>
       <li><span>2b ✓</span>Finance: TVM, NPV, IRR, amortization, depreciation, bonds, dates</li>
-      <li class="now"><span>3a ✓</span>Special functions: Γ, ψ, Bessel, Airy, elliptic, ζ, ₂F₁ and more (real arguments)</li>
+      <li><span>3a ✓</span>Special functions: Γ, ψ, Bessel, Airy, elliptic, ζ, ₂F₁ and more (real arguments)</li>
       <li><span>3b</span>Complex arguments for Γ, ζ and Bessel functions; more A&amp;S chapters</li>
-      <li><span>4</span>Numerical analysis toolkit</li>
+      <li class="now"><span>4 ✓</span>Numerical analysis: roots, quadrature, derivatives, ODEs, interpolation, least squares, iterative and eigenvalue methods</li>
       <li><span>5</span>Symbolic algebra and integral tables</li>
     </ul>
   </div>

@@ -122,6 +122,6 @@ function run(ins, ctx) {
   if (ARGOPS[op]) return ARGOPS[op](ins, ctx);
   if (/^:\d$/.test(op)) return St.digit(op[1]);
   if (op === ':dot') return St.digit('.');
-  if (OPS[op]) return OPS[op]();
+  if (OPS[op]) return OPS[op](ins, ctx);
   throw { nyi: op };
 }

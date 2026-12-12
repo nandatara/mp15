@@ -1,6 +1,6 @@
 // Program execution: flow control (LBL, GTO, GSB, RTN, R/S, PSE), tests, loop counters, flags,
 // and callFn(), which SOLVE and ∫ use to evaluate a user's program as a function.
-import { D, E } from '../core/precision.js';
+import { D, E, zero } from '../core/precision.js';
 import { S, hooks, REG_I, CX_FLAG, clearCx } from '../core/state.js';
 import { finalize } from '../core/stack.js';
 import { exec, regIndex } from '../core/exec.js';
@@ -46,12 +46,14 @@ hooks.run = runSync;
 
 function startRun() { S.running = true; hooks.run(); }
 
-/** Evaluate the program at label lab as f(x): x fills the stack, the result is X. */
-export function callFn(lab, x) {
+/** Evaluate the program at label lab as f(x): x fills the stack, the result is X.
+ *  With two arguments, f(x, y): y in X, x in Y, Z and T (used for ODEs). */
+export function callFn(lab, x, y) {
   const line = findLabel(lab), savePc = S.pc, wasRunning = S.running;
   if (S.rets.length >= MAXRET) throw E(5);
   S.entering = false; S.ent = null;
-  S.x = S.y = S.z = S.t = x; S.lift = true;
+  if (y === undefined) S.x = S.y = S.z = S.t = x; else { S.x = y; S.y = S.z = S.t = x; }
+  S.xi = S.yi = S.zi = S.ti = zero(); S.lift = true;
   S.rets.push(SUB); S.pc = line; S.running = true;
   try {
     for (let n = 0; ; n++) {

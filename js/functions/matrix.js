@@ -21,7 +21,7 @@ export function dim(name, r, c) {
 export const zeroAll = () => { for (const n of MATS) S.M[n] = { r: 0, c: 0, v: [] }; };
 
 /** Write a result into the RESULT matrix and return its descriptor. */
-function out(r, c, v) { S.M[S.result] = { r, c, v: v.map(done) }; return new MatRef(S.result); }
+export function out(r, c, v) { S.M[S.result] = { r, c, v: v.map(done) }; return new MatRef(S.result); }
 
 /** Element access with 1-based row and column. */
 export function index(m, row, col) {
@@ -73,7 +73,7 @@ function lu(A) {
   return { n, a, piv, sign };
 }
 /** Solve A·X = B (B is n×m). Singular A is Error 0. */
-function solveLU(A, B) {
+export function solveLU(A, B) {
   const f = lu(A); if (!f) throw E(0);
   const { n, a, piv } = f; if (B.r !== n) throw E(11);
   const m = B.c, x = [];
@@ -87,7 +87,7 @@ function solveLU(A, B) {
   }
   return { r: n, c: m, v: x };
 }
-const identity = n => ({ r: n, c: n, v: Array.from({ length: n * n }, (_, k) => (k % (n + 1) === 0 ? one() : zero())) });
+export const identity = n => ({ r: n, c: n, v: Array.from({ length: n * n }, (_, k) => (k % (n + 1) === 0 ? one() : zero())) });
 
 export const add = (y, x) => elementwise(y, x, (a, b) => a.plus(b));
 export const sub = (y, x) => elementwise(y, x, (a, b) => a.minus(b));
