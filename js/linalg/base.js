@@ -47,7 +47,9 @@ export function store(...mats) {
 }
 /** Eigenvalues as an n×2 matrix [re, im], sorted by real part then imaginary part, largest first. */
 export function eigTable(pairs) {
-  pairs.sort((p, q) => q[0].cmp(p[0]) || q[1].cmp(p[1]));
+  const scale = pairs.reduce((s, [re, im]) => D.max(s, re.abs(), im.abs()), new D(1)), close = scale.times(new D(10).pow(-(getP() - 5)));
+  // real parts equal to working precision (a conjugate pair) count as equal, so +im comes before −im
+  pairs.sort((p, q) => (p[0].minus(q[0]).abs().lte(close) ? 0 : q[0].cmp(p[0])) || q[1].cmp(p[1]));
   return pairs.map(([re, im]) => [re, im]);
 }
 /** Eigenvalues of the 2×2 block [[a, b], [c, d]] as [re, im] pairs. */

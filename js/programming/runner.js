@@ -66,6 +66,27 @@ export function callFn(lab, x, y) {
   } finally { S.pc = savePc; S.running = wasRunning; }
 }
 
+/** Evaluate the program at label lab at a complex point z = { re, im } (complex mode); returns { re, im }. */
+export function callFnC(lab, z) {
+  const line = findLabel(lab), savePc = S.pc, wasRunning = S.running;
+  if (S.rets.length >= MAXRET) throw E(5);
+  S.entering = false; S.ent = null;
+  S.x = S.y = S.z = S.t = z.re; S.xi = S.yi = S.zi = S.ti = z.im; S.lift = true;
+  S.rets.push(SUB); S.pc = line; S.running = true;
+  try {
+    for (let n = 0; ; n++) { const r = step(); if (r === 'subret') break; if (r === 'stop' || n > MAXSTEPS) throw E(0); }
+    finalize();
+    return { re: S.x, im: S.xi };
+  } finally { S.pc = savePc; S.running = wasRunning; }
+}
+/** Next label in sequence: A→B→…→E, 0→1→…→9 (for systems f₁, f₂, … at consecutive labels). */
+export function nextLabel(lab, k) {
+  const i = 'ABCDE'.indexOf(lab);
+  if (i >= 0) { if (i + k > 4) throw E(4); return 'ABCDE'[i + k]; }
+  if (/^\d$/.test(lab)) { if (+lab + k > 9) throw E(4); return String(+lab + k); }
+  throw E(4);
+}
+
 /** Conditional: in a program, skip the next line when false; from the keyboard, show the answer. */
 function test(cond, ctx) {
   if (ctx === 'prog') { if (!cond) S.pc++; }
