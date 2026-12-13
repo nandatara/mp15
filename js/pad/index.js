@@ -16,6 +16,7 @@ export const PADS = [
   NUMERICS,
   LINALG,
   ROOTS,
+  { id: 'sym', code: 57, title: 'Symbolic', ui: 'symbolic' },   // text entry, drawn by js/ui/symbolic-ui.js
 ];
 
 /** Every pad key by op: { label, hint, code: [tabCode, number], op } */

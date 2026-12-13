@@ -25,6 +25,7 @@ const fresh = () => ({
   autoCx: false,                                                  // h AUTO C: switch to complex instead of Error 0
   flags: Array(10).fill(false),
   // program memory: each step is an instruction { op, a, keys }
+  symDefs: {},                                                    // labels whose programs the Symbolic tab wrote
   prog: [], pc: 0, rets: [], prgm: false, running: false, paused: false, busy: null,
   // transient keystroke state
   entering: false, ent: null, shift: null, pend: null, error: null,
@@ -68,7 +69,7 @@ const KEY = 'mp15-state-v1';
 export function save() {
   try {
     const o = { P: getP(), R: S.R.map(String), disp: S.disp, n: S.n, ang: S.ang, lift: S.lift, on: S.on,
-      user: S.user, autoCx: S.autoCx, flags: S.flags, prog: S.prog.map(({ op, a, keys }) => ({ op, a, keys })), result: S.result,
+      user: S.user, autoCx: S.autoCx, flags: S.flags, prog: S.prog.map(({ op, a, keys }) => ({ op, a, keys })), symDefs: S.symDefs, result: S.result,
       data: S.data.map(p => p.map(String)), fit: S.fit,
       fin: { ...Object.fromEntries(FINREG.map(k => [k, String(S.fin[k])])), begin: S.fin.begin, dmy: S.fin.dmy, cf: S.fin.cf.map(c => [String(c.v), String(c.nj)]) },
       M: Object.fromEntries(MATS.map(n => [n, { r: S.M[n].r, c: S.M[n].c, v: S.M[n].v.map(String) }])) };
@@ -87,6 +88,7 @@ export function load() {
     Object.assign(S, { disp: o.disp, n: o.n, ang: o.ang, lift: o.lift, on: o.on !== false, user: !!o.user, autoCx: !!o.autoCx });
     if (Array.isArray(o.flags)) S.flags = o.flags;
     if (Array.isArray(o.prog)) S.prog = o.prog;
+    if (o.symDefs) S.symDefs = o.symDefs;
     if (o.M) for (const n of MATS) if (o.M[n]) S.M[n] = { r: o.M[n].r, c: o.M[n].c, v: o.M[n].v.map(v => new D(v)) };
     if (o.result) S.result = o.result;
     if (Array.isArray(o.data)) S.data = o.data.map(([x, y]) => [new D(x), new D(y)]);
