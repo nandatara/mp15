@@ -118,7 +118,12 @@ export function start() {
     const html = rows.join('');
     if (html !== lastList) { $('#plist').innerHTML = html; lastList = html; }
     $('#pcount').textContent = `${S.prog.length} line${S.prog.length === 1 ? '' : 's'}`;
-    const cur = $('#plist .cur'); if (cur && S.prgm) cur.scrollIntoView({ block: 'nearest' });
+    const cur = $('#plist .cur'), box = $('#plist');
+    if (cur && S.prgm) {                       // scroll the listing box only, never the page
+      const top = cur.offsetTop - box.offsetTop, bottom = top + cur.offsetHeight;
+      if (top < box.scrollTop) box.scrollTop = top;
+      else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight;
+    }
   }
   const esc = t => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
