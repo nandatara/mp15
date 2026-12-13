@@ -96,7 +96,8 @@ mp15/
 │   ├── functions/             elementary, trig, integer, statistics, complex, matrix,
 │   │   │                      distributions, regression, finance
 │   │   └── special/           A&S functions: gamma, erf, incomplete, expint, bessel,
-│   │                          elliptic, orthopoly, zeta, hypergeometric, constants
+│   │                          elliptic, orthopoly, zeta, hypergeometric, constants,
+│   │                          complex-special (complex Γ, ψ, erf, ζ, Bessel)
 │   ├── pad/                   extension keypad: index.js (tabs), stats.js, finance.js, special.js, numerics.js
 │   ├── ui/                    DOM: app.js, display.js
 │   ├── programming/           assembler, runner, SOLVE, ∫ (phase 1b)
@@ -117,7 +118,8 @@ mp15/
 | 2a ✅ | Extension keypad; statistics: distributions, inference, curve fits |
 | 2b ✅ | Finance: TVM, NPV, IRR, amortization, depreciation, bonds, dates |
 | 3a ✅ | Special functions (real arguments): Γ, ψ, B, incomplete Γ/B, E₁, Ei, Si, Ci, erfc, Fresnel, Bessel J/Y/I/K, spherical, Airy, elliptic K/E, AGM, orthogonal polynomials, ζ, Bernoulli/Euler numbers, ₂F₁, ₁F₁ |
-| 3b | Complex arguments for Γ, ζ, Bessel; more A&S chapters |
+| 3b ✅ | Complex arguments: Γ, ln Γ (principal branch), ψ, erf, erfc, ζ, Bessel J, Y, I, K |
+| 4b | Linear algebra and root finding, modern and classical: LU, Cholesky, QR, SVD, Householder/Givens, Jacobi, LR/QR eigenvalue algorithms; Brent, Dekker, Illinois, Müller, Laguerre, Bairstow … |
 | 4 ✅ | Numerical analysis: bisection, Newton, secant, fixed point; trapezoid, Simpson, Romberg, Gauss–Legendre; Richardson derivatives; Euler, RK4, Bulirsch–Stoer ODE; Newton interpolation, cubic spline, least squares; condition number, Jacobi, Gauss–Seidel, symmetric eigenvalues, power method |
 | 5 | Symbolic algebra and integral tables |
 

@@ -12,15 +12,16 @@ import { agm, ellipK, ellipE } from '../functions/special/elliptic.js';
 import { legendreP, chebyshevT, hermiteH, laguerreL } from '../functions/special/orthopoly.js';
 import { zeta, bernoulli, eulerNum } from '../functions/special/zeta.js';
 import { hyp2f1, hyp1f1 } from '../functions/special/hypergeometric.js';
+import * as CS from '../functions/special/complex-special.js';
 
 const b = f => binary(f);
 export const SPECIAL = {
   id: 'spec', code: 53, title: 'Special functions',
   groups: [
     { name: 'Gamma family (A&S 6)', keys: [
-      { id: 'gam', label: 'Γ(x)', hint: 'x → Γ(x)', op: unary(gamma) },
-      { id: 'lgam', label: 'ln Γ', hint: 'x → ln|Γ(x)|', op: unary(lnGamma) },
-      { id: 'psi', label: 'ψ(x)', hint: 'x → digamma', op: unary(digamma) },
+      { id: 'gam', label: 'Γ(x)', hint: 'x → Γ(x)', op: unary(gamma, { cx: CS.gammaC }) },
+      { id: 'lgam', label: 'ln Γ', hint: 'x → ln|Γ(x)|', op: unary(lnGamma, { cx: CS.lnGammaC }) },
+      { id: 'psi', label: 'ψ(x)', hint: 'x → digamma', op: unary(digamma, { cx: CS.digammaC }) },
       { id: 'beta', label: 'B(a,b)', hint: 'a, b → beta', op: b(betaFn) },
       { id: 'gp', label: 'P(a,x)', hint: 'a, x → γ(a,x)/Γ(a)', op: b((a, x) => gammaP(a, x)) },
       { id: 'gq', label: 'Q(a,x)', hint: 'a, x → Γ(a,x)/Γ(a)', op: b((a, x) => gammaQ(a, x)) },
@@ -34,16 +35,16 @@ export const SPECIAL = {
       { id: 'egam', label: 'γ', hint: '→ Euler\'s constant', op: () => { finalize(); push(done(eulerGamma())); } },
     ] },
     { name: 'Error functions (A&S 7)', keys: [
-      { id: 'erf', label: 'erf', hint: 'x → erf x', op: unary(erf) },
-      { id: 'erfc', label: 'erfc', hint: 'x → 1 − erf x', op: unary(erfc) },
+      { id: 'erf', label: 'erf', hint: 'x → erf x', op: unary(erf, { cx: CS.erfC }) },
+      { id: 'erfc', label: 'erfc', hint: 'x → 1 − erf x', op: unary(erfc, { cx: CS.erfcC }) },
       { id: 'fs', label: 'S(x)', hint: 'x → Fresnel sine', op: unary(x => fresnel(x, 'S')) },
       { id: 'fc', label: 'C(x)', hint: 'x → Fresnel cosine', op: unary(x => fresnel(x, 'C')) },
     ] },
     { name: 'Bessel (A&S 9–10)', keys: [
-      { id: 'bj', label: 'Jν(x)', hint: 'ν, x → J', op: b(besselJ) },
-      { id: 'by', label: 'Yν(x)', hint: 'ν, x → Y', op: b(besselY) },
-      { id: 'bi', label: 'Iν(x)', hint: 'ν, x → I', op: b(besselI) },
-      { id: 'bk', label: 'Kν(x)', hint: 'ν, x → K', op: b(besselK) },
+      { id: 'bj', label: 'Jν(x)', hint: 'ν, x → J', op: binary(besselJ, { cx: CS.besselJC }) },
+      { id: 'by', label: 'Yν(x)', hint: 'ν, x → Y', op: binary(besselY, { cx: CS.besselYC }) },
+      { id: 'bi', label: 'Iν(x)', hint: 'ν, x → I', op: binary(besselI, { cx: CS.besselIC }) },
+      { id: 'bk', label: 'Kν(x)', hint: 'ν, x → K', op: binary(besselK, { cx: CS.besselKC }) },
       { id: 'sj', label: 'jₙ(x)', hint: 'n, x → spherical j', op: b(sphJ) },
       { id: 'sy', label: 'yₙ(x)', hint: 'n, x → spherical y', op: b(sphY) },
     ] },
@@ -63,7 +64,7 @@ export const SPECIAL = {
       { id: 'ln', label: 'Lₙ(x)', hint: 'n, x → Laguerre', op: b(laguerreL) },
     ] },
     { name: 'Zeta & numbers (A&S 23)', keys: [
-      { id: 'zeta', label: 'ζ(s)', hint: 's → Riemann zeta', op: unary(zeta) },
+      { id: 'zeta', label: 'ζ(s)', hint: 's → Riemann zeta', op: unary(zeta, { cx: CS.zetaC }) },
       { id: 'bern', label: 'Bₙ', hint: 'n → Bernoulli number', op: unary(bernoulli) },
       { id: 'eul', label: 'Eₙ', hint: 'n → Euler number', op: unary(eulerNum) },
     ] },

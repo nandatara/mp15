@@ -16,6 +16,7 @@ import * as Mx from './functions/matrix.js';
 import { isCx, CX_FLAG } from './core/state.js';
 import { isMat } from './core/matref.js';
 import { padOps } from './pad/index.js';
+import * as CS from './functions/special/complex-special.js';
 
 const { unary, binary, pushC, finalize } = St;
 const angle = a => () => { finalize(); S.ang = a; };
@@ -88,7 +89,7 @@ export const OPS = {
   ':sin': unary(x => Tr.trig('sin', x), cx(Cx.sin)), ':cos': unary(x => Tr.trig('cos', x), cx(Cx.cos)), ':tan': unary(x => Tr.trig('tan', x), cx(Cx.tan)),
   'g:sin': unary(Tr.asin, cx(Cx.asin)), 'g:cos': unary(Tr.acos, cx(Cx.acos)), 'g:tan': unary(Tr.atan, cx(Cx.atan)),
   'f:tan': makeComplex,
-  'h:sin': unary(gamma), 'h:cos': unary(lnGamma), 'h:tan': unary(erf),
+  'h:sin': unary(gamma, cx(CS.gammaC)), 'h:cos': unary(lnGamma, cx(CS.lnGammaC)), 'h:tan': unary(erf, cx(CS.erfC)),
   ':eex': St.eex, 'g:eex': pushC(() => PI()), 'h:eex': pushC(() => new D(1).exp()),
   ':mul': binary((y, x) => y.times(x), { cx: Cx.mul, mat: Mx.mul }), 'h:mul': binary(In.lcm),
 
