@@ -1,0 +1,63 @@
+\chapter{Number Theory}
+
+\begin{problem}[Rivest–Shamir–Adleman 1977]{A toy RSA cipher}
+Choose primes $p$ and $q$ near $10^{11}$ and $2\times10^{11}$, form $n = pq$ and $\varphi(n)$, find the
+private exponent $d$ for $e = 65537$, and encrypt and decrypt $m = 123456789$.
+\end{problem}
+\solution
+\example{p-rsa}
+
+\discussion
+Encryption is $c = m^e \bmod n$ and decryption $c^d \bmod n$; it works because $ed \equiv 1
+\pmod{\varphi(n)}$ and Euler’s theorem. The security rests on the difficulty of factoring $n$ — try
+\PadKey{FACTOR} on $n$: a 23-digit $n$ falls in seconds to Pollard’s $\rho$, which is why real keys have
+hundreds of digits.
+
+\begin{problem}[Carmichael 1910]{A Fermat liar}
+Show that 561 passes Fermat’s test $2^{560} \equiv 1 \pmod{561}$ but is composite.
+\end{problem}
+\solution
+\example{p-carmichael}
+
+\discussion
+$561 = 3\cdot11\cdot17$ is the smallest Carmichael number: $a^{560} \equiv 1$ for every $a$ prime to 561,
+because $\lambda(561) = 80$ divides 560. The Miller–Rabin test used by \PadKey{PRIME?} looks also at the
+square roots of 1 that arise on the way, and catches it.
+
+\begin{problem}{Continued fractions}
+Find the convergents of $\sqrt2$ and the best rational approximation to $e$ with denominator at most 1000.
+\end{problem}
+\solution
+\example{p-cf}
+
+\discussion
+$\sqrt2 = [1; 2, 2, 2, \dots]$ and its convergents $p_k/q_k$ solve Pell’s equation $p^2 - 2q^2 = \pm1$.
+$e = [2; 1, 2, 1, 1, 4, 1, 1, 6, \dots]$ has a pattern Euler found; its convergent $1457/536$ is accurate to
+$1.7\times10^{-6}$. Every best approximation is a convergent or a semiconvergent, which is how
+\PadKey{BEST p/q} finds it.
+
+\begin{problem}[Sun Zi, 3rd–5th century]{The Chinese remainder theorem}
+“There are certain things whose number is unknown. Counted by threes, two remain; by fives, three
+remain; by sevens, two remain. How many things?”
+\end{problem}
+\solution
+Store the rows $(2, 3)$, $(3, 5)$, $(2, 7)$ in A and press \PadKey{CRT}.
+
+\example{p-sunzi}
+
+\discussion
+The answer is 23, unique modulo $105$. \PadKey{CRT} also accepts moduli that are not coprime, checking
+that the congruences are consistent.
+
+\begin{problem}[Diffie–Hellman 1976]{Key exchange, and breaking it}
+Alice and Bob agree on the prime $p = 1000003$ and a generator $g$. Alice picks the secret $a = 54321$,
+Bob $b = 9876$; they exchange $A = g^a$ and $B = g^b \pmod p$ and both compute $g^{ab}$. Then let Eve,
+who sees $g$, $p$, $A$ and $B$, find $a$.
+\end{problem}
+\solution
+\example{p-dh}
+
+\discussion
+Both obtain the same secret without ever sending it. Eve must solve a discrete logarithm; the baby-step
+giant-step method behind \PadKey{DLOG} needs about $\sqrt p$ steps, instant for $p \approx 10^6$ and hopeless
+for the 600-digit primes used in practice.

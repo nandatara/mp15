@@ -1,0 +1,29 @@
+\chapter{Calculus and Integral Tables}
+The \tab{Symbolic} tab does calculus exactly; these problems are worked by typing the expression and
+pressing one button. Each antiderivative is differentiated back by the calculator before it is shown, and
+each definite integral is compared with tanh–sinh quadrature.
+
+\begin{problem}[after Gradshteyn–Ryzhik 2.1, 2.5, 2.6]{Integrals from the tables}
+Find $\int\frac{dx}{x^3+1}$, $\int\sin^2x\cos^3x\,dx$, $\int\frac{dx}{2+\cos x}$, and evaluate
+$\int_0^1 x^2e^{-x}dx$, $\int_{-1}^1\sqrt{1-x^2}\,dx$ and $\int_0^2 e^{-x^2}dx$.
+\end{problem}
+\solution
+\example{p-sym-integrals}
+
+\discussion
+The first is done by partial fractions over $x^3 + 1 = (x+1)(x^2-x+1)$; the second by the substitution
+$u = \sin x$; the third by Weierstrass’s $t = \tan\frac x2$. Compare the forms with G\&R: they may differ by
+a constant, or use $\ln$ where the table uses $\operatorname{arctanh}$. The calculator quotes the section
+of G\&R it used; the step shown below each result on the tab names the method.
+
+\begin{problem}[after Burden–Faires, Ch. 1]{Series and exact roots}
+Expand $e^{\sin x}$ and $\ln x$ in Taylor series, write $P_6(x)$ explicitly, and solve $x^3 - 3x + 1 = 0$
+and $x^4 - 2x^3 + x - 3 = 0$ exactly.
+\end{problem}
+\solution
+\example{p-sym-series}
+
+\discussion
+The cubic has three real roots, the case Cardano’s formula cannot handle without complex numbers (the
+\emph{casus irreducibilis}); the trigonometric form gives them as $2\cos\frac{2\pi}{9}$ and so on. The
+quartic was solved by Ferrari’s method through its resolvent cubic.

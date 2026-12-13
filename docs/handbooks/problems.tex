@@ -1,0 +1,66 @@
+% MP-15 Problem-Solving Handbook. Build: node docs/handbooks/gen.mjs, then latexmk -xelatex problems.tex (in docs/handbooks).
+\documentclass[11pt,twoside,openright]{book}
+\usepackage{mp15}
+\hypersetup{pdftitle={MP-15 Problem-Solving Handbook},pdfauthor={MP-15 project}}
+\begin{document}
+\frontmatter
+\begin{titlepage}
+  \thispagestyle{empty}
+  \vspace*{30mm}
+  {\sffamily\bfseries\color{mpgold}\fontsize{14}{16}\selectfont MULTIPRECISION RPN CALCULATOR}\par\vspace{6mm}
+  {\sffamily\bfseries\fontsize{54}{56}\selectfont MP-15}\par\vspace{4mm}
+  {\sffamily\fontsize{26}{30}\selectfont Problem-Solving Handbook}\par\vspace{14mm}
+  {\color{mprule}\rule{\linewidth}{0.8pt}}\par\vspace{6mm}
+  \begin{minipage}{0.92\linewidth}\large
+  Worked problems from numerical analysis, linear algebra, the special functions of mathematical physics,
+  calculus, statistics, finance and number theory, solved on the \MP\ with every keystroke shown —
+  and with an eye on what the numbers are telling you.
+  \end{minipage}
+  \vfill
+  {\sffamily\small\color{mpmute}Every keystroke example in this handbook was run on the calculator before printing.}
+\end{titlepage}
+
+\chapter*{Introduction}
+\addcontentsline{toc}{chapter}{Introduction}
+This is the companion to the \emph{Owner’s Handbook}. That book teaches the machine; this one uses it.
+Each problem is of a kind you meet in a mathematics or engineering degree and in the classic texts listed
+below. It is stated, solved with the exact keystrokes and displays, and then discussed: why the method
+works, how accurate the answer is, and what would go wrong with less care. The working precision of the
+\MP\ is a teaching instrument as much as a convenience: run a computation at 16 digits and again at 50,
+and the difference shows you exactly where accuracy is lost.
+
+The problems are written for this handbook, in the spirit of the books they come from; where a problem is
+a famous one (Kepler’s equation, Runge’s example, Wilkinson’s polynomial, Fermat’s challenge) its origin
+is named.
+
+\section{Books to keep beside you}
+\begin{itemize}[leftmargin=1.2em]
+\item M.~Abramowitz and I.~A.~Stegun, \emph{Handbook of Mathematical Functions} (1964).
+\item I.~S.~Gradshteyn and I.~M.~Ryzhik, \emph{Table of Integrals, Series, and Products}.
+\item R.~L.~Burden and J.~D.~Faires, \emph{Numerical Analysis}.
+\item K.~E.~Atkinson, \emph{An Introduction to Numerical Analysis}.
+\item E.~Isaacson and H.~B.~Keller, \emph{Analysis of Numerical Methods} (1966).
+\item S.~D.~Conte and C.~de~Boor, \emph{Elementary Numerical Analysis: An Algorithmic Approach}.
+\item G.~Dahlquist and Å.~Björck, \emph{Numerical Methods}.
+\item J.~H.~Wilkinson and C.~Reinsch, \emph{Handbook for Automatic Computation, Vol.~II: Linear Algebra} (1971);
+  J.~H.~Wilkinson, \emph{Rounding Errors in Algebraic Processes} (1963).
+\end{itemize}
+
+\begin{note}[Conventions]
+As in the \emph{Owner’s Handbook}, examples start from a cleared calculator with \textsf{FIX 4},
+\textsf{DEG} and 50-digit precision. Programs used by an example are given in the text; key them in
+first (in program mode) or let the \tab{Library}’s examples do it. A line printed as “full precision”
+shows the whole 50-digit value.
+\end{note}
+
+\tableofcontents
+\mainmatter
+\input{problems/ch1-errors-roots}
+\input{problems/ch2-interp-quad}
+\input{problems/ch3-odes}
+\input{problems/ch4-linalg}
+\input{problems/ch5-special}
+\input{problems/ch6-calculus}
+\input{problems/ch7-stats-fin}
+\input{problems/ch8-numtheory}
+\end{document}

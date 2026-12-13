@@ -1,0 +1,38 @@
+\chapter{Statistics and Finance}
+
+\begin{problem}{Quality control}
+Measurements are normally distributed. What fraction lies more than 1.5 standard deviations below the
+mean, or more than 1.5 standard deviations from it? If 5\% of items are defective, what is the probability
+of more than two defectives in a sample of 20?
+\end{problem}
+\solution
+\example{p-quality}
+
+\discussion
+$P(X > 2) = 1 - P(X\le2)$: subtracting from 1 is safe here, but for a very small tail probability compute
+the tail directly (\PadKey{Q(x)} rather than $1 - \Phi(x)$), or the subtraction will cancel.
+
+\begin{problem}{A savings plan}
+\$200 is saved at the end of every month for 10 years at 4\% a year compounded monthly. What is the
+balance?
+\end{problem}
+\solution
+\example{p-savings}
+
+\discussion
+The future value of an annuity is $P\,\frac{(1+i)^n - 1}{i}$ with $i = 0.04/12$, $n = 120$. Money paid in is
+negative, so the balance comes out positive.
+
+\begin{problem}{Exponential growth}
+A bacterial colony is counted every hour: $120, 205, 342, 591, 1004, 1689$. Fit $y = ae^{bx}$ and find the
+doubling time.
+\end{problem}
+\solution
+Enter the points ($y$ \Key{ENTER} $x$ \Key{Σ+}), choose \PadKey{EXP} on the \tab{Statistics} tab.
+
+\example{p-growth}
+
+\discussion
+The fit is a straight-line fit of $\ln y$ against $x$, which weights relative errors equally. The colony
+doubles every $\ln2/b \approx 1.31$ hours. Plot the data and curve on the \tab{Graph} tab with
+\textsf{log |y|} on, and the points fall on a line.

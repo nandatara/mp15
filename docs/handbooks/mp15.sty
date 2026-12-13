@@ -123,6 +123,17 @@
   arc=0pt, left=8pt, right=8pt, top=5pt, bottom=5pt, fonttitle=\sffamily\bfseries\small, coltitle=mpblue,
   title={#1}, attach title to upper={\quad}, fontupper=\small}
 
+% ---------- problems (Problem-Solving Handbook) ----------
+\newcounter{problem}[chapter]
+\renewcommand{\theproblem}{\thechapter.\arabic{problem}}
+\newenvironment{problem}[2][]{\refstepcounter{problem}\par\bigskip
+  \begin{tcolorbox}[enhanced, breakable, colback=mppaper, colframe=mprule, boxrule=0.6pt, arc=2pt, left=9pt, right=9pt, top=6pt, bottom=6pt,
+    title={\sffamily\bfseries Problem \theproblem\quad #2\hspace{1em plus 1fill}\normalfont\small\itshape #1}, coltitle=mpink, colbacktitle=mppaper, titlerule=0pt,
+    attach boxed title to top left={yshift=-2pt}, boxed title style={boxrule=0pt, colback=mppaper}]}
+  {\end{tcolorbox}}
+\newcommand{\solution}{\par\smallskip{\sffamily\bfseries\color{mpgold}Solution}\par}
+\newcommand{\discussion}{\par\smallskip{\sffamily\bfseries\color{mpblue}Discussion}\par}
+
 % ---------- small helpers ----------
 \newcommand{\reg}[1]{\textsf{#1}}            % register or stack level names: X, Y, R.3
 \newcommand{\tab}[1]{\textsf{\bfseries #1}}   % names of tabs

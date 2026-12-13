@@ -1,0 +1,30 @@
+\chapter{Differential Equations}
+
+\begin{problem}[after Atkinson]{The order of a method}
+Solve $y' = y$, $y(0) = 1$, on $[0, 1]$ by Euler’s method and the classical Runge–Kutta method with $h = 0.1$
+and $h = 0.05$, and deduce the order of each from the errors at $x = 1$.
+\end{problem}
+\solution
+Program \textsf{LBL A}: \gKey{RTN} (the program receives $x$ in \reg{Y} and $y$ in \reg{X} and must return
+$y' = y$, which is already in \reg{X}).
+
+\example{p-order}
+
+\discussion
+Euler’s errors, $e - 2.5937 = 0.1245$ and $e - 2.6533 = 0.0650$, halve with $h$: first order. The
+Runge–Kutta errors fall by a factor of about 16: fourth order. With $y' = y$ each Euler step multiplies by
+$1 + h$ and each RK4 step by the Taylor polynomial of $e^h$ of degree 4, which makes the orders plain.
+
+\begin{problem}[Verhulst 1838]{The logistic equation}
+Solve $y' = y(1-y)$, $y(0) = 0.1$, to full precision at $x = 5$ and compare with the exact solution
+$y = 1/(1 + 9e^{-x})$.
+\end{problem}
+\solution
+Program \textsf{LBL A}: \Key{ENTER}, \Key{ENTER}, \gKey{x²}, \Key{−}, \gKey{RTN} computes $y - y^2$.
+
+\example{p-logistic}
+
+\discussion
+\PadKey{ODE} uses Bulirsch–Stoer extrapolation of the modified midpoint rule: a sequence of ever finer
+step sizes extrapolated to $h = 0$, which gives 50 digits where a fixed-step method would need
+astronomically many steps.

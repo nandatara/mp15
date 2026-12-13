@@ -1,0 +1,78 @@
+\chapter{Interpolation and Quadrature}
+
+\begin{problem}[Runge 1901]{Runge’s example}
+Interpolate $f(x) = 1/(1+25x^2)$ at the 11 equally spaced points $x = -1, -0.8, \dots, 1$ and evaluate the
+interpolating polynomial and the natural cubic spline at $x = 0.96$.
+\end{problem}
+\solution
+For each point key $f(x)$, \Key{ENTER} (or let $f$ be computed), $x$, \Key{Σ+}. Then use
+\PadKey{INTERP} and \PadKey{SPLINE} on the \tab{Numerical analysis} tab.
+
+\example{p-runge}
+
+\discussion
+The degree-10 polynomial is wildly wrong near the ends: equally spaced high-degree interpolation of a
+function with poles near the interval (here at $\pm i/5$) diverges as the degree grows. Plot it on the
+\tab{Graph} tab with the \Key{Σ+} data and the \textsf{interpolating polynomial} fit to see the
+oscillation. The spline, made of cubics, does not suffer; nor does polynomial interpolation at the
+Chebyshev points $\cos\frac{(2k+1)\pi}{22}$, which cluster towards the ends.
+
+\begin{problem}[after Abramowitz–Stegun, Introduction]{Interpolating in a table}
+A table gives $J_0(x)$ to 9 decimals at $x = 1.0, 1.1, \dots, 1.5$. Interpolate for $J_0(1.23)$ and
+compare with the value computed directly.
+\end{problem}
+\solution
+Build the table on the calculator, rounding each value to 9 decimals with \textsf{FIX 9} and
+\gKey{RND}, as the printed table would have it; then use \PadKey{STIRLING}.
+
+\example{p-table}
+
+\discussion
+Stirling’s formula used the four differences available around $x_0 = 1.2$ (degree 4); the result agrees
+with $J_0(1.23)$ to $3\times10^{-8}$, the size of the next term $\binom{s+2}{5}\mu\delta^5 y_0$ that the
+table could not supply. Rounding the table to 9 decimals contributes far less. A\&S’s introduction gives
+the rules for how many differences a table supports; the \MP\ lets you test them.
+
+\begin{problem}[after Burden–Faires]{The composite trapezoidal rule}
+Approximate $\int_0^\pi \sin x\,dx = 2$ with the trapezoidal rule for $n = 2, 4, 8, 16$ and estimate the
+order of the error.
+\end{problem}
+\solution
+Program \textsf{LBL A}: \gKey{RAD}, \Key{SIN}, \gKey{RTN}.
+
+\example{p-trap}
+
+\discussion
+The errors $0.429$, $0.104$, $0.026$, $0.0064$ fall by a factor of 4 each time $n$ doubles: the error is
+$O(h^2)$, as the Euler–Maclaurin formula predicts, with the expansion $c_1h^2 + c_2h^4 + \dots$ in even
+powers of $h$. That expansion is what Romberg integration exploits: Richardson extrapolation removes the
+terms one by one and reaches 50 digits from a few dozen evaluations. Simpson’s rule is the first
+extrapolation, with error $O(h^4)$.
+
+\begin{problem}[Gauss 1814]{Gaussian quadrature}
+Show that the $n$-point Gauss–Legendre rule is exact for polynomials of degree $2n-1$ but not $2n$, using
+$\int_{-1}^1 x^8\,dx = \tfrac29$.
+\end{problem}
+\solution
+Program \textsf{LBL A}: \Digits{8}, \Key{yˣ}, \gKey{RTN}.
+
+\example{p-gauss}
+
+\discussion
+Five nodes, chosen as the zeros of $P_5$, and five weights give ten free parameters, enough to integrate
+$1, x, \dots, x^9$ exactly; four nodes integrate only up to $x^7$. This is the most economical rule for
+smooth integrands, and the \tab{Graph} tab’s \textsf{quadrature} curve shows where the nodes sit.
+
+\begin{problem}[after Dahlquist–Björck]{An endpoint singularity}
+Evaluate $\int_0^1 (\ln x)^2\,dx$, whose integrand is infinite at $x = 0$. The exact value is 2.
+\end{problem}
+\solution
+Program \textsf{LBL A}: \gKey{LN}, \gKey{x²}, \gKey{RTN}, then \fKey{∫ᵧˣ}.
+
+\example{p-singular}
+
+\discussion
+Tanh–sinh quadrature never evaluates at the end points and its nodes crowd towards them
+double-exponentially, so a logarithmic or algebraic endpoint singularity costs nothing extra; the result
+is correct to every digit. The Newton–Cotes rules on the \tab{Numerical analysis} tab cannot even start,
+since they need $f(0)$.

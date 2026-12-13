@@ -1,0 +1,88 @@
+\chapter{Special Functions}
+
+\begin{problem}[A\&S Table 9.5]{Zeros of $J_0$}
+Find the first two positive zeros of the Bessel function $J_0(x)$ and compare with McMahon’s asymptotic
+approximation $j_{0,s} \approx (s - \tfrac14)\pi$.
+\end{problem}
+\solution
+Program \textsf{LBL A}: \Digits{0}, \Key{x⇄y}, \PadKey{Jν(x)}, \gKey{RTN} computes $J_0(x)$ (order 0
+in \reg{Y}, $x$ in \reg{X}).
+
+\example{p-besselzero}
+
+\discussion
+McMahon’s expansion $j_{0,s} = \beta + \frac{1}{8\beta} - \dots$ with $\beta = (s-\tfrac14)\pi$ improves
+rapidly with $s$; already $\beta + 1/(8\beta)$ gives the second zero to within $4\times10^{-4}$. The 50-digit values
+check and extend A\&S Table 9.5, which gives 15 decimals.
+
+\begin{problem}[after A\&S 17]{The period of a pendulum}
+A pendulum swings through an amplitude of $60^\circ$. By how much does its period exceed that of small
+oscillations?
+\end{problem}
+\solution
+$T/T_0 = \frac{2}{\pi}K(m)$ with $m = \sin^2(\theta_0/2)$, where $K$ is the complete elliptic integral of the
+first kind.
+
+\example{p-pendulum}
+
+\discussion
+The period is $7.32\%$ longer. The series $T/T_0 = 1 + \frac{1}{16}\theta_0^2 + \dots$ gives $1.0685$ for
+$\theta_0 = \pi/3$ — a reminder that a first correction can be poor for large amplitudes, while the
+elliptic integral is exact.
+
+\begin{problem}[A\&S 6.1.37]{Stirling’s formula}
+Compare $\Gamma(10) = 9!$ with Stirling’s approximation $\sqrt{2\pi}\,x^{x-1/2}e^{-x}$ at $x = 10$.
+\end{problem}
+\solution
+\example{p-stirling}
+
+\discussion
+The ratio $1.00837$ matches the first term of the asymptotic series $1 + \frac{1}{12x} + \frac{1}{288x^2}
+- \dots$: $1 + \tfrac1{120} = 1.00833$. The series diverges for every $x$, yet a few terms give
+excellent accuracy for large $x$; the \MP\ uses it, with shifts to large $x$, to compute $\Gamma$.
+
+\begin{problem}[Euler 1734]{The Basel problem and Euler’s constant}
+Verify $\zeta(2) = \pi^2/6$, $-\psi(1) = \gamma$ and $B_4 = -\tfrac1{30}$.
+\end{problem}
+\solution
+\example{p-basel}
+
+\discussion
+The difference $\zeta(2) - \pi^2/6$ is zero to all 50 digits. The \tab{Symbolic} tab knows these values
+exactly: \texttt{zeta(4)} simplifies to $\pi^4/90$.
+
+\begin{problem}[A\&S 25.4]{Gauss nodes from Legendre polynomials}
+Find the two largest zeros of $P_5(x)$; they are nodes of the 5-point Gauss–Legendre rule.
+\end{problem}
+\solution
+Program \textsf{LBL A}: \Digits{5}, \Key{x⇄y}, \PadKey{Pₙ(x)}, \gKey{RTN}.
+
+\example{p-legendre}
+
+\discussion
+A\&S Table 25.4 lists $0.90617\,98459\,38664$ and $0.53846\,93101\,05683$. Gaussian quadrature
+(Section~2) uses exactly these points; with the \MP\ you can compute the nodes and weights of any order
+yourself, the weights from $w_i = 2/\bigl((1-x_i^2)P_n'(x_i)^2\bigr)$.
+
+\begin{problem}[A\&S 26.2.12]{A normal tail and its asymptotic series}
+Compute $Q(10) = P(Z > 10)$ and compare with $\frac{\varphi(x)}{x}\bigl(1 - \frac{1}{x^2} + \frac{3}{x^4} - \dots\bigr)$.
+\end{problem}
+\solution
+\example{p-tail}
+
+\discussion
+The tail is computed directly (not as $1 - \Phi(10)$, which would be $1 - 0.999\ldots$ and lose
+everything), so all 50 digits are good. The asymptotic series diverges, but three terms already agree to
+four digits; its terms decrease until about the $x^2$-th, which is when to stop.
+
+\begin{problem}[Gauss 1799]{The lemniscate constant}
+Verify Gauss’s identity $\dfrac{\pi}{\operatorname{agm}(1,\sqrt2)} = \dfrac{\Gamma(\frac14)^2}{2\sqrt{2\pi}}$.
+\end{problem}
+\solution
+\example{p-lemniscate}
+
+\discussion
+Gauss computed $\operatorname{agm}(1,\sqrt2)$ by hand to eleven places, noticed that its reciprocal
+agreed with $\varpi/\pi$, and wrote in his diary that this “opens an entirely new field of analysis”: the
+theory of elliptic functions. The arithmetic–geometric mean converges quadratically, which is why the
+\MP\ uses it for the elliptic integrals $K$ and $E$.

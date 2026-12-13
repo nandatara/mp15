@@ -1,0 +1,133 @@
+\chapter{Errors and Equations}
+
+\begin{problem}[after Burden–Faires, Atkinson]{Cancellation}
+Evaluate $f(x) = \dfrac{1-\cos x}{x^2}$ at $x = 10^{-8}$. The limit as $x\to0$ is $\tfrac12$.
+\end{problem}
+\solution
+Compute it as written at 16 digits (about the precision of a computer’s double-precision arithmetic), at
+50 digits, and in a rearranged form at 16 digits.
+
+\example{p-cancel}
+
+\discussion
+At 16 digits $\cos 10^{-8} = 1 - 5\times10^{-17} + \dots$ rounds to exactly 1, and $1 - \cos x$ is zero:
+all the information was lost in one subtraction. This is \emph{catastrophic cancellation}: the
+subtraction itself is exact, but it exposes the rounding error already in $\cos x$. Raising the precision
+cures the symptom; rewriting $1 - \cos x = 2\sin^2(x/2)$ removes the subtraction and cures the disease,
+even at 16 digits. The rule: avoid subtracting nearly equal quantities, and when you suspect it, raise
+$P$ and see which digits move.
+
+\begin{problem}[Kepler 1609]{Kepler’s equation}
+A planet on an orbit of eccentricity $e = 0.2$ has mean anomaly $M = 1$ radian. Find its eccentric
+anomaly $E$, the root of $E - e\sin E = M$.
+\end{problem}
+\solution
+Program \textsf{LBL A}: \gKey{RAD}, \Key{SIN}, \Digits{0.2}, \Key{×}, \Key{CHS}, \Key{+}, \Digits{1},
+\Key{−}, \gKey{RTN} computes $f(E) = E - 0.2\sin E - 1$ (the stack holds $E$ in every register, so
+\Key{+} adds $E$ back).
+
+\example{p-kepler}
+
+\discussion
+$f'(E) = 1 - e\cos E \ge 1 - e > 0$, so the root is unique and every method converges from any bracket;
+$f(0) = -1 < 0 < f(2)$. Kepler solved the equation by fixed-point iteration $E \gets M + e\sin E$, which
+converges because $|e\cos E| \le 0.2$ — try it with \PadKey{FIXPT} on the \tab{Numerical analysis} tab.
+
+\begin{problem}[after Isaacson–Keller]{A triple root}
+Find the root of $f(x) = (x-1)^3$ with Newton’s method and with bracketing methods, and compare.
+\end{problem}
+\solution
+Program \textsf{LBL A}: \Digits{1}, \Key{−}, \Key{ENTER}, \Key{ENTER}, \gKey{x²}, \Key{×}, \gKey{RTN}.
+
+\example{p-multiple}
+
+\discussion
+At a root of multiplicity $m$ Newton’s method converges only linearly, with error ratio $(m-1)/m = \tfrac23$,
+gaining about $0.18$ digits per step; worse, the root is so flat that the numerical derivative loses its
+accuracy before the iterates reach full precision, and the method stops at its iteration limit. Because
+the multiplicity is odd, $f$ still changes sign, so bracketing methods succeed — but their superlinear
+convergence collapses: Illinois and Brent take hundreds of steps where a simple root takes ten. The cure
+in practice is to remove the multiplicity: apply Newton to $f/f'$, whose roots are simple, or, for a
+polynomial, divide out $\gcd(f, f')$ (the \tab{Symbolic} tab’s \PadKey{FACTOR} does this exactly).
+
+\begin{problem}[Dottie number]{Fixed-point iteration}
+Iterate $x \gets \cos x$ from $x_0 = 1$ (radians). Predict how many iterations full precision takes.
+\end{problem}
+\solution
+Program \textsf{LBL A}: \gKey{RAD}, \Key{COS}, \gKey{RTN}.
+
+\example{p-fixpt}
+
+\discussion
+Near the fixed point $d = 0.7390\ldots$ the error is multiplied by $|g'(d)| = \sin d \approx 0.674$ each
+step, so each step gains $-\log_{10}0.674 \approx 0.17$ digits, and 50 digits need about
+$50/0.17 \approx 290$ steps — just what the calculator reports. Aitken’s $\Delta^2$ acceleration,
+which is \PadKey{STEFFENSEN} on the \tab{Roots} tab, turns this into quadratic convergence.
+
+\begin{problem}[Wilkinson 1963]{Wilkinson’s polynomial}
+The polynomial $w(x) = (x-1)(x-2)\cdots(x-20)$ has the obvious roots $1,\dots,20$. Change the coefficient
+of $x^{19}$, which is $-210$, by $-2^{-23} \approx -1.2\times10^{-7}$, and find the roots again.
+\end{problem}
+\solution
+Store the 21 coefficients, lowest power first, as a column in B, and the perturbed ones in A (the
+\tab{Library}’s \textsf{My items} is a good place to keep them). \PadKey{COMPANION} on the \tab{Roots}
+tab finds all roots as the eigenvalues of the companion matrix.
+
+\example{p-wilkinson}
+
+\discussion
+A relative change of $6\times10^{-10}$ in one coefficient moves ten of the roots off the real axis into
+five complex pairs; the pair that replaces 16 and 17 is $16.73 \pm 2.81i$. This is not a failure of the
+algorithm: computed at 50 digits these \emph{are} the roots of the perturbed polynomial. The roots of
+$w$ are simply ill-conditioned functions of its coefficients. Wilkinson’s discovery of this example was a
+turning point in numerical analysis; it is why eigenvalues are never computed by forming the
+characteristic polynomial.
+
+\begin{problem}[after Ostrowski, Traub]{Which method is cheapest?}
+Solve $x^3 - 2x - 5 = 0$ by Newton’s, the secant and Halley’s methods and count function evaluations.
+\end{problem}
+\solution
+Program \textsf{LBL A} as in the \emph{Owner’s Handbook}: \Key{ENTER}, \Key{ENTER}, \gKey{x²}, \Key{×},
+\Key{x⇄y}, \Digits{2}, \Key{×}, \Key{−}, \Digits{5}, \Key{−}, \gKey{RTN}. The \tab{Roots} tab leaves the
+number of evaluations in \reg{Z}.
+
+\example{p-efficiency}
+
+\discussion
+Newton converges quadratically but each step costs $f$ and $f'$ (here $f'$ by differences, two more
+evaluations); the secant method has order $\phi = 1.618$ but costs one evaluation per step. Ostrowski’s
+\emph{efficiency index} $p^{1/w}$, with $p$ the order and $w$ the evaluations per step, ranks them:
+secant $1.618$, Halley $3^{1/3} = 1.442$, Newton $2^{1/2} = 1.414$ with an analytic derivative and less
+with a numerical one. The counts bear it out.
+
+\begin{problem}[after Burden–Faires, Ch.~4]{The step-size dilemma}
+Approximate $f'(1)$ for $f(x) = e^x$ by the central difference $\frac{f(1+h)-f(1-h)}{2h}$ with
+$h = 10^{-2}, 10^{-5}, 10^{-8}, 10^{-12}$, at 16 digits.
+\end{problem}
+\solution
+Store $h$ in \reg{R1} and compute the difference quotient minus $e$:
+\Key{RCL} \Digits{1} \Digits{1} \Key{+} \Key{eˣ} \Digits{1} \Key{RCL} \Digits{1} \Key{−} \Key{eˣ} \Key{−} \Key{RCL} \Digits{1} \Digits{2} \Key{×} \Key{÷} \Digits{1} \Key{eˣ} \Key{−}.
+
+\example{p-numdiff}
+
+\discussion
+The truncation error is $\frac{h^2}{6}f'''(1) \approx 0.45\,h^2$ and falls with $h$; the rounding error is
+about $\varepsilon e/h$, with $\varepsilon \approx 10^{-16}$, and grows as $h$ shrinks. Their sum is least near
+$h \approx \varepsilon^{1/3} \approx 10^{-5}$, where the error is $10^{-11}$; smaller $h$ is \emph{worse}.
+At 50 digits $\varepsilon$ is $10^{-50}$ and $h = 10^{-12}$ is safe. The \tab{Numerical analysis} tab’s
+\PadKey{f′(x)} avoids the dilemma by Richardson extrapolation from moderate $h$.
+
+\begin{problem}[after Dahlquist–Björck]{A nonlinear system}
+Find the intersection of the circle $x^2 + y^2 = 4$ and the hyperbola $xy = 1$ near $(2, 0.5)$.
+\end{problem}
+\solution
+Program \textsf{LBL A}: \Key{RCL} \Key{·}\Digits{1} \gKey{x²} \Key{RCL} \Key{·}\Digits{2} \gKey{x²} \Key{+} \Digits{4} \Key{−} \gKey{RTN};
+\textsf{LBL B}: \Key{RCL} \Key{·}\Digits{1} \Key{RCL} \Key{·}\Digits{2} \Key{×} \Digits{1} \Key{−} \gKey{RTN}.
+The starting point is the column $(2, 0.5)$ in B.
+
+\example{p-system}
+
+\discussion
+The exact intersection is $x = \sqrt{2+\sqrt3} = 1.93185\ldots$, $y = 1/x$. Newton’s method needs the
+Jacobian (here by differences, $n^2$ evaluations per step); Broyden’s method updates an approximate
+Jacobian by a rank-one correction, converging superlinearly with $n$ evaluations per step.

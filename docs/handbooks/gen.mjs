@@ -33,7 +33,7 @@ const tex = s => String(s).replace(/\\/g, '\\textbackslash{}').replace(/([#$%&_{
 /** Key ids → TeX key caps, coloured by layer; digits typed in a row become one cap. */
 function caps(keys) {
   const t = keys.trim().split(/\s+/), out = [];
-  let ctx = null;                        // 'label': next A–E key is a label; 'reg': after STO/RCL; 'mat': a matrix name is expected
+  let ctx = null, sealed = -1;                       // 'label': next A–E key is a label; 'reg': after STO/RCL; 'mat': a matrix name is expected
   const cap = (txt) => out.push(`\\Key{${tex(txt)}}`);
   for (let i = 0; i < t.length; i++) {
     const k = t[i];
@@ -44,6 +44,7 @@ function caps(keys) {
     if (ctx === 'reg' && k === 'cos') { cap('(i)'); ctx = null; continue; }
     if (ctx === 'reg' && k === 'g' && LABEL_KEYS[t[i + 1]]) { out.push('\\gPre'); cap(LABEL_KEYS[t[i + 1]]); i++; ctx = null; continue; }
     if (ctx === 'reg' && ['add', 'sub', 'mul', 'div', 'dot'].includes(k)) { cap(k === 'dot' ? '·' : KM[k].main); continue; }
+    if (ctx === 'reg' && /^\d$/.test(k)) { out.push(`\\Digits{${k}}`); ctx = null; sealed = out.length; continue; }   // a register digit stands alone
     ctx = null;
     if (k.startsWith('p:')) { out.push(`\\PadKey{${tex(PADKEYS[k] ? PADKEYS[k].label : k)}}`); if (PADKEYS[k] && PADKEYS[k].arg) ctx = 'label'; continue; }
     if ((k === 'f' || k === 'g' || k === 'h') && t[i + 1] && KM[t[i + 1]]) {
@@ -58,7 +59,7 @@ function caps(keys) {
     if (k === 'sto' || k === 'rcl') { cap(KM[k].main); ctx = 'reg'; continue; }
     if (/^\d$/.test(k) || k === 'dot') {
       const ch = k === 'dot' ? '.' : k, prev = out[out.length - 1];
-      if (prev && prev.startsWith('\\Digits{')) out[out.length - 1] = prev.slice(0, -1) + ch + '}'; else out.push(`\\Digits{${ch}}`);
+      if (prev && prev.startsWith('\\Digits{') && sealed !== out.length) out[out.length - 1] = prev.slice(0, -1) + ch + '}'; else out.push(`\\Digits{${ch}}`);
       continue;
     }
     cap(KM[k] ? KM[k].main : k);
@@ -82,11 +83,12 @@ function run(id, ex) {
   resetAll(); S.data = []; temp = null;
   if (ex.setup?.matrix) for (const [mid, name, n] of ex.setup.matrix) loadMatrix(mid, n, name);
   if (ex.setup?.data) S.data = ex.setup.data.map(([x, y]) => [new D(x), new D(y)]);
+  if (ex.setup?.mat) for (const [name, rows] of Object.entries(ex.setup.mat)) S.M[name] = { r: rows.length, c: rows[0].length, v: rows.flat().map(v => new D(String(v))) };
   if (ex.setup?.keys) for (const k of ex.setup.keys.split(/\s+/)) press(k);
   const rows = [];
   for (const st of ex.steps) {
     temp = null;
-    if (st.k) for (const k of st.k.split(/\s+/)) press(k);
+    if (st.k) for (const k of st.k.split(/\s+/)) { temp = null; press(k); }
     const lcd = lcdText(temp).replace(/\s+$/, '');
     const norm = v => v.trim().replace(/\s+/g, ' ');
     if (st.lcd !== undefined && norm(lcd) !== norm(st.lcd)) problems.push(`${id}: after "${st.k}" the display is "${lcd}", expected "${st.lcd}"`);

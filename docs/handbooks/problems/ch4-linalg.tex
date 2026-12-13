@@ -1,0 +1,63 @@
+\chapter{Linear Algebra}
+
+\begin{problem}[after Wilkinson–Reinsch]{An ill-conditioned system}
+Solve $H_{10}x = b$, where $H_{10}$ is the Hilbert matrix and $b$ is chosen so that the solution is
+$x = (1, \dots, 1)$, at 50 and at 16 significant digits.
+\end{problem}
+\solution
+Load $H_{10}$ into A and the all-ones matrix into B from the \tab{Library}; $b = H_{10}\cdot\mathbf 1$.
+
+\example{p-hilbert}
+
+\discussion
+The condition number $\kappa_2(H_{10}) \approx 1.6\times10^{13}$ bounds the relative error by
+$\kappa\cdot10^{-P}$: about $10^{-37}$ at 50 digits and $10^{-3}$ at 16 — the observed errors are within
+these bounds. At 16 digits the data themselves are perturbed by rounding, and no algorithm can recover
+more accuracy than the data contain. This is the lesson of backward error analysis: Gaussian elimination
+with pivoting solves a nearby problem exactly, and the condition number converts “nearby problem” into
+“nearby answer”.
+
+\begin{problem}[Wilkinson 1965]{The matrix $W_{21}^+$}
+Find the two largest eigenvalues of Wilkinson’s tridiagonal matrix $W_{21}^+$ (diagonal $10, 9, \dots, 1,
+0, 1, \dots, 10$, off-diagonal 1) and their difference.
+\end{problem}
+\solution
+Load Wilkinson’s $W^+$, $n = 21$, from the \tab{Library}, and use \PadKey{QL IMPL}.
+
+\example{p-wilkinson-eig}
+
+\discussion
+The two eigenvalues agree in their first 14 significant digits although no off-diagonal element is small: the
+matrix is nearly the direct sum of two identical halves, and the coupling through the middle is
+exponentially weak. In double precision the pair is barely resolved; at 50 digits their difference itself is
+known to more than 30 digits.
+
+\begin{problem}[Clement 1959]{Exact eigenvalues as a test}
+The Clement matrix of order $n$ has eigenvalues exactly $\pm(n-1), \pm(n-3), \dots$. Verify this for $n = 8$
+with the Jacobi method.
+\end{problem}
+\solution
+Load \textsf{Clement}, $n = 8$, and press \PadKey{JACOBI}.
+
+\example{p-clement}
+
+\discussion
+Test matrices with known answers are how numerical linear algebra checks its algorithms; the \tab{Library}
+has nineteen. Jacobi’s method, the oldest of the eigenvalue methods (1846), is slow but very accurate for
+symmetric matrices.
+
+\begin{problem}[von Mises 1929]{The power method}
+Find the dominant eigenvalue of the $5\times5$ matrix with entries $\min(i, j)$, whose eigenvalues are
+$1/\bigl(4\sin^2\frac{(2k-1)\pi}{22}\bigr)$, $k = 1, \dots, 5$.
+\end{problem}
+\solution
+Load \textsf{min(i, j)}, $n = 5$, from the \tab{Library} and press \PadKey{POWER} on the \tab{Numerical
+analysis} tab.
+
+\example{p-power}
+
+\discussion
+The power method multiplies a vector by $A$ repeatedly; the component along the dominant eigenvector
+grows fastest, by the ratio $\lambda_1/\lambda_2 \approx 9.0$ here, so convergence is fast. When the two
+largest eigenvalues are close (as in $W_{21}^+$) it crawls; inverse iteration with a shift, \PadKey{INV ITER}
+on the \tab{Linear algebra} tab, then converges in a few steps.
