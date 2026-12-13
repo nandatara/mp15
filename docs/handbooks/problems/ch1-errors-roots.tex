@@ -69,8 +69,8 @@ The polynomial $w(x) = (x-1)(x-2)\cdots(x-20)$ has the obvious roots $1,\dots,20
 of $x^{19}$, which is $-210$, by $-2^{-23} \approx -1.2\times10^{-7}$, and find the roots again.
 \end{problem}
 \solution
-Store the 21 coefficients, lowest power first, as a column in B, and the perturbed ones in A (the
-\tab{Library}’s \textsf{My items} is a good place to keep them). \PadKey{COMPANION} on the \tab{Roots}
+In the \tab{Library}’s \textsf{Matrices}, load \textsf{Wilkinson polynomial} ($n = 20$) into B and
+\textsf{Wilkinson polynomial, perturbed} into A: the 21 coefficients, lowest power first, as columns. \PadKey{COMPANION} on the \tab{Roots}
 tab finds all roots as the eigenvalues of the companion matrix.
 
 \example{p-wilkinson}

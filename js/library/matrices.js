@@ -30,6 +30,13 @@ function magic(n) {
   return M;
 }
 
+/** Coefficients of (x−1)(x−2)…(x−n), lowest power first, as exact integers. */
+function wilkCoeffs(n) {
+  let c = [1n];
+  for (let k = 1n; k <= BigInt(n); k++) { const nc = Array(c.length + 1).fill(0n); c.forEach((v, i) => { nc[i + 1] += v; nc[i] -= k * v; }); c = nc; }
+  return c;
+}
+
 /** id → { name, about, n: [min, max, default] or null (fixed size), build(n, p) } */
 export const MATRICES = {
   hilbert: { name: 'Hilbert', about: 'hᵢⱼ = 1/(i+j−1): the classic ill-conditioned matrix (κ₂ ≈ e³·⁵ⁿ)', n: [1, 30, 6], build: n => grid(n, n, (i, j) => d(1).div(i + j - 1)) },
@@ -40,6 +47,8 @@ export const MATRICES = {
   pascal: { name: 'Pascal', about: 'C(i+j−2, j−1): symmetric positive definite, det = 1, eigenvalues in reciprocal pairs', n: [1, 30, 5], build: n => grid(n, n, (i, j) => binom(i + j - 2, j - 1).toString()) },
   vander: { name: 'Vandermonde', about: 'vᵢⱼ = xᵢ^(j−1) with xᵢ = i: polynomial interpolation, badly conditioned', n: [1, 20, 5], build: n => grid(n, n, (i, j) => (BigInt(i) ** BigInt(j - 1)).toString()) },
   wilkp: { name: 'Wilkinson W⁺', about: 'tridiagonal, diagonal |i − m|, off-diagonal 1 (n odd): pairs of very close eigenvalues; W₂₁⁺ is the famous one', n: [3, 41, 21], build: n => { const m = (n + 1) / 2; return grid(n, n, (i, j) => (i === j ? Math.abs(i - m) : Math.abs(i - j) === 1 ? 1 : 0)); } },
+  wpoly: { name: 'Wilkinson polynomial', about: 'coefficients of (x−1)(x−2)…(x−n), lowest power first: an (n+1)×1 column for COMPANION on the Roots tab', n: [1, 30, 20], build: n => wilkCoeffs(n).map(v => [d(v.toString())]) },
+  wpolyp: { name: 'Wilkinson polynomial, perturbed', about: 'the same with −2⁻²³ added to the coefficient of xⁿ⁻¹ (Wilkinson 1963): watch the roots leave the real axis', n: [2, 30, 20], build: n => wilkCoeffs(n).map((v, i) => [i === n - 1 ? d(v.toString()).minus(d(2).pow(-23)) : d(v.toString())]) },
   wilkm: { name: 'Wilkinson W⁻', about: 'diagonal i − m (n odd): eigenvalues symmetric about 0', n: [3, 41, 21], build: n => { const m = (n + 1) / 2; return grid(n, n, (i, j) => (i === j ? i - m : Math.abs(i - j) === 1 ? 1 : 0)); } },
   frank: { name: 'Frank', about: 'upper Hessenberg, det = 1, small eigenvalues very ill-conditioned', n: [1, 30, 8], build: n => grid(n, n, (i, j) => (j >= i - 1 ? n + 1 - Math.max(i, j) : 0)) },
   kahan: { name: 'Kahan', about: 'upper triangular, θ = 1.2: QR with column pivoting fails to reveal its rank', n: [2, 30, 6], build: n => {

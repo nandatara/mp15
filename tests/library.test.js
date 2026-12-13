@@ -88,3 +88,13 @@ test('saved items round-trip exactly', L, () => {
   keys('3 sqrt'); assert.equal(fullStr(S.x).slice(0, 10), '1.73205080');   // program memory works after restoring
   assert.equal(validImport([{ name: 1 }]), false);
 });
+
+test('Wilkinson polynomial in the library', async () => {
+  const { loadMatrix } = await import('../js/library/matrices.js');
+  const { S } = await import('../js/core/state.js');
+  assert.deepEqual(loadMatrix('wpoly', 20, 'B'), [21, 1]);
+  const v = S.M.B.v.map(x => x.toString());
+  assert.equal(v[0], '2432902008176640000'); assert.equal(v[19], '-210'); assert.equal(v[20], '1');
+  loadMatrix('wpolyp', 20, 'A');
+  assert.equal(S.M.A.v[19].toString(), '-210.00000011920928955078125');
+});
