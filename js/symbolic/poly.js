@@ -329,43 +329,49 @@ export function cancel(x, v) {
   return ratExpr(r, w);
 }
 
+/** Partial-fraction pieces of a reduced rational function { n, d }:
+ *  { q: polynomial part, pieces: [{ num, f, k }] } with N/D = q + Σ num/fᵏ, f irreducible and primitive, deg num < deg f. */
+export function apartPieces(r) {
+  const [q, rem] = pDivmod(r.n, r.d), pieces = [];
+  if (rem.length) {
+    const fac = factorPoly(r.d);                                 // d = c · Π fᵢ^mᵢ
+    const powers = fac.f.map(([f, m]) => pPow(f, m));
+    let N = pScale(rem, ONE.div(fac.c));
+    for (let i = 0; i < powers.length; i++) {
+      const A = powers[i], B = powers.slice(i + 1).reduce(pMul, [ONE]);
+      // N/(A·B) = nA/A + nB/B, from s·A + t·B = 1: nA = N·t mod A, nB = (N − nA·B)/A
+      let nA, nB;
+      if (deg(B) < 1) { nA = pScale(N, ONE.div(B[0])); nB = []; }
+      else {
+        const [, tC] = extEuclid(A, B);
+        nA = pDivmod(pMul(N, tC), A)[1];
+        nB = pDivmod(pSub(N, pMul(nA, B)), A)[0];
+      }
+      const [f, m] = fac.f[i];                                   // nA/fᵐ in powers of f
+      let top = nA;
+      for (let k = m; k >= 1 && top.length; k--) {
+        const [qq, rr] = pDivmod(top, f);
+        if (rr.length) pieces.push({ num: rr, f, k });
+        top = qq;
+      }
+      N = nB;
+    }
+  }
+  return { q, pieces };
+}
+
 /** Partial fractions over ℚ: polynomial part + Σ Aₖ(x)/fᵏ with deg Aₖ < deg f, f irreducible. */
 export function apart(x, v) {
   const s = simplify(x), w = mainVar(s, v);
   if (!w) throw new SymError('APART works on rational functions of one variable.');
   const r = ratFn(s, w);
   if (!r) throw new SymError('APART needs a ratio of polynomials with rational coefficients.');
-  const [q, rem] = pDivmod(r.n, r.d);
-  const terms = [];
-  if (q.length) terms.push(...(fromPoly(q, w).k === 'add' ? fromPoly(q, w).a : [fromPoly(q, w)]));
-  if (rem.length) {
-    const fac = factorPoly(r.d);                                 // d = c · Π fᵢ^mᵢ
-    const pieces = fac.f.map(([f, m]) => pPow(f, m));
-    let N = pScale(rem, ONE.div(fac.c));
-    for (let i = 0; i < pieces.length; i++) {
-      const A = pieces[i], B = pieces.slice(i + 1).reduce(pMul, [ONE]);
-      // N/(A·B): with sA + tB = 1, N/(AB) = (N t mod A)/A + (N s …)/B
-      let nA, nB;
-      if (deg(B) < 1) { nA = pScale(N, ONE.div(B[0])); nB = []; }
-      else {
-        const [, tC] = extEuclid(A, B);
-        nA = pDivmod(pMul(N, tC), A)[1];
-        nB = pDivmod(pSub(N, pMul(nA, B)), A)[0];                  // N = nA·B + nB·A
-      }
-      // expand nA / f^m in powers of f
-      const [f, m] = fac.f[i];
-      let top = nA;
-      for (let k = m; k >= 1 && top.length; k--) {
-        const [qq, rr] = pDivmod(top, f);
-        if (rr.length) {                                           // rr/fᵏ, keeping fᵏ as a power
-          const [cn, pn] = primitive(rr), [cf, pf] = primitive(f), c = cn.div(cf.pow(k));
-          const den = pow(fromPoly(pf, w), num(-k));
-          terms.push(deg(pn) < 1 ? sMul([num(c.mul(pn[0])), den]) : sMul([num(c), fromPoly(pn, w), den]));
-        }
-        top = qq;
-      }
-      N = nB;
-    }
+  const { q, pieces } = apartPieces(r), terms = [];
+  if (q.length) { const qe = fromPoly(q, w); terms.push(...(qe.k === 'add' ? qe.a : [qe])); }
+  for (const { num: rr, f, k } of pieces) {                     // rr/fᵏ, keeping fᵏ as a power
+    const [cn, pn] = primitive(rr), [cf, pf] = primitive(f), c = cn.div(cf.pow(k));
+    const den = pow(fromPoly(pf, w), num(-k));
+    terms.push(deg(pn) < 1 ? sMul([num(c.mul(pn[0])), den]) : sMul([num(c), fromPoly(pn, w), den]));
   }
   if (!terms.length) return num(0);
   return terms.length === 1 ? terms[0] : add(...terms);

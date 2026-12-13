@@ -2,7 +2,8 @@
 // (evaluate on the stack values, or compile to a program label for SOLVE, ∫ and the other tabs).
 // Typesetting uses KaTeX from the CDN when it loads, and plain text otherwise.
 import { S } from '../core/state.js';
-import { D, done, fullStr } from '../core/precision.js';
+import { D, done, fullStr, getP } from '../core/precision.js';
+const getPd = () => getP();
 import { finalize, push } from '../core/stack.js';
 import { isMat } from '../core/matref.js';
 import { parse } from '../symbolic/parse.js';
@@ -14,6 +15,7 @@ import { freeVars, sym, num, add, mul, isNum } from '../symbolic/expr.js';
 import { diff, taylor } from '../symbolic/diff.js';
 import { factor, cancel, apart } from '../symbolic/poly.js';
 import { solve, solveLinear, evalC } from '../symbolic/solve.js';
+import { integrate, definite } from '../symbolic/integrate.js';
 
 const KATEX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
 const STORE = 'mp15-sym-history';
@@ -67,6 +69,9 @@ export function mountSymbolic(root, after) {
         <label class="symvar">n <input id="symn" value="1" aria-label="Order of the derivative" inputmode="numeric" maxlength="2"></label>
         <label class="symvar">a <input id="syma" value="0" aria-label="Point for the Taylor series" maxlength="24"></label>
         <label class="symvar">m <input id="symm" value="6" aria-label="Order of the Taylor series" inputmode="numeric" maxlength="2"></label>
+        <button class="pk" data-act="int" title="Antiderivative; with limits, the definite integral checked by tanh–sinh quadrature"><b>∫ dx</b><small>indefinite or a…b</small></button>
+        <label class="symvar">from <input id="symlo" aria-label="Lower limit (empty for indefinite)" maxlength="24"></label>
+        <label class="symvar">to <input id="symhi" aria-label="Upper limit (empty for indefinite)" maxlength="24"></label>
         <button class="pk" data-act="solve" title="f = 0, or lhs = rhs; several linear equations separated by ;"><b>SOLVE</b><small>exact roots, = and ;</small></button>
         <button class="pk" data-act="eval" title="x, y, z, t from the stack; x1…x9 from R.1…R.9"><b>EVAL → X</b><small>value at P digits</small></button>
         <button class="pk" data-act="prog" title="LBL · RAD if trig · STO .0 · … · RTN"><b>→ PROGRAM</b><small>for SOLVE, ∫, Roots</small></button>
@@ -87,7 +92,7 @@ export function mountSymbolic(root, after) {
     $('#symhist').innerHTML = hist.map((h, i) => {
       const t = typeset(h.tex);
       return `<li><div class="symin"><span>${esc(h.op)}</span> ${esc(h.input)}</div>
-        <div class="symout">${t || `<code>${esc(h.out)}</code>`}</div>
+        <div class="symout">${t || `<code>${esc(h.out)}</code>`}</div>${h.note ? `<div class="symnote">${esc(h.note)}</div>` : ''}
         <div class="symact">${h.use === null ? '' : `<button class="btn" data-use="${i}">Use</button>`}<button class="btn" data-copy="${i}" data-kind="text">Copy text</button><button class="btn" data-copy="${i}" data-kind="tex">Copy LaTeX</button></div></li>`;
     }).join('');
   }
@@ -142,6 +147,33 @@ export function mountSymbolic(root, after) {
       say(rows.some(o => !o.exact) ? 'Factors of degree 5 or more have no general formula in radicals; their roots are shown to P digits.' : '');
     } catch (err) { fail(err); }
   }
+  function doIntegrate() {
+    try {
+      const text = inp.value.trim() || (hist[0] && hist[0].out); if (!text) return say('Type an expression to integrate.', true);
+      const f = simplify(parse(text, lastExpr())), vs = [...freeVars(f)], box = $('#symvar').value.trim() || 'x';
+      const v = vs.includes(box) || !vs.length ? box : vs.length === 1 ? vs[0] : box;
+      const lo = $('#symlo').value.trim(), hi = $('#symhi').value.trim(), dx = `\\,d${toTeX(sym(v))}`;
+      const how = (steps, refs) => [steps.join('; '), refs.length ? refs.join(', ') : ''].filter(Boolean).join(' · ');
+      if (!lo && !hi) {
+        const r = integrate(f, v);
+        hist.unshift({ op: `∫ d${v}`, input: text, out: toText(r.F), tex: `\\int ${toTeX(f)}${dx} = ${toTeX(r.F)} + C`,
+          note: `${how(r.steps, r.refs)}${how(r.steps, r.refs) ? ' · ' : ''}checked: the derivative matches the integrand` });
+        keep(); draw(); inp.value = ''; return say('');
+      }
+      if (!lo || !hi) return say('Give both limits for a definite integral, or neither for the antiderivative.', true);
+      const a = parse(lo), b = parse(hi), r = definite(f, v, a, b), lim = `\\int_{${toTeX(simplify(a))}}^{${toTeX(simplify(b))}}`;
+      if (r.agree) {
+        const exactTex = toTeX(r.exact), num = r.value.toSD(Math.min(getPd(), 30)).toString();
+        hist.unshift({ op: `∫ from ${lo} to ${hi}`, input: text, out: toText(r.exact), tex: `${lim} ${toTeX(f)}${dx} = ${exactTex}${/^-?\d+$/.test(toText(r.exact)) ? '' : ` \\approx ${num}`}`,
+          note: `F(${v}) = ${toText(r.F)} · ${how(r.steps, r.refs)} · tanh–sinh quadrature agrees to ${getPd()} digits` });
+        keep(); draw(); inp.value = ''; return say('');
+      }
+      hist.unshift({ op: `∫ from ${lo} to ${hi}`, input: text, out: r.quad ? fullStr(r.quad) : 'undefined', tex: r.quad ? `${lim} ${toTeX(f)}${dx} \\approx ${r.quad.toSD(20)}` : `\\text{no value}`, use: r.quad ? undefined : null,
+        note: `F(${v}) = ${toText(r.F)}, but F(${hi}) − F(${lo})${r.formal ? ` = ${toText(r.formal)}` : ''} is not the answer: ${r.quad ? 'it disagrees with quadrature, so F is not continuous on the interval' : 'the integrand is singular inside the interval, so the integral diverges or needs a principal value'}.` });
+      keep(); draw(); inp.value = '';
+      say(r.quad ? 'The antiderivative jumps inside the interval; the value shown is from quadrature.' : 'The integrand is singular inside the interval.', !r.quad);
+    } catch (err) { fail(err); }
+  }
   function evalOnStack() {
     try {
       const text = inp.value.trim() || (hist[0] && hist[0].out); if (!text) return say('Type an expression.', true);
@@ -170,6 +202,7 @@ export function mountSymbolic(root, after) {
     if (b.dataset.act === 'eval') return evalOnStack();
     if (b.dataset.act === 'prog') return toProgram();
     if (b.dataset.act === 'solve') return doSolve();
+    if (b.dataset.act === 'int') return doIntegrate();
     if (b.dataset.use !== undefined) { const h = hist[+b.dataset.use]; inp.value = h.use !== undefined ? h.use : h.out; inp.focus(); return; }
     if (b.dataset.copy !== undefined) {
       const h = hist[+b.dataset.copy], s = b.dataset.kind === 'tex' ? h.tex : h.out;

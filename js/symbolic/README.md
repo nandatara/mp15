@@ -15,6 +15,7 @@ No DOM here; the Symbolic tab's page code is `js/ui/symbolic-ui.js`.
 | `diff.js` | `diff` (nth derivative), `subst`, `taylor` |
 | `poly.js` | Polynomials over ℚ: division, GCD, square-free and complete factorization, `factor`, `cancel`, `apart` |
 | `solve.js` | `solve` (roots in radicals), `solveLinear`, `evalC` (complex value) |
+| `integrate.js` | `integrate` (antiderivative with steps and G&R references), `definite` |
 
 ## Representation
 
@@ -49,3 +50,29 @@ The tests check 30 random derivatives against a five-point difference at 50 digi
 **Linear systems**: equations separated by `;`, solved by Gauss–Jordan elimination with exact fractions; free variables give a parametric solution, and inconsistent systems are reported.
 
 **i**: `i` (or `I`) is √−1. i² = −1, √−12 = 2√3·i, and complex roots print with i. EVAL and programs stay real and refuse expressions containing i.
+
+## Integration (Phase 5b)
+
+`integrate(f, x)` returns `{ F, steps, refs }`. It splits sums and constant factors, then tries the methods below on each piece, in order:
+
+| # | Method | Examples | G&R |
+|---|---|---|---|
+| 1 | Rational functions: polynomial part + partial fractions; linear factors → ln\|ax+b\|, irreducible quadratics → ln and arctan (or a log ratio when the roots are real irrational), powers by the reduction formula | 1/(x²+1)², (2x+3)/((x−1)²(x²+1)) | 2.1 |
+| 2 | Basic table | xⁿ, eˣ, aˣ, ln x, tan x, arctan x, arcsin x | 2.01 |
+| 3 | Linear substitution u = ax + b | cos(3x+1), (2x+1)⁵ | |
+| 4 | Trigonometric powers: reduction formulas for sinⁿ, cosⁿ, tanⁿ; sinᵐcosⁿ with an odd power by substitution; both even via sin² = 1 − cos² | sin²x, sin²x cos³x | 2.51–2.53 |
+| 5 | eᵃˣ sin bx, eᵃˣ cos bx | eˣ sin x | 2.66 |
+| 6 | Quadratic radicals √R, 1/√R, x/√R, R^(−3/2), R = ax² + bx + c | √(1−x²), 1/√(x²+2x+5) | 2.26 |
+| 7 | Special functions | e^(−x²) → erf (completing the square), sin(ax)/x → Si, cos(ax)/x → Ci, e^(ax)/x → Ei, 1/ln x → Ei(ln x) | 8.21, 8.23, 8.25 |
+| 8 | Substitution u = g(x) when f/g′ depends on x only through g | x e^(x²), ln x / x, cos x/(1 + sin²x) | |
+| 9 | Integration by parts: polynomial × eᵃˣ, sin, cos, sinh, cosh; ln, arctan, arcsin, … × polynomial | x² sin x, x² arctan x, (ln x)² | 2.32, 2.72, 2.8 |
+| 10 | Expand and retry | | |
+| 11 | Weierstrass t = tan(x/2) for rational functions of sin and cos | 1/(2 + cos x) | 2.5 |
+
+References are to **sections** of Gradshteyn & Ryzhik, *Table of Integrals, Series, and Products* (chapter 2 for elementary functions, chapter 8 for the special functions), not to individual entry numbers.
+
+**Every answer is verified** before it is shown: F is differentiated symbolically and F′ is compared with f at several points to half the working precision. If no method applies, the tab says so rather than guessing (e^(x²), xˣ and sin x/(x² + 1) have no answer here; the keyboard's ∫ still integrates them numerically).
+
+`definite(f, x, a, b)` computes F(b) − F(a) **and** the tanh–sinh quadrature (the routine behind ∫, now exported as `tanhSinh`). The exact value is only reported when the two agree to half the working precision; otherwise the antiderivative jumps inside the interval or the integral diverges, and the tab explains this instead of reporting F(b) − F(a). For example ∫₋₁¹ dx/x² would wrongly give −2 from F = −1/x.
+
+ln|u| is used for logarithms from 1/u terms, so antiderivatives are valid on both sides of a singularity.

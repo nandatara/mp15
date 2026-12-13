@@ -127,7 +127,7 @@ mp15/
 | 5a-1 ✅ | Symbolic tab: expression parser, canonical simplification (exact radicals, exact values such as sin(π/6), Γ(5/2), ζ(2n)), expand, collect, LaTeX/KaTeX display, evaluation at P digits, and compiling an expression to a program label for SOLVE, ∫ and the Roots tab |
 | 5a-2 ✅ | Differentiation (any order, chain/product/power rules, A&S rules for Γ, ψ, erf, Ei, Si, Ci, Bessel, elliptic and orthogonal polynomials), substitution, Taylor series about any point; orthogonal polynomials of integer degree expand to explicit polynomials |
 | 5a-3 ✅ | Factoring over ℚ (square-free decomposition, rational roots, high-precision root grouping verified by exact division; homogeneous two-variable polynomials), CANCEL, partial fractions, exact SOLVE (quadratic, Cardano with the trigonometric form for three real roots, Ferrari; numeric roots for degree ≥ 5), linear systems with exact fractions, the imaginary unit i |
-| 5b | Integration: a Gradshteyn–Ryzhik-style table with substitution, parts and partial fractions, checked against the numeric ∫ |
+| 5b ✅ | Integration: rational functions (partial fractions → ln, arctan, reduction), a basic table, linear and u-substitution, trig reduction formulas, eᵃˣ·sin bx, quadratic radicals, integration by parts, erf/Si/Ci/Ei/li, Weierstrass t = tan(x/2); each answer cites its Gradshteyn–Ryzhik section and is checked by differentiation; definite integrals checked against tanh–sinh quadrature |
 
 ## Credits
 
