@@ -95,6 +95,7 @@ export function parse(text, last = null) {
       }
       if (lower === 'pi') return sym('pi');
       if (t.v === 'e' || t.v === 'E') return sym('e');
+      if (t.v === 'i' || t.v === 'I') return sym('i');
       if (peek().t === '[') throw new SymError(`Unknown function “${t.v}”.`, t.pos);
       return sym(t.v);
     }

@@ -75,7 +75,8 @@ function ratPow(r, e) {
   if (e.isInt()) return num(r.pow(e.n));
   if (r.isZero()) { if (e.sign > 0) return num(0); throw new SymError('Division by zero.'); }
   if (r.sign < 0) {
-    if (e.d % 2n === 0n) return pow(num(r), num(e));            // even root of a negative: leave it
+    if (e.d === 2n) return sMul([sPow(sym('i'), num(e.n)), ratPow(r.neg(), e)]);   // √−3 = i√3
+    if (e.d % 2n === 0n) return pow(num(r), num(e));            // other even roots of a negative: leave them
     const p = ratPow(r.neg(), e);                                 // odd root: (−r)^(p/q) = ±r^(p/q)
     return e.n % 2n === 0n ? p : sMul([num(-1), p]);
   }
@@ -101,6 +102,10 @@ export function sPow(b, e) {
     if (e.k === 'num') return ratPow(b.q, e.q);
     if (b.q.isZero()) return num(0);
     return pow(b, e);
+  }
+  if (b.k === 'sym' && b.name === 'i' && e.k === 'num' && e.q.isInt()) {                    // i² = −1
+    const m = Number(((e.q.n % 4n) + 4n) % 4n);
+    return [num(1), b, num(-1), sMul([num(-1), b])][m];
   }
   if (b.k === 'sym' && b.name === 'e') {                            // e^(ln x) = x, e^(k ln x) = x^k
     if (e.k === 'fn' && e.f === 'ln') return e.a[0];
@@ -168,7 +173,8 @@ export function sFn(f, args) {
     case 'cos': if (k) { const v = sinPi(k.add(HALF)); if (v) return v; } break;
     case 'tan': if (k) { const s = sinPi(k), c = sinPi(k.add(HALF)); if (s && c && !isNum(c, 0)) return simplify(mul(s, pow(c, num(-1)))); } break;
     case 'asin': if (isNum(a, 0)) return num(0); if (isNum(a, 1)) return sMul([num(HALF), PI]); if (isNum(a, '0.5')) return sMul([num(new Q(1n, 6n)), PI]); break;
-    case 'acos': if (isNum(a, 1)) return num(0); if (isNum(a, 0)) return sMul([num(HALF), PI]); if (isNum(a, '0.5')) return sMul([num(new Q(1n, 3n)), PI]); break;
+    case 'acos': if (isNum(a, 1)) return num(0); if (isNum(a, 0)) return sMul([num(HALF), PI]); if (isNum(a, '0.5')) return sMul([num(new Q(1n, 3n)), PI]);
+      if (isNum(a, -1)) return PI; if (isNum(a, '-0.5')) return sMul([num(new Q(2n, 3n)), PI]); break;
     case 'atan': if (isNum(a, 0)) return num(0); if (isNum(a, 1)) return sMul([num(new Q(1n, 4n)), PI]); break;
     case 'sinh': case 'tanh': case 'asinh': case 'atanh': case 'erf': case 'si': if (isNum(a, 0)) return num(0); break;
     case 'cosh': if (isNum(a, 0)) return num(1); break;

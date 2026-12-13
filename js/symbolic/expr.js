@@ -18,7 +18,7 @@ export const neg = x => mul(num(-1), x);
 export const div = (x, y) => mul(x, pow(y, num(-1)));
 export const sub = (x, y) => add(x, neg(y));
 
-export const CONSTS = new Set(['pi', 'e']);
+export const CONSTS = new Set(['pi', 'e', 'i']);               // i = √−1
 export const isNum = (x, v) => x.k === 'num' && (v === undefined || x.q.eq(Q.from(v)));
 export const isConst = x => x.k === 'sym' && CONSTS.has(x.name);
 

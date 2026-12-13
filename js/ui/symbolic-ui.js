@@ -12,6 +12,8 @@ import { evaluate } from '../symbolic/evaluate.js';
 import { install } from '../symbolic/compile.js';
 import { freeVars, sym, num, add, mul, isNum } from '../symbolic/expr.js';
 import { diff, taylor } from '../symbolic/diff.js';
+import { factor, cancel, apart } from '../symbolic/poly.js';
+import { solve, solveLinear, evalC } from '../symbolic/solve.js';
 
 const KATEX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
 const STORE = 'mp15-sym-history';
@@ -32,13 +34,21 @@ const typeset = tex => {
 let hist = [];
 try { hist = JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) { hist = []; }
 const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(hist.slice(0, 40))); } catch (e) { /* storage unavailable */ } };
-const lastExpr = () => (hist.length ? parse(hist[0].out) : null);
+/** The previous result for %, or null (a solve result stands for its first exact root). */
+const lastExpr = () => {
+  const h = hist[0]; if (!h) return null;
+  const t = h.use !== undefined ? h.use : h.out; if (t === null) return null;
+  try { return parse(t); } catch (e) { return null; }
+};
 
 const SUP = n => String(n).split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
 const OPS = {
   simplify: { label: 'SIMPLIFY', hint: 'canonical form (Enter)', run: e => simplify(e), name: () => 'simplify' },
   expand: { label: 'EXPAND', hint: 'multiply out', run: e => expand(e), name: () => 'expand' },
   collect: { label: 'COLLECT', hint: 'by powers of the variable', run: (e, o) => collect(e, o.v), name: o => `collect in ${o.v}` },
+  factor: { label: 'FACTOR', hint: 'over the rationals', run: (e, o) => factor(e, o.v), name: () => 'factor' },
+  cancel: { label: 'CANCEL', hint: 'one fraction, reduced', run: (e, o) => cancel(e, o.v), name: () => 'cancel' },
+  apart: { label: 'APART', hint: 'partial fractions', run: (e, o) => apart(e, o.v), name: () => 'apart' },
   diff: { label: 'd/dx', hint: 'derivative of order n', run: (e, o) => diff(e, o.v, o.n), name: o => (o.n === 1 ? `d/d${o.v}` : `d${SUP(o.n)}/d${o.v}${SUP(o.n)}`) },
   taylor: { label: 'TAYLOR', hint: 'series about a, order m', run: (e, o) => taylor(e, o.v, o.a, o.m), name: o => `taylor in ${o.v} about ${toText(o.a)}, order ${o.m}`,
     tex: (e, o) => { const h = isNum(o.a, 0) ? sym(o.v) : simplify(add(sym(o.v), mul(num(-1), o.a))); return `${toTeX(e)} + \\mathcal{O}\\left(${h.k === 'sym' ? toTeX(h) : `\\left(${toTeX(h)}\\right)`}^{${o.m + 1}}\\right)`; } },
@@ -57,6 +67,7 @@ export function mountSymbolic(root, after) {
         <label class="symvar">n <input id="symn" value="1" aria-label="Order of the derivative" inputmode="numeric" maxlength="2"></label>
         <label class="symvar">a <input id="syma" value="0" aria-label="Point for the Taylor series" maxlength="24"></label>
         <label class="symvar">m <input id="symm" value="6" aria-label="Order of the Taylor series" inputmode="numeric" maxlength="2"></label>
+        <button class="pk" data-act="solve" title="f = 0, or lhs = rhs; several linear equations separated by ;"><b>SOLVE</b><small>exact roots, = and ;</small></button>
         <button class="pk" data-act="eval" title="x, y, z, t from the stack; x1…x9 from R.1…R.9"><b>EVAL → X</b><small>value at P digits</small></button>
         <button class="pk" data-act="prog" title="LBL · RAD if trig · STO .0 · … · RTN"><b>→ PROGRAM</b><small>for SOLVE, ∫, Roots</small></button>
         <label class="symvar">LBL <select id="symlab" aria-label="Program label">${'ABCDE0123456789'.split('').map(l => `<option>${l}</option>`).join('')}</select></label>
@@ -77,7 +88,7 @@ export function mountSymbolic(root, after) {
       const t = typeset(h.tex);
       return `<li><div class="symin"><span>${esc(h.op)}</span> ${esc(h.input)}</div>
         <div class="symout">${t || `<code>${esc(h.out)}</code>`}</div>
-        <div class="symact"><button class="btn" data-use="${i}">Use</button><button class="btn" data-copy="${i}" data-kind="text">Copy text</button><button class="btn" data-copy="${i}" data-kind="tex">Copy LaTeX</button></div></li>`;
+        <div class="symact">${h.use === null ? '' : `<button class="btn" data-use="${i}">Use</button>`}<button class="btn" data-copy="${i}" data-kind="text">Copy text</button><button class="btn" data-copy="${i}" data-kind="tex">Copy LaTeX</button></div></li>`;
     }).join('');
   }
   function run(id) {
@@ -90,6 +101,45 @@ export function mountSymbolic(root, after) {
       const op = OPS[id], e = op.run(parse(text, lastExpr()), o);
       hist.unshift({ op: op.name(o), input: text, out: toText(e), tex: op.tex ? op.tex(e, o) : toTeX(e) });
       keep(); draw(); inp.value = ''; say('');
+    } catch (err) { fail(err); }
+  }
+  /** "lhs = rhs" → lhs − rhs */
+  const equation = (t, last) => {
+    const parts = t.split('=');
+    if (parts.length > 2) throw Object.assign(new Error('Use one = per equation.'), { sym: true });
+    const l = parse(parts[0], last);
+    return parts.length === 2 ? simplify(add(l, mul(num(-1), parse(parts[1], last)))) : l;
+  };
+  const approx = z => {
+    const f = v => { const s = v.toSD(12).toString(); return s; };
+    return z.im.isZero() ? f(z.re) : `${f(z.re)} ${z.im.isNeg() ? '−' : '+'} ${f(z.im.abs())}i`;
+  };
+  function doSolve() {
+    try {
+      const text = inp.value.trim() || (hist[0] && hist[0].out); if (!text) return say('Type an equation.', true);
+      const v = $('#symvar').value.trim() || 'x', last = lastExpr();
+      const eqs = text.split(';').map(s => s.trim()).filter(Boolean);
+      if (eqs.length > 1 || (eqs.length === 1 && freeVars(equation(eqs[0], last)).size > 1 && !text.includes(v))) {
+        const r = solveLinear(eqs.map(t => equation(t, last)));
+        if (r.none) { hist.unshift({ op: 'solve', input: text, out: 'no solution', tex: '\\text{no solution}', use: null }); keep(); draw(); return say('The equations are inconsistent: there is no solution.'); }
+        const lines = r.sol.map(([u, e]) => [u, e]);
+        hist.unshift({ op: 'solve (linear system)', input: text, out: lines.map(([u, e]) => `${u} = ${toText(e)}`).join('; '),
+          tex: `\\begin{aligned}${lines.map(([u, e]) => `${toTeX(sym(u))} &= ${toTeX(e)}`).join('\\\\')}\\end{aligned}`, use: null });
+        keep(); draw(); inp.value = '';
+        return say(r.free.length ? `Infinitely many solutions: ${r.free.join(', ')} can take any value.` : '');
+      }
+      const r = solve(equation(eqs[0], last), v);
+      if (r.all) return say('Every value is a solution (the equation is an identity).');
+      if (r.none) return say('There is no solution.');
+      const w = r.v, rows = r.roots.map(o => {
+        const z = o.root ? evalC(o.root) : o.value, m = o.mult > 1 ? ` (multiplicity ${o.mult})` : '';
+        return { text: o.root ? toText(o.root) : approx(z), tex: o.root ? toTeX(o.root) : `\\approx ${approx(z).replace('−', '-')}`, z, exact: !!o.root, m };
+      });
+      hist.unshift({ op: `solve for ${w}`, input: text, out: rows.map(o => `${w} ${o.exact ? '=' : '≈'} ${o.text}${o.m}`).join('; '),
+        tex: `\\begin{aligned}${rows.map(o => `${toTeX(sym(w))} &= ${o.tex}${o.exact && !/^-?\d+(\/\d+)?$/.test(o.text) ? ` \\approx ${approx(o.z).replace('−', '-')}` : ''}${o.m ? `\\quad\\text{${o.m.trim()}}` : ''}`).join('\\\\')}\\end{aligned}`,
+        use: rows.find(o => o.exact) ? rows.find(o => o.exact).text : null });
+      keep(); draw(); inp.value = '';
+      say(rows.some(o => !o.exact) ? 'Factors of degree 5 or more have no general formula in radicals; their roots are shown to P digits.' : '');
     } catch (err) { fail(err); }
   }
   function evalOnStack() {
@@ -119,7 +169,8 @@ export function mountSymbolic(root, after) {
     if (b.dataset.op) return run(b.dataset.op);
     if (b.dataset.act === 'eval') return evalOnStack();
     if (b.dataset.act === 'prog') return toProgram();
-    if (b.dataset.use !== undefined) { inp.value = hist[+b.dataset.use].out; inp.focus(); return; }
+    if (b.dataset.act === 'solve') return doSolve();
+    if (b.dataset.use !== undefined) { const h = hist[+b.dataset.use]; inp.value = h.use !== undefined ? h.use : h.out; inp.focus(); return; }
     if (b.dataset.copy !== undefined) {
       const h = hist[+b.dataset.copy], s = b.dataset.kind === 'tex' ? h.tex : h.out;
       navigator.clipboard.writeText(s).then(() => say('Copied.'), () => say('The browser blocked clipboard access.', true));

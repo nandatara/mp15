@@ -126,7 +126,7 @@ mp15/
 | 4 ✅ | Numerical analysis: bisection, Newton, secant, fixed point; trapezoid, Simpson, Romberg, Gauss–Legendre; Richardson derivatives; Euler, RK4, Bulirsch–Stoer ODE; Newton interpolation, cubic spline, least squares; condition number, Jacobi, Gauss–Seidel, symmetric eigenvalues, power method |
 | 5a-1 ✅ | Symbolic tab: expression parser, canonical simplification (exact radicals, exact values such as sin(π/6), Γ(5/2), ζ(2n)), expand, collect, LaTeX/KaTeX display, evaluation at P digits, and compiling an expression to a program label for SOLVE, ∫ and the Roots tab |
 | 5a-2 ✅ | Differentiation (any order, chain/product/power rules, A&S rules for Γ, ψ, erf, Ei, Si, Ci, Bessel, elliptic and orthogonal polynomials), substitution, Taylor series about any point; orthogonal polynomials of integer degree expand to explicit polynomials |
-| 5a-3 | Factoring, partial fractions, exact solving (degree ≤ 4, linear systems) |
+| 5a-3 ✅ | Factoring over ℚ (square-free decomposition, rational roots, high-precision root grouping verified by exact division; homogeneous two-variable polynomials), CANCEL, partial fractions, exact SOLVE (quadratic, Cardano with the trigonometric form for three real roots, Ferrari; numeric roots for degree ≥ 5), linear systems with exact fractions, the imaginary unit i |
 | 5b | Integration: a Gradshteyn–Ryzhik-style table with substitution, parts and partial fractions, checked against the numeric ∫ |
 
 ## Credits

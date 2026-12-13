@@ -13,6 +13,8 @@ No DOM here; the Symbolic tab's page code is `js/ui/symbolic-ui.js`.
 | `evaluate.js` | Numeric value at the working precision |
 | `compile.js` | Expression → keystroke program at a label |
 | `diff.js` | `diff` (nth derivative), `subst`, `taylor` |
+| `poly.js` | Polynomials over ℚ: division, GCD, square-free and complete factorization, `factor`, `cancel`, `apart` |
+| `solve.js` | `solve` (roots in radicals), `solveLinear`, `evalC` (complex value) |
 
 ## Representation
 
@@ -35,3 +37,15 @@ The body is postfix code. For each two-operand step the operand that needs more 
 Simplification also gained: Pₙ, Tₙ, Hₙ, Lₙ of integer degree n ≤ 60 become explicit polynomials (A&S 22.7 recurrences, exact rationals), Jₙ(0) and Iₙ(0), and J₋ₙ = (−1)ⁿJₙ, Y₋ₙ = (−1)ⁿYₙ, I₋ₙ = Iₙ, K₋ₙ = Kₙ for integer n. A sum that would print with a leading minus is printed lowest power first (1 − x², 1 − 3x + 3x²/2 − x³/6).
 
 The tests check 30 random derivatives against a five-point difference at 50 digits, and A&S series such as J₀(x) = 1 − x²/4 + x⁴/64 − x⁶/2304.
+
+## Factoring, partial fractions and solving (Phase 5a-3)
+
+**Factoring over ℚ** (`poly.js`). A polynomial becomes a rational coefficient array. Its content comes out, then Yun's square-free decomposition separates repeated factors. Each square-free part loses its rational roots (rational root theorem). What remains has degree ≥ 4 and no linear factors; its complex roots are found with Laguerre's method at extra precision, grouped into real roots and conjugate pairs, and products of groups are tried in order of size. For a true factor g, lc(f)·Π(x − rᵢ) has integer coefficients, so each candidate is rounded and **checked by exact division**: precision only proposes factors, exact arithmetic decides. This is the numerical alternative to Berlekamp–Zassenhaus; it is fast for the sizes a calculator meets (up to about 20 root groups). Homogeneous polynomials in two variables (x² − y², 6x² − 5xy + y²) are factored by setting y = 1 and restoring the powers of y.
+
+**CANCEL** puts a rational function over one denominator and divides out the GCD. **APART** divides off the polynomial part, factors the denominator into irreducible fᵢ^mᵢ, separates coprime pieces with the extended Euclidean algorithm (N/(AB) = (Nt mod A)/A + …), and expands each N/fᵐ in powers of f.
+
+**SOLVE** (`solve.js`) factors first, so rational roots come out exactly and only irreducible factors need formulas: the quadratic formula; Cardano for a cubic with one real root, and the trigonometric form 2√(−p/3) cos(⅓ arccos(…) − 2πk/3) when all three roots are real (the *casus irreducibilis*, where Cardano would need complex cube roots); Ferrari for quartics, using a rational root of the resolvent cubic when there is one. By Abel–Ruffini there is no general formula from degree 5, so those factors get numeric roots at P digits, marked ≈. Every exact root is also evaluated (`evalC`) so its value is shown; the tests substitute each root back and require |p(r)| < 10⁻⁴⁰.
+
+**Linear systems**: equations separated by `;`, solved by Gauss–Jordan elimination with exact fractions; free variables give a parametric solution, and inconsistent systems are reported.
+
+**i**: `i` (or `I`) is √−1. i² = −1, √−12 = 2√3·i, and complex roots print with i. EVAL and programs stay real and refuse expressions containing i.

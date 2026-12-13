@@ -50,6 +50,7 @@ function ir(x) {
     case 'sym':
       if (x.name === 'pi') return L('g eex');
       if (x.name === 'e') return L('h eex');
+      if (x.name === 'i') throw new SymError('Programs from this tab are real-valued; the expression contains i.');
       if (x.name === 'x') return L('rcl dot 0');
       if (/^x[1-9]$/.test(x.name)) return L('rcl dot ' + x.name[1]);
       throw new SymError(`A program can only use the variables x and x1 … x9 (found ${x.name}).`);

@@ -22,6 +22,7 @@ export function evaluate(x, env = {}) {
     case 'sym':
       if (x.name === 'pi') return PI();
       if (x.name === 'e') return new D(1).exp();
+      if (x.name === 'i') throw new SymError('That value is complex; EVAL works with real numbers.');
       if (env[x.name] !== undefined) return env[x.name];
       throw new SymError(`No value for ${x.name}.`);
     case 'add': return x.a.reduce((s, t) => s.plus(evaluate(t, env)), new D(0));
