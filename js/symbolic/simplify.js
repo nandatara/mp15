@@ -156,6 +156,13 @@ export function sFn(f, args) {
     if (F.even) return sFn(f, [negate(a)]);
   }
   const k = args.length === 1 ? piMultiple(a) : null;
+  if (args.length === 2 && ORTHO[f] && a.k === 'num' && a.q.isInt() && a.q.sign >= 0 && a.q.n <= 60n) return orthoPoly(f, Number(a.q.n), args[1]);
+  if (args.length === 2 && (f === 'besselj' || f === 'besseli') && isNum(args[1], 0) && a.k === 'num' && a.q.isInt()) return num(a.q.isZero() ? 1 : 0);   // Jₙ(0), Iₙ(0)
+  if (args.length === 2 && ['besselj', 'bessely', 'besseli', 'besselk'].includes(f) && a.k === 'num' && a.q.isInt() && a.q.sign < 0) {
+    const m = a.q.neg(), odd = m.n % 2n === 1n, flip = odd && (f === 'besselj' || f === 'bessely');   // J₋ₙ = (−1)ⁿJₙ, I₋ₙ = Iₙ, K₋ₙ = Kₙ
+    const r = fn(f, num(m), args[1]);
+    return flip ? sMul([num(-1), r]) : r;
+  }
   switch (f) {
     case 'sin': if (k) { const v = sinPi(k); if (v) return v; } break;
     case 'cos': if (k) { const v = sinPi(k.add(HALF)); if (v) return v; } break;
@@ -197,6 +204,27 @@ export function sFn(f, args) {
   }
   return fn(f, ...args);
 }
+/* ---- orthogonal polynomials of integer degree, by their recurrences (A&S 22.7) ---- */
+const P = {                                                     // coefficient arrays, lowest power first
+  add: (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => (a[i] || ZERO).add(b[i] || ZERO)),
+  scale: (a, c) => a.map(t => t.mul(c)),
+  x: a => [ZERO, ...a],
+};
+const q = n => new Q(BigInt(n));
+const ORTHO = {
+  legendrep: [[ONE], [ZERO, ONE], (k, pk, pk1) => P.scale(P.add(P.scale(P.x(pk), q(2 * k + 1)), P.scale(pk1, q(-k))), new Q(1n, BigInt(k + 1)))],
+  chebyshevt: [[ONE], [ZERO, ONE], (k, pk, pk1) => P.add(P.scale(P.x(pk), q(2)), P.scale(pk1, MINUS1))],
+  hermiteh: [[ONE], [ZERO, q(2)], (k, pk, pk1) => P.add(P.scale(P.x(pk), q(2)), P.scale(pk1, q(-2 * k)))],
+  laguerrel: [[ONE], [ONE, MINUS1], (k, pk, pk1) => P.scale(P.add(P.add(P.scale(pk, q(2 * k + 1)), P.scale(P.x(pk), MINUS1)), P.scale(pk1, q(-k))), new Q(1n, BigInt(k + 1)))],
+};
+function orthoPoly(f, n, x) {
+  const [p0, p1, step] = ORTHO[f];
+  let a = p0, b = p1;
+  if (n === 0) b = p0;
+  for (let k = 1; k < n; k++) [a, b] = [b, step(k, b, a)];
+  return sAdd(b.map((c, i) => sMul([num(c), sPow(x, num(i))])));
+}
+
 /** log₁₀ of a positive rational if it is an integer power of 10. */
 function log10Exact(q) {
   const pow10 = m => { let k = 0; while (m > 1n && m % 10n === 0n) { m /= 10n; k++; } return m === 1n ? k : null; };

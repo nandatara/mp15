@@ -63,13 +63,14 @@
 .symrow input:focus{outline:2px solid var(--gold);outline-offset:1px}
 .symkeys{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .symvar{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}
-.symvar input{width:3.5em;min-height:40px;padding:0 8px;font:16px 'Share Tech Mono',monospace;color:var(--ink);background:#1d1b19;border:1px solid #4a443c;border-radius:6px}
+.symvar input{width:3em;min-height:40px;padding:0 8px;font:16px 'Share Tech Mono',monospace;color:var(--ink);background:#1d1b19;border:1px solid #4a443c;border-radius:6px}
 .symvar select{min-height:40px}
+#syma{width:4.5em}
 #symmsg.bad{color:#ff9a7a}
 .symhist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .symhist li{background:#24211e;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 .symin{font:14px 'Share Tech Mono',monospace;color:var(--mute);overflow-wrap:anywhere}
-.symin span{color:var(--gold);font-family:'Archivo Narrow',sans-serif;font-weight:700;text-transform:uppercase;margin-right:6px}
+.symin span{color:var(--gold);font-family:'Archivo Narrow',sans-serif;font-weight:700;margin-right:6px}
 .symout{overflow-x:auto;padding:4px 0;color:var(--ink)}
 .symout .katex-display{margin:6px 0;text-align:left}
 .symout code{font:17px 'Share Tech Mono',monospace;overflow-wrap:anywhere}

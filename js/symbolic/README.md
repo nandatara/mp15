@@ -12,6 +12,7 @@ No DOM here; the Symbolic tab's page code is `js/ui/symbolic-ui.js`.
 | `print.js` | `toText` (parses back) and `toTeX` |
 | `evaluate.js` | Numeric value at the working precision |
 | `compile.js` | Expression → keystroke program at a label |
+| `diff.js` | `diff` (nth derivative), `subst`, `taylor` |
 
 ## Representation
 
@@ -24,3 +25,13 @@ Exact values: radicals are reduced (√12 = 2√3, 2^(−1/2) = √2/2), odd roo
 `install(expr, label)` writes `LBL label · [RAD] · [STO .0] · body · RTN` at the end of program memory, replacing a program the tab wrote at that label before (it won't overwrite one you keyed in). x is kept in R.0; x1 … x9 are read from R.1 … R.9, which is where the systems solvers on the Roots tab put the components. RAD is set when the expression uses trig, because the engine works in radians.
 
 The body is postfix code. For each two-operand step the operand that needs more stack is evaluated first (Sethi–Ullman numbering), so most expressions fit the 4-level stack. When one doesn't, the right operand is parked in a scratch register (R9, R8, … R2) and recalled. The tests check 40 random expressions, and one that forces a spill, against direct evaluation to 40–45 digits.
+
+## Derivatives and Taylor series (Phase 5a-2)
+
+`diff(f, x, n)` applies the sum, product and general power rules ((bᵉ)' = bᵉ(e' ln b + e b'/b)) and the chain rule with a table of outer derivatives: the elementary functions, Γ' = Γψ, (ln Γ)' = ψ, erf, erfc, Ei, E₁, Si, Ci, the elliptic integrals K(m) and E(m), Bessel functions (A&S 9.1.27, 9.6.26: J′ₙ = (Jₙ₋₁ − Jₙ₊₁)/2 and so on) and the orthogonal polynomials (A&S 22.8), and ∂B(a,b)/∂a = B(a,b)(ψ(a) − ψ(a+b)). Each step is simplified, so repeated derivatives stay small. Derivatives with respect to a Bessel order or polynomial degree are refused.
+
+`taylor(f, x, a, m)` takes exact derivatives, substitutes x = a, and divides by k!. If a derivative isn't defined at a (sin(x)/x at 0, for instance) it says so instead of guessing; removable singularities need limits, which come later.
+
+Simplification also gained: Pₙ, Tₙ, Hₙ, Lₙ of integer degree n ≤ 60 become explicit polynomials (A&S 22.7 recurrences, exact rationals), Jₙ(0) and Iₙ(0), and J₋ₙ = (−1)ⁿJₙ, Y₋ₙ = (−1)ⁿYₙ, I₋ₙ = Iₙ, K₋ₙ = Kₙ for integer n. A sum that would print with a leading minus is printed lowest power first (1 − x², 1 − 3x + 3x²/2 − x³/6).
+
+The tests check 30 random derivatives against a five-point difference at 50 digits, and A&S series such as J₀(x) = 1 − x²/4 + x⁴/64 − x⁶/2304.

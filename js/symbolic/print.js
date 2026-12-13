@@ -32,6 +32,15 @@ function prec(x) {
   return PREC.atom;
 }
 
+/** Terms in print order: a sum that would start with a minus sign is printed lowest power first if that
+ *  starts positive (1 − x², not −x² + 1), otherwise from its first positive term. */
+function lead(ts) {
+  if (!isNegTerm(ts[0])) return ts;
+  if (!isNegTerm(ts[ts.length - 1])) return [...ts].reverse();         // lowest power first: 1 − 3x + 3x²/2 − x³/6
+  const i = ts.findIndex(t => !isNegTerm(t));
+  return i < 0 ? ts : [ts[i], ...ts.slice(0, i), ...ts.slice(i + 1)];
+}
+
 /* ---------- plain text ---------- */
 export function toText(x) {
   const wrap = (y, p) => (prec(y) < p ? `(${toText(y)})` : toText(y));
@@ -39,7 +48,7 @@ export function toText(x) {
     case 'num': return x.q.toString();
     case 'sym': return x.name;
     case 'fn': return `${x.f}(${x.a.map(toText).join(', ')})`;
-    case 'add': return x.a.map((t, i) => {
+    case 'add': return lead(x.a).map((t, i) => {
       if (i === 0) return toText(t);
       return isNegTerm(t) ? ' - ' + wrap(negated(t), PREC.mul) : ' + ' + wrap(t, PREC.mul);
     }).join('');
@@ -83,7 +92,7 @@ export function toTeX(x) {
       if (F && F.sub) return `${F.tex}_{${a[0]}}${paren(a[1])}`;
       return `${F ? F.tex : `\\operatorname{${x.f}}`}${paren(a.join(', '))}`;
     }
-    case 'add': return x.a.map((t, i) => {
+    case 'add': return lead(x.a).map((t, i) => {
       if (i === 0) return toTeX(t);
       return isNegTerm(t) ? ' - ' + wrap(negated(t), PREC.mul) : ' + ' + wrap(t, PREC.mul);
     }).join('');

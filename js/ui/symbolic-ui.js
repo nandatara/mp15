@@ -10,7 +10,8 @@ import { simplify, expand, collect } from '../symbolic/simplify.js';
 import { toText, toTeX } from '../symbolic/print.js';
 import { evaluate } from '../symbolic/evaluate.js';
 import { install } from '../symbolic/compile.js';
-import { freeVars } from '../symbolic/expr.js';
+import { freeVars, sym, num, add, mul, isNum } from '../symbolic/expr.js';
+import { diff, taylor } from '../symbolic/diff.js';
 
 const KATEX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
 const STORE = 'mp15-sym-history';
@@ -33,10 +34,14 @@ try { hist = JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) { hist =
 const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(hist.slice(0, 40))); } catch (e) { /* storage unavailable */ } };
 const lastExpr = () => (hist.length ? parse(hist[0].out) : null);
 
+const SUP = n => String(n).split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
 const OPS = {
-  simplify: { label: 'SIMPLIFY', hint: 'canonical form (Enter)', run: e => simplify(e) },
-  expand: { label: 'EXPAND', hint: 'multiply out', run: e => expand(e) },
-  collect: { label: 'COLLECT', hint: 'by powers of the variable', run: (e, v) => collect(e, v) },
+  simplify: { label: 'SIMPLIFY', hint: 'canonical form (Enter)', run: e => simplify(e), name: () => 'simplify' },
+  expand: { label: 'EXPAND', hint: 'multiply out', run: e => expand(e), name: () => 'expand' },
+  collect: { label: 'COLLECT', hint: 'by powers of the variable', run: (e, o) => collect(e, o.v), name: o => `collect in ${o.v}` },
+  diff: { label: 'd/dx', hint: 'derivative of order n', run: (e, o) => diff(e, o.v, o.n), name: o => (o.n === 1 ? `d/d${o.v}` : `d${SUP(o.n)}/d${o.v}${SUP(o.n)}`) },
+  taylor: { label: 'TAYLOR', hint: 'series about a, order m', run: (e, o) => taylor(e, o.v, o.a, o.m), name: o => `taylor in ${o.v} about ${toText(o.a)}, order ${o.m}`,
+    tex: (e, o) => { const h = isNum(o.a, 0) ? sym(o.v) : simplify(add(sym(o.v), mul(num(-1), o.a))); return `${toTeX(e)} + \\mathcal{O}\\left(${h.k === 'sym' ? toTeX(h) : `\\left(${toTeX(h)}\\right)`}^{${o.m + 1}}\\right)`; } },
 };
 
 export function mountSymbolic(root, after) {
@@ -48,12 +53,15 @@ export function mountSymbolic(root, after) {
       </div>
       <div class="symkeys">
         ${Object.entries(OPS).map(([id, o]) => `<button class="pk" data-op="${id}" title="${o.hint}"><b>${o.label}</b><small>${o.hint}</small></button>`).join('')}
-        <label class="symvar">in <input id="symvar" value="x" aria-label="Variable for COLLECT" maxlength="12"></label>
+        <label class="symvar">in <input id="symvar" value="x" aria-label="Variable for COLLECT, d/dx and TAYLOR" maxlength="12"></label>
+        <label class="symvar">n <input id="symn" value="1" aria-label="Order of the derivative" inputmode="numeric" maxlength="2"></label>
+        <label class="symvar">a <input id="syma" value="0" aria-label="Point for the Taylor series" maxlength="24"></label>
+        <label class="symvar">m <input id="symm" value="6" aria-label="Order of the Taylor series" inputmode="numeric" maxlength="2"></label>
         <button class="pk" data-act="eval" title="x, y, z, t from the stack; x1…x9 from R.1…R.9"><b>EVAL → X</b><small>value at P digits</small></button>
         <button class="pk" data-act="prog" title="LBL · RAD if trig · STO .0 · … · RTN"><b>→ PROGRAM</b><small>for SOLVE, ∫, Roots</small></button>
         <label class="symvar">LBL <select id="symlab" aria-label="Program label">${'ABCDE0123456789'.split('').map(l => `<option>${l}</option>`).join('')}</select></label>
       </div>
-      <p class="padnote" id="symmsg">Functions: sin cos tan asin … sinh … exp ln log sqrt cbrt abs gamma lngamma psi erf erfc zeta Ei Si Ci besselj(ν,x) legendrep(n,x) …; constants pi, e; n! = Γ(n+1). Trig is in radians.</p>
+      <p class="padnote" id="symmsg">Functions: sin cos tan asin … sinh … exp ln log sqrt cbrt abs gamma lngamma psi erf erfc zeta Ei Si Ci besselj(ν,x) legendrep(n,x) …; constants pi, e; n! = Γ(n+1). Trig is in radians. d/dx uses the variable and n; TAYLOR uses the variable, the point a and the order m.</p>
       <ol class="symhist" id="symhist"></ol>
     </div>`;
   const $ = s => root.querySelector(s), inp = $('#symin'), msg = $('#symmsg');
@@ -75,9 +83,12 @@ export function mountSymbolic(root, after) {
   function run(id) {
     try {
       const text = inp.value.trim() || (hist[0] && hist[0].out) || '';
-      const v = $('#symvar').value.trim() || 'x';
-      const e = OPS[id].run(parse(text, lastExpr()), v);
-      hist.unshift({ op: id === 'collect' ? `collect in ${v}` : id, input: text, out: toText(e), tex: toTeX(e) });
+      const o = { v: $('#symvar').value.trim() || 'x', n: parseInt($('#symn').value, 10), m: parseInt($('#symm').value, 10), a: parse($('#syma').value.trim() || '0') };
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(o.v)) return say('The variable must be a name such as x or t.', true);
+      if (id === 'diff' && !(o.n >= 0)) return say('n, the order of the derivative, must be a whole number.', true);
+      if (id === 'taylor' && !(o.m >= 0)) return say('m, the order of the series, must be a whole number.', true);
+      const op = OPS[id], e = op.run(parse(text, lastExpr()), o);
+      hist.unshift({ op: op.name(o), input: text, out: toText(e), tex: op.tex ? op.tex(e, o) : toTeX(e) });
       keep(); draw(); inp.value = ''; say('');
     } catch (err) { fail(err); }
   }
