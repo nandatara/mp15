@@ -5,8 +5,10 @@ import { STATS } from './stats.js';
 import { FINANCE } from './finance.js';
 import { SPECIAL } from './special.js';
 import { NUMERICS } from './numerics.js';
+import { INTERP } from './interp.js';
 import { LINALG } from './linalg.js';
 import { ROOTS } from './roots.js';
+import { NUMTHEORY } from './numtheory.js';
 
 /** Tabs in order. A tab with `soon` is a placeholder for a later phase. */
 export const PADS = [
@@ -14,8 +16,10 @@ export const PADS = [
   FINANCE,
   SPECIAL,
   NUMERICS,
+  INTERP,
   LINALG,
   ROOTS,
+  NUMTHEORY,
   { id: 'sym', code: 57, title: 'Symbolic', ui: 'symbolic' },   // text entry, drawn by js/ui/symbolic-ui.js
 ];
 

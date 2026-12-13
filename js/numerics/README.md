@@ -37,3 +37,13 @@ Cost on Wallis's equation x³ − 2x − 5 = 0 at 50 digits (bracket [2, 3], or 
 | Steffensen | 10 | 20 |
 | Halley | 5 | 13 |
 | Müller (1, 2, 3) | 7 | 9 |
+
+## Interpolation (Phase 6a)
+
+`interp.js` and the Interpolation tab (`js/pad/interp.js`). Data are the Σ+ points (y ENTER x Σ+).
+
+- **Δ TABLE** and **DD TABLE** write the forward-difference table (rows x, y, Δy, Δ²y, …) or the Newton divided-difference table to RESULT.
+- **Equally spaced formulas**, each taking x in Y and a degree k in X (k < 0: the whole table), returning the value in X and **the degree actually used** in Y: Gregory–Newton forward (from the first point) and backward (from the last), Gauss forward (base x₀ with 0 ≤ s < 1) and backward (nearest x₀), Stirling (mean of the Gauss pair, |s| ≤ ½) and Bessel (mean of Gauss forward at x₀ and backward at x₁). Near the ends of the table the central formulas run out of points on one side and report a low degree. That is why Newton forward/backward are used there.
+- **f′ FWD, f′ BWD, f′ STIRL, f′ BESSEL**: the derivative of the same truncated polynomial (numerical differentiation from tables).
+- **NEVILLE** (Aitken–Neville scheme, with the last correction as an error estimate) and **P COEFFS** (coefficients of the interpolating polynomial, for POLYVAL) work with any spacing.
+- **Hermite**: a matrix with rows x, f(x), f′(x)[, f″(x), …]. Each node is repeated once per known value and the divided differences on repeated nodes are f⁽ʲ⁾/j!. **HERMITE** gives H(x) and H′(x), **H COEFFS** the coefficients, **H TABLE** the divided-difference table.
