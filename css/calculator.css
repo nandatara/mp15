@@ -97,3 +97,27 @@
 .grows{display:flex;flex-direction:column}
 .gtab{overflow-x:auto}
 .symvar input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:var(--gold)}
+
+/* Library tab */
+.lib{display:flex;flex-direction:column;gap:10px}
+.libnav{display:flex;gap:6px;flex-wrap:wrap}
+.libnav .on{background:var(--gold);color:#1d1b19;border-color:var(--gold)}
+.libt{width:100%;border-collapse:collapse;font-size:14px}
+.libt td,.libt th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+.libt th{color:var(--mute);font-weight:600}
+.libt small{display:block;color:var(--mute);font-size:12px}
+.libt .sym{font:600 17px 'Archivo Narrow',sans-serif;color:var(--gold);white-space:nowrap}
+.libt .mono,.libcat .ce{font-family:'Share Tech Mono',monospace}
+.libt .nowrap{white-space:nowrap}
+.libn{width:3.5em;min-height:34px;padding:0 6px;font:15px 'Share Tech Mono',monospace;color:var(--ink);background:#1d1b19;border:1px solid #4a443c;border-radius:6px}
+.libh{margin:10px 0 2px;font:700 14px 'Archivo Narrow',sans-serif;color:var(--gold)}
+.libcat{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
+.libcat li{padding-left:4px}
+.libcat .ct{font-weight:600;margin-bottom:4px}
+.libcat .ck,.libcat .ce{font-size:14px;margin:3px 0;line-height:1.9}
+.libcat .ck span,.libcat .ce span{display:inline-block;width:4.6em;color:var(--mute);font:12px Inter,sans-serif}
+.libcat kbd{font:13px 'Share Tech Mono',monospace;background:#2a2622;border:1px solid #4a443c;border-radius:4px;padding:1px 6px;white-space:nowrap}
+.libcat .btn{min-height:34px;font-size:13px;margin-top:4px}
+.libsave{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.libwide{min-height:38px;padding:0 10px;font:15px 'Share Tech Mono',monospace;color:var(--ink);background:#1d1b19;border:1px solid #4a443c;border-radius:6px;width:14em}
+.libfile{display:inline-flex;align-items:center;cursor:pointer}

@@ -10,6 +10,7 @@ import { PADS } from '../pad/index.js';
 import { lcdCells, valueCells } from './display.js';
 import { mountSymbolic } from './symbolic-ui.js';
 import { mountGraph } from './graph-ui.js';
+import { mountLibrary } from './library-ui.js';
 import { isCx, MATS } from '../core/state.js';
 import { isMat } from '../core/matref.js';
 
@@ -61,11 +62,13 @@ export function start() {
     $('#pad').classList.toggle('wide', !!pad.ui); Object.assign($('#pad'), { onclick: null, oninput: null, onchange: null, onkeydown: null });
     if (pad.ui === 'symbolic') return mountSymbolic($('#pad'), () => { render(); save(); });
     if (pad.ui === 'graph') return mountGraph($('#pad'));
+    if (pad.ui === 'library') return mountLibrary($('#pad'), () => { render(); save(); });
     $('#pad').innerHTML = pad.soon ? `<p class="soon">${pad.soon}.</p>` : pad.groups.map(g =>
       `<div class="pg"><h3>${g.name}</h3><div>${g.keys.map(k =>
         `<button class="pk" data-id="p:${pad.id}.${k.id}" title="${k.hint}"><b>${k.label}</b><small>${k.hint}</small></button>`).join('')}</div></div>`).join('');
   }
   renderPad();
+  window.addEventListener('mp15-tab', e => { tab = e.detail; try { localStorage.setItem('mp15-tab', tab); } catch (e2) { /* ignore */ } renderPad(); });
   $('#padtabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.tab; try { localStorage.setItem('mp15-tab', tab); } catch (e2) {} renderPad(); });
   $('#pad').addEventListener('click', e => { const b = e.target.closest('.pk'); if (b && b.dataset.id) key(b.dataset.id); });
 

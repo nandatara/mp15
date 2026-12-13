@@ -210,6 +210,7 @@ export function mountSymbolic(root, after) {
     }
   };
   inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); run('simplify'); } });
+  try { const p = localStorage.getItem('mp15-sym-pending'); if (p) { inp.value = p; localStorage.removeItem('mp15-sym-pending'); say('Loaded from the Library. Choose an operation.'); } } catch (e) { /* ignore */ }
   draw();
   loadKatex(draw);
 }
