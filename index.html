@@ -42,7 +42,7 @@
 <section class="padwrap wrap" aria-label="Extension keypad">
   <div class="tabs" role="tablist" id="padtabs"></div>
   <div class="pad" id="pad"></div>
-  <p class="padnote">Arguments come from the stack, last one in X. For example, for t CDF put ν in Y and t in X. Numerical-analysis keys that work on a function are followed by a program label, as with SOLVE: <b>NEWTON A</b>. Pad keys can be recorded in programs.</p>
+  <p class="padnote">Arguments come from the stack, last one in X. For example, for t CDF put ν in Y and t in X. Numerical-analysis keys that work on a function are followed by a program label, as with SOLVE: <b>NEWTON A</b>. Linear-algebra keys take matrix descriptors (RCL MATRIX A) and write their results to consecutive matrices from RESULT (C, D, E …); Y holds a figure to compare, such as iterations or ‖QᵀQ − I‖. Pad keys can be recorded in programs.</p>
 </section>
 
 <section class="panel wrap">
@@ -107,8 +107,9 @@
       <li><span>2b ✓</span>Finance: TVM, NPV, IRR, amortization, depreciation, bonds, dates</li>
       <li><span>3a ✓</span>Special functions: Γ, ψ, Bessel, Airy, elliptic, ζ, ₂F₁ and more (real arguments)</li>
       <li><span>3b ✓</span>Complex arguments: Γ, ln Γ, ψ, erf, erfc, ζ, Bessel J, Y, I, K</li>
-      <li><span>4b</span>Linear algebra and root finding, modern and classical (Wilkinson–Reinsch, Brent, Dahlquist): LU, QR, SVD, eigenvalues</li>
-      <li class="now"><span>4 ✓</span>Numerical analysis: roots, quadrature, derivatives, ODEs, interpolation, least squares, iterative and eigenvalue methods</li>
+      <li class="now"><span>4b ✓</span>Linear algebra, classical and modern: Gauss, LU, Cholesky, QR (Householder, Givens, Gram–Schmidt), Jacobi, Sturm, LR, QR, QL, SVD</li>
+      <li><span>4c</span>Root finding from the classic texts (Brent, Dekker, Illinois, Müller, Laguerre, Bairstow, Newton for systems)</li>
+      <li><span>4 ✓</span>Numerical analysis: roots, quadrature, derivatives, ODEs, interpolation, least squares, iterative and eigenvalue methods</li>
       <li><span>5</span>Symbolic algebra and integral tables</li>
     </ul>
   </div>

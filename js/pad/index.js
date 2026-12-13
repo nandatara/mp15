@@ -5,6 +5,7 @@ import { STATS } from './stats.js';
 import { FINANCE } from './finance.js';
 import { SPECIAL } from './special.js';
 import { NUMERICS } from './numerics.js';
+import { LINALG } from './linalg.js';
 
 /** Tabs in order. A tab with `soon` is a placeholder for a later phase. */
 export const PADS = [
@@ -12,6 +13,7 @@ export const PADS = [
   FINANCE,
   SPECIAL,
   NUMERICS,
+  LINALG,
 ];
 
 /** Every pad key by op: { label, hint, code: [tabCode, number], op } */

@@ -98,11 +98,13 @@ mp15/
 │   │   └── special/           A&S functions: gamma, erf, incomplete, expint, bessel,
 │   │                          elliptic, orthopoly, zeta, hypergeometric, constants,
 │   │                          complex-special (complex Γ, ψ, erf, ζ, Bessel)
-│   ├── pad/                   extension keypad: index.js (tabs), stats.js, finance.js, special.js, numerics.js
+│   ├── pad/                   extension keypad: index.js (tabs), stats.js, finance.js, special.js,
+│   │                          numerics.js, linalg.js
 │   ├── ui/                    DOM: app.js, display.js
 │   ├── programming/           assembler, runner, SOLVE, ∫ (phase 1b)
 │   ├── finance/               phase 2
 │   ├── numerics/              roots, calculus (quadrature, derivatives, ODEs), fitting & linear algebra
+│   ├── linalg/                linear-algebra tab: solve, qr (factorizations, reductions), eigen, svd
 │   └── symbolic/              phase 5
 ├── tests/                     node --test, keystroke-driven
 └── docs/architecture.md       how the pieces fit, and how to add a function
@@ -119,7 +121,8 @@ mp15/
 | 2b ✅ | Finance: TVM, NPV, IRR, amortization, depreciation, bonds, dates |
 | 3a ✅ | Special functions (real arguments): Γ, ψ, B, incomplete Γ/B, E₁, Ei, Si, Ci, erfc, Fresnel, Bessel J/Y/I/K, spherical, Airy, elliptic K/E, AGM, orthogonal polynomials, ζ, Bernoulli/Euler numbers, ₂F₁, ₁F₁ |
 | 3b ✅ | Complex arguments: Γ, ln Γ (principal branch), ψ, erf, erfc, ζ, Bessel J, Y, I, K |
-| 4b | Linear algebra and root finding, modern and classical: LU, Cholesky, QR, SVD, Householder/Givens, Jacobi, LR/QR eigenvalue algorithms; Brent, Dekker, Illinois, Müller, Laguerre, Bairstow … |
+| 4b ✅ | Linear algebra, classical and modern: Gauss PP/CP, Gauss–Jordan, Crout, Doolittle, Cholesky, LDLᵀ, iterative refinement, SOR, CG; QR by Householder, Givens, CGS, MGS; Hessenberg and tridiagonal reduction; classical Jacobi, Sturm bisection, LR, basic QR, Francis QR, implicit QL, inverse iteration; Golub–Reinsch SVD |
+| 4c | Root finding from the classic texts: Brent, Dekker, Illinois/Pegasus, Müller, Steffensen, Halley, Laguerre, Bairstow, Durand–Kerner, Newton and Broyden for systems |
 | 4 ✅ | Numerical analysis: bisection, Newton, secant, fixed point; trapezoid, Simpson, Romberg, Gauss–Legendre; Richardson derivatives; Euler, RK4, Bulirsch–Stoer ODE; Newton interpolation, cubic spline, least squares; condition number, Jacobi, Gauss–Seidel, symmetric eigenvalues, power method |
 | 5 | Symbolic algebra and integral tables |
 
