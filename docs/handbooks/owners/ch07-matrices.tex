@@ -1,0 +1,64 @@
+\chapter{Matrices}
+
+\section{The five matrices}
+The \MP\ has five matrices named \textsf{A} to \textsf{E}, each of any size, holding numbers at the
+working precision. A matrix is handled through its \emph{descriptor}: \Key{RCL}\,\Key{MATRIX}\,\Key{A}
+puts the descriptor of A in \reg{X} (after \Key{STO} or \Key{RCL} the gold \textsf{MATRIX}, \textsf{DIM},
+\textsf{I} and \textsf{(i)} keys need no \fPre, as on the 15C), and the display shows the name and size, for example
+\lcd{~A~~~2~~2}. Arithmetic on descriptors acts on the whole matrices. The panel below the calculator
+shows every matrix in full.
+
+\section{Dimensioning and filling}
+\fKey{DIM} followed by a matrix name gives it the number of rows in \reg{Y} and columns in \reg{X}.
+The elements are then stored one at a time, using \reg{R0} (row) and \reg{R1} (column) as the
+position:
+\begin{itemize}
+\item \fKey{MATRIX}\,\Digits{1} sets \reg{R0} $=$ \reg{R1} $= 1$.
+\item In USER mode (\fKey{USER}; the \textsf{USER} annunciator lit) \Key{STO}\,\Key{A} stores \reg{X}
+  at the current position and steps to the next element, row by row.
+\item Outside USER mode, \Key{STO}\,\gPre\,\Key{A} stores \reg{Z} at row \reg{Y}, column \reg{X}, and
+  \Key{RCL}\,\gPre\,\Key{A} recalls row \reg{Y}, column \reg{X}.
+\end{itemize}
+
+\begin{mathbox}[Example]
+Store $A = \begin{pmatrix}4&3\\6&3\end{pmatrix}$ and $b = \begin{pmatrix}18\\24\end{pmatrix}$ in B.
+\end{mathbox}
+
+\example{mx-fill}
+
+The \tab{Library} tab (Section~22) loads classic test matrices, such as the Hilbert, Pascal and
+Wilkinson matrices, into A–E with one click.
+
+\section{Matrix arithmetic}
+\fKey{RESULT} followed by a name chooses the matrix that receives results (C when the calculator is
+new). With descriptors in \reg{X} and \reg{Y}:
+\begin{itemize}
+\item \Key{+}, \Key{−}, \Key{×} add, subtract and multiply; a number and a matrix combine element by element.
+\item \Key{1/x} inverts the matrix in \reg{X}.
+\item \Key{÷} with B in \reg{Y} and A in \reg{X} gives $A^{-1}B$, the solution of $AX = B$, by LU
+  decomposition with partial pivoting.
+\end{itemize}
+
+\example{mx-solve}
+
+\section{The MATRIX functions}
+\begin{center}\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}ll@{}}\toprule
+\fKey{MATRIX}\,\Digits{0} & dimension all matrices $0\times0$ \\
+\fKey{MATRIX}\,\Digits{1} & \reg{R0} $=$ \reg{R1} $= 1$ \\
+\fKey{MATRIX}\,\Digits{2}, \Digits{3} & complex matrix: partitioned form $\leftrightarrow$ the $2n\times2n$ real form \\
+\fKey{MATRIX}\,\Digits{4} & transpose (in place) \\
+\fKey{MATRIX}\,\Digits{5} & $Y^{\mathsf T} X$ \\
+\fKey{MATRIX}\,\Digits{6} & residual $C - YX$ (C the result matrix) \\
+\fKey{MATRIX}\,\Digits{7} & row norm $\max_i \sum_j |a_{ij}|$ \\
+\fKey{MATRIX}\,\Digits{8} & Frobenius norm $\bigl(\sum a_{ij}^2\bigr)^{1/2}$ \\
+\fKey{MATRIX}\,\Digits{9} & determinant \\\bottomrule
+\end{tabular}\end{center}
+
+\example{mx-ops}
+
+\begin{note}[More linear algebra]
+The \tab{Linear algebra} tab (Section~17) works on the same matrices with the classical algorithms:
+Gaussian elimination with partial or complete pivoting, LU, Cholesky, QR by Householder, Givens and
+Gram–Schmidt, the Jacobi, LR, QR and QL eigenvalue methods, and the singular value decomposition.
+\end{note}

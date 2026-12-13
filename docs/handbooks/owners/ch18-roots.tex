@@ -1,0 +1,31 @@
+\chapter{The Roots Tab}
+The \tab{Roots} tab puts the root finders of the classic texts side by side so that they can be compared
+on the same function. Every scalar method returns the root in \reg{X}, the number of iterations in
+\reg{Y} and the number of function evaluations in \reg{Z}.
+
+\begin{center}\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lp{0.66\linewidth}@{}}\toprule
+Bracketing ($a$, $b$) & \PadKey{REG FALSI} \PadKey{ILLINOIS} \PadKey{PEGASUS} \PadKey{AND-BJÖRCK} \PadKey{RIDDERS} \PadKey{DEKKER} \PadKey{BRENT} \\
+Open & \PadKey{NEWTON} ($x_0$) \PadKey{SECANT} ($x_0, x_1$) \PadKey{STEFFENSEN} \PadKey{HALLEY} \PadKey{MÜLLER} ($x_0,x_1,x_2$) \\
+Polynomials & \PadKey{LAGUERRE} \PadKey{BAIRSTOW} \PadKey{DURAND-K} \PadKey{COMPANION} \\
+Systems & \PadKey{NEWTON SYS} \PadKey{BROYDEN} \\\bottomrule
+\end{tabular}\end{center}
+
+\example{rt-compare}
+
+\section{Polynomials}
+Store the coefficients $c_0, c_1, \dots, c_n$ (lowest power first) in a column matrix. Each polynomial
+method returns all the roots, complex ones included, as an $n\times2$ matrix of real and imaginary parts.
+
+\begin{mathbox}[Example]
+$x^4 - 10x^3 + 35x^2 - 50x + 24 = (x-1)(x-2)(x-3)(x-4)$.
+\end{mathbox}
+
+\example{rt-poly}
+
+\section{Systems of equations}
+For $n$ equations write $f_1, \dots, f_n$ at consecutive labels (A, B, \dots{} or 0, 1, \dots); the
+method puts the current $x_1, \dots, x_n$ in \reg{R.1}–\reg{R.n} before calling them. Give the starting
+point as an $n\times1$ matrix and the label of $f_1$.
+
+\example{rt-system}

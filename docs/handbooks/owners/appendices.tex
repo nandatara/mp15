@@ -1,0 +1,38 @@
+\appendix
+\chapter{Error Messages}
+\begin{center}\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lp{0.72\linewidth}@{}}\toprule
+\lcd{~~Error~0} & Improper mathematical operation: division by zero, a logarithm of zero or a negative number, a root of a negative number outside complex mode, an argument outside a function's domain, a non-integer where an integer is needed \\
+\lcd{~~Error~1} & A matrix where a number is needed, or a number where a matrix is needed \\
+\lcd{~~Error~2} & Improper statistics or table operation: too few points, a zero denominator, unequal spacing for a difference formula \\
+\lcd{~~Error~3} & Register index (in \reg{I}) out of range \\
+\lcd{~~Error~4} & Label not found, or line number out of range \\
+\lcd{~~Error~5} & Subroutines nested more than seven deep \\
+\lcd{~~Error~7} & SOLVE within SOLVE, or \(\int\) within \(\int\) \\
+\lcd{~~Error~8} & SOLVE (or a root finder) found no root \\
+\lcd{~~Error~10} & Program memory full, or a result too large to list \\
+\lcd{~~Error~11} & Matrix dimensions wrong for the operation \\\bottomrule
+\end{tabular}\end{center}
+Press any key to clear an error; the stack is as it was before the operation.
+
+\chapter{Stack Lift and LAST X}
+\begin{itemize}
+\item \textbf{Disable the lift} (the next number replaces \reg{X}): \Key{ENTER}, \gKey{CLx}, \Key{Σ+}, \gKey{Σ−}.
+\item \textbf{Neutral} (leave the lift as it was): \fKey{FIX}, \fKey{SCI}, \fKey{ENG}, \gKey{DEG}, \gKey{RAD}, \gKey{GRD}, \gKey{P/R}, \fKey{USER}, \Key{SST}, \gKey{BST}, the clearing functions, \fKey{PREFIX}.
+\item \textbf{Enable the lift}: every other operation.
+\item \textbf{LAST X} is saved by every function that changes \reg{X} using its old value.
+\end{itemize}
+
+\chapter{Precision and Accuracy}
+Every operation is computed with $P + 12$ significant digits and rounded to $P$. Elementary functions
+are correctly rounded in practice; special functions are computed by series, continued fractions,
+asymptotic expansions or quadrature chosen to give $P$ correct digits, and the test suite checks
+them against independent values to 40–50 digits. Accuracy is lost only where the mathematics loses it:
+cancellation in a subtraction, an ill-conditioned matrix, a root of high multiplicity. The remedy is the
+same in each case: raise $P$ and compare. If the leading digits do not change, they are right.
+
+\chapter{Function Index}
+\section{The keyboard}
+\input{generated/index-keys.tex}
+\section{The tabs}
+\input{generated/index-tabs.tex}

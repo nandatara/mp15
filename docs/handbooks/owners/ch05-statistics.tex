@@ -1,0 +1,48 @@
+\chapter{Statistics on the Keyboard}
+The keyboard has the 15C's two-variable statistics; the \tab{Statistics} tab (Section~12) adds
+distributions, tests and more curve fits on the same data.
+
+\section{Accumulating data}
+For each data point key in $y$, press \Key{ENTER}, key in $x$, and press \Key{Σ+}. For one-variable
+data just key in $x$ and press \Key{Σ+}. Each \Key{Σ+} adds to the sums in the statistics registers
+and shows the number of points $n$:
+
+\begin{center}\small
+\begin{tabular}{@{}*{6}{c}@{}}\toprule
+\reg{R2} & \reg{R3} & \reg{R4} & \reg{R5} & \reg{R6} & \reg{R7} \\
+$n$ & $\sum x$ & $\sum x^2$ & $\sum y$ & $\sum y^2$ & $\sum xy$ \\\bottomrule
+\end{tabular}\end{center}
+
+The points themselves are kept too (for medians, the curve fits on the \tab{Statistics} tab and the
+data plots on the \tab{Graph} tab). \Key{RCL}\,\Key{Σ+} recalls $\sum y$ to \reg{Y} and $\sum x$ to
+\reg{X}.
+
+\section{Mean, standard deviation and linear regression}
+\begin{itemize}
+\item \gKey{x̄} puts $\bar x$ in \reg{X} and $\bar y$ in \reg{Y}.
+\item \gKey{s} puts the sample standard deviations $s_x$ in \reg{X} and $s_y$ in \reg{Y} (divisor $n-1$).
+\item \fKey{L.R.} fits the least-squares line $y = a + bx$: intercept $a$ in \reg{X}, slope $b$ in \reg{Y}.
+\item \fKey{ŷ,r} takes an $x$ in \reg{X} and returns the estimate $\hat y = a + bx$ in \reg{X} and the
+  correlation coefficient $r$ in \reg{Y}.
+\end{itemize}
+
+\begin{mathbox}[Example]
+Fit a straight line to the points $(1, 2.2)$, $(2, 4.1)$, $(3, 6.3)$, $(4, 7.9)$, $(5, 10.2)$ and
+predict $y$ at $x = 6$.
+\end{mathbox}
+
+\example{sx-data}
+
+\section{Correcting data}
+\gKey{Σ−} subtracts a point: key it in exactly as it was entered and press \gKey{Σ−}. The sums, and the
+stored list of points, lose that point.
+
+\example{sx-correct}
+
+\fKey{Σ} clears the statistics registers, the points and the stack.
+
+\begin{note}[Precision in statistics]
+The sums are kept at the full working precision, so the textbook formulas
+$s^2 = \bigl(n\sum x^2 - (\sum x)^2\bigr)/\bigl(n(n-1)\bigr)$, which lose digits to cancellation in
+ordinary arithmetic, are reliable here unless your data agree to nearly $P/2$ digits.
+\end{note}

@@ -1,0 +1,78 @@
+\chapter{The Automatic Memory Stack}
+
+\section{The four registers}
+The \MP\ holds the numbers you are working with in four registers stacked one above the other:
+\reg{T} at the top, then \reg{Z}, \reg{Y}, and \reg{X} at the bottom. The display always shows
+\reg{X}. A fifth register, \reg{LAST X}, keeps the number that was in \reg{X} before the last
+operation.
+
+\begin{center}\small\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}r@{\quad}c@{\quad}l@{}}
+\reg{T} & \lcd{ 1.0000} & top of the stack \\
+\reg{Z} & \lcd{ 2.0000} & \\
+\reg{Y} & \lcd{ 3.0000} & the second number of a two-number function \\
+\reg{X} & \lcd{ 4.0000} & shown in the display \\[2pt]
+\multicolumn{3}{@{}l}{\footnotesize\color{mpmute}after \Digits{1}\,\Key{ENTER}\,\Digits{2}\,\Key{ENTER}\,\Digits{3}\,\Key{ENTER}\,\Digits{4}}
+\end{tabular}\end{center}
+
+Every result is computed to the working precision and every register holds it in full; the panel
+below the calculator shows all four at full precision as you work.
+
+\section{How numbers move}
+Three rules describe everything:
+\begin{enumerate}
+\item \textbf{Keying in a number lifts the stack} (\reg{Z}$\to$\reg{T}, \reg{Y}$\to$\reg{Z},
+  \reg{X}$\to$\reg{Y}) and puts the new number in \reg{X}; what was in \reg{T} is lost.
+\item \textbf{\Key{ENTER} copies \reg{X} into \reg{Y}} (lifting the stack) and \emph{disables} the next
+  lift, so the number you key in next replaces the copy in \reg{X}. That is how \Key{ENTER} separates
+  two numbers. \gKey{CLx} also disables the lift.
+\item \textbf{A two-number function combines \reg{Y} and \reg{X}}, puts the result in \reg{X}, and
+  drops the stack (\reg{Z}$\to$\reg{Y}, \reg{T}$\to$\reg{Z}); \reg{T} keeps its value, so it is
+  copied downward.
+\end{enumerate}
+One-number functions replace \reg{X} and leave the other registers alone.
+
+\section{Rearranging the stack}
+\Key{R↓} rolls the stack down (\reg{X} goes to \reg{T}), \gKey{R↑} rolls it up, and \Key{x⇄y}
+exchanges \reg{X} and \reg{Y}. Watch the four registers:
+
+\example{st-lift}
+
+In the last step, $3+4$ replaced \reg{Y} and \reg{X} by $7$; \reg{Z} dropped to \reg{Y}, and \reg{T}
+was copied into \reg{Z}.
+
+\section{LAST X}
+\gKey{LSTx} recalls the number that was in \reg{X} before the last function. It corrects a wrong
+operand without retyping a long number, and it lets you use a number twice.
+
+\example{st-lastx}
+
+\section{Nested calculations}
+Work from the inside out. Each intermediate result waits in the stack until it is needed; with four
+levels you can hold three pending results, which is enough for almost any formula you would write on
+paper.
+
+\example{st-nested}
+
+\begin{note}[Thinking in RPN]
+Before you press keys, decide the order: the innermost parenthesis first, then whatever uses it. A
+pending result is consumed by the next two-number function, so plan for at most three of them at
+once. When a formula needs more, store an intermediate result in a register (Section~4).
+\end{note}
+
+\section{Constant arithmetic}
+Because \reg{T} is copied downward each time the stack drops, a number placed in all four registers
+works as a constant: each operation uses it and the copy in \reg{T} replaces it. Fill the stack by
+keying in the constant and pressing \Key{ENTER} three times.
+
+\begin{mathbox}[Example: compound growth]
+\$1000 grows at 5\% a year. The amount after $n$ years is $1000\times1.05^n$. Fill the stack with
+$1.05$, key in $1000$, and press \Key{×} once for each year.
+\end{mathbox}
+
+\example{st-constant}
+
+\section{Stack lift in programs}
+The same rules hold in programs, which is why a program can pick up its arguments from the stack and
+leave its result in \reg{X}. Section 9 shows how SOLVE and \(\int\) fill the whole stack with the
+current value of $x$, so that a function program can use $x$ several times without storing it.

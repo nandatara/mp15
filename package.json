@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "serve": "python3 -m http.server 8000"
+    "serve": "python3 -m http.server 8000",
+    "handbooks": "node docs/handbooks/gen.mjs && cd docs/handbooks && latexmk -xelatex owners.tex"
   },
   "devDependencies": {
     "decimal.js": "10.4.3"

@@ -1,0 +1,23 @@
+\chapter{The Graph Tab}
+The \tab{Graph} tab draws up to six curves, each in its own colour. Choose a type for each row:
+
+\begin{center}\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lp{0.68\linewidth}@{}}\toprule
+$y = f(x)$ & an expression, typed as on the \tab{Symbolic} tab \\
+program & the program at a label \\
+parametric, polar & $x(t), y(t)$ or $r(t)$ over a range of $t$ \\
+\Key{Σ+} data & the data points, with an interpolating polynomial, a spline or a least-squares curve \\
+Taylor & a function with its Taylor polynomial (dashed) \\
+Newton & a function with Newton's iterates and tangents \\
+quadrature & a function with the trapezoid, Simpson or Gauss rule drawn under it, and its error \\\bottomrule
+\end{tabular}\end{center}
+
+\begin{center}\includegraphics[width=\linewidth]{figures/graph-methods.png}\end{center}
+
+Drag to pan, use the mouse wheel to zoom, and hover to read every curve's value. \textbf{Click} to have
+each function evaluated \emph{exactly} at that $x$ to the working precision. \textsf{log |y|} plots
+$\log_{10}|y|$, which turns error curves into straight lines; \textsf{equal axes} makes circles round;
+\textsf{Table} lists values and \textsf{PNG} saves the picture.
+
+\begin{center}\includegraphics[width=0.92\linewidth]{figures/graph-taylor.png}\\[2pt]
+{\footnotesize\color{mpmute}$\sin x$ with its Taylor polynomial of degree 7, and the cardioid $r = 1 + \cos t$}\end{center}

@@ -1,0 +1,31 @@
+\chapter{The Interpolation Tab}
+The \tab{Interpolation} tab is for tables: the \Key{Σ+} points, or a matrix for Hermite interpolation.
+
+\section{Difference tables}
+\PadKey{Δ TABLE} writes the forward-difference table of equally spaced data to the result matrix, one
+row per point: $x$, $y$, $\Delta y$, $\Delta^2 y$, \dots{} \PadKey{DD TABLE} writes the table of
+Newton's divided differences, for any spacing. Read them in the panel or with \Key{RCL}.
+
+\section{The classical formulas}
+For equally spaced data, \PadKey{NEWT FWD} and \PadKey{NEWT BWD} (Gregory–Newton), \PadKey{GAUSS FWD},
+\PadKey{GAUSS BWD}, \PadKey{STIRLING} and \PadKey{BESSEL} each take $x$ and a degree $k$ ($k<0$ for the
+whole table) and return the interpolated value in \reg{X} and \emph{the degree actually used} in
+\reg{Y}. Near the ends of a table the central formulas run out of points on one side and report a lower
+degree; that is why the forward and backward formulas exist. \PadKey{f′ FWD}, \PadKey{f′ BWD},
+\PadKey{f′ STIRL} and \PadKey{f′ BESSEL} differentiate the same polynomials.
+
+\begin{mathbox}[Example]
+The table of $f(x) = x^4 - 3x + 2$ at $x = 1, \dots, 7$; with degree 4 or more every formula is exact.
+\end{mathbox}
+
+\example{ip-forms}
+
+\PadKey{NEVILLE} evaluates the interpolating polynomial by Neville's scheme and returns the last
+correction as an error estimate; \PadKey{P COEFFS} gives its coefficients.
+
+\section{Hermite interpolation}
+Store a matrix whose rows are $x$, $f(x)$, $f'(x)$ (and $f''(x)$, \dots, if you have them). \PadKey{HERMITE}
+then takes the matrix in \reg{Y} and $x$ in \reg{X} and returns $H(x)$ and $H'(x)$; \PadKey{H COEFFS}
+and \PadKey{H TABLE} give the coefficients and the divided differences with repeated nodes.
+
+\example{ip-hermite}

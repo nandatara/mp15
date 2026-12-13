@@ -1,0 +1,41 @@
+\chapter{The Numerical Analysis Tab}
+The \tab{Numerical analysis} tab collects the standard methods of a first course in numerical analysis.
+Keys that work on a function are followed by the label of a program for it, as with SOLVE; their
+results are the answer in \reg{X} and a figure to judge it by (an iteration count or an error
+estimate) in \reg{Y}.
+
+\section{Roots}
+\PadKey{BISECT} (two bracketing points), \PadKey{NEWTON} (one starting point, derivative by finite
+differences), \PadKey{SECANT} (two starting points) and \PadKey{FIXPT} (iterate $x = g(x)$). The
+\tab{Roots} tab (Section~18) has many more.
+
+\example{na-roots}
+
+Bisection needs about $3.3$ iterations for each decimal digit, so 160 iterations at 50 digits;
+Newton's quadratic convergence needs seven.
+
+\section{Integrals and derivatives}
+\PadKey{TRAP} and \PadKey{SIMPSON} with $n$ subintervals, \PadKey{ROMBERG} (Richardson extrapolation of
+the trapezoidal rule to full precision) and \PadKey{GAUSS} ($n$-point Gauss–Legendre). \PadKey{f′(x)}
+and \PadKey{f″(x)} differentiate by Richardson extrapolation of central differences.
+
+\example{na-quad}
+
+\section{Differential equations}
+For $y' = f(x, y)$ the program receives $x$ in \reg{Y} and $y$ in \reg{X} and returns $y'$.
+\PadKey{EULER} and \PadKey{RK4} take $x_0$, $y_0$, $x_1$ and the number of steps; \PadKey{ODE} uses the
+Bulirsch–Stoer method to reach $y(x_1)$ to the working precision.
+
+\begin{mathbox}[Example: $y' = -xy$, $y(0) = 1$]
+The exact solution is $y = e^{-x^2/2}$, so $y(1) = e^{-1/2}$. The program is \textsf{LBL C},
+\Key{×}, \Key{CHS}, \gKey{RTN}.
+\end{mathbox}
+
+\example{na-ode}
+
+\section{Interpolation, fitting and matrices}
+\PadKey{INTERP} and \PadKey{SPLINE} evaluate the interpolating polynomial and the natural cubic spline
+through the \Key{Σ+} points; \PadKey{LSQ} fits a least-squares polynomial of a given degree and
+\PadKey{POLYVAL} evaluates it. The matrix keys give the condition number \PadKey{COND}, the
+\PadKey{JACOBI} and \PadKey{G-SEIDEL} iterations for $Ax = b$, the eigenvalues of a symmetric matrix
+\PadKey{EIGS} and the \PadKey{POWER} method. Sections 16 and 17 go further.

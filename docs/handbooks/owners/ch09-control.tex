@@ -1,0 +1,53 @@
+\chapter{Branching, Loops and Subroutines}
+
+\section{Labels and branches}
+\Key{GTO} followed by a label continues the program at that label; \Key{GSB} calls it as a
+subroutine, and the next \gKey{RTN} returns to the line after the \Key{GSB}. Subroutines can be nested
+seven deep. \Key{GTO}\,\Key{I} and \Key{GSB}\,\Key{I} branch to the label whose number is in \reg{I}
+(0–9 for labels 0–9, 10–19 for .0–.9, 20–24 for A–E).
+
+\section{Conditional tests}
+A test compares \reg{X} with zero or with \reg{Y}. In a program, if the test is true the next line is
+executed; if false it is skipped: \emph{do if true}. From the keyboard a test shows \textsf{true} or
+\textsf{FALSE}.
+
+\begin{center}\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}llll@{}}\toprule
+\gKey{x≤y} & $x\le y$ & \gKey{x=0} & $x = 0$ \\
+\gKey{TEST}\,\Digits{0} & $x \ne 0$ & \gKey{TEST}\,\Digits{5} & $x = y$ \\
+\gKey{TEST}\,\Digits{1} & $x > 0$ & \gKey{TEST}\,\Digits{6} & $x \ne y$ \\
+\gKey{TEST}\,\Digits{2} & $x < 0$ & \gKey{TEST}\,\Digits{7} & $x > y$ \\
+\gKey{TEST}\,\Digits{3} & $x \ge 0$ & \gKey{TEST}\,\Digits{8} & $x < y$ \\
+\gKey{TEST}\,\Digits{4} & $x \le 0$ & \gKey{TEST}\,\Digits{9} & $x \ge y$ \\\bottomrule
+\end{tabular}\end{center}
+
+\begin{mathbox}[Example: the larger of two numbers]
+\textsf{LBL D}, \gKey{x≤y}, \Key{x⇄y}, \gKey{RTN}: if $x \le y$ the larger number is in \reg{Y}, so
+exchange; otherwise skip the exchange.
+\end{mathbox}
+
+\example{pg-test}
+
+\section{Flags}
+Ten flags, 0–9, are set with \gKey{SF}\,$n$, cleared with \gKey{CF}\,$n$ and tested with
+\gKey{F?}\,$n$ (do if set). Flag 8 is complex mode; the others are yours.
+
+\section{Loops: ISG and DSE}
+\fKey{ISG} and \fKey{DSE} followed by a register name step a loop counter kept in that register as a
+\emph{control number} $nnnnn.xxxyy$: the integer part $nnnnn$ is the counter, $xxx$ the test value and
+$yy$ the step (00 means 1). \fKey{ISG} adds the step and skips the next line when the counter exceeds
+$xxx$; \fKey{DSE} subtracts it and skips when the counter is no longer above $xxx$.
+
+\begin{mathbox}[Example: $1 + 2 + \dots + 10$]
+\textsf{LBL C}: \reg{R1} $= 0$; \reg{R0} $= 1.010$ (count from 1 to 10). \textsf{LBL 1}: add the
+integer part of \reg{R0} to \reg{R1}; \fKey{ISG}\,\Digits{0}; \Key{GTO}\,\Digits{1}; then recall
+\reg{R1} and return.
+\end{mathbox}
+
+{\small\ttfamily LBL C · 0 · STO 1 · 1.010 · STO 0 · LBL 1 · RCL 0 · INT · STO + 1 · ISG 0 · GTO 1 · RCL 1 · RTN}
+
+\example{pg-loop}
+
+\section{Pauses and stops}
+\fKey{PSE} shows \reg{X} for about a second and continues. \Key{R/S} in a program stops it, so that
+you can read a result or key in data; \Key{R/S} from the keyboard continues from where it stopped.

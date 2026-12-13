@@ -1,0 +1,43 @@
+\chapter{Complex Numbers}
+
+\section{Complex mode}
+Every stack register has an imaginary part, normally hidden and zero. In \emph{complex mode}
+(flag~8 set; the \textsf{C} annunciator lit) the imaginary parts take part in every calculation. The
+display always shows the real part of \reg{X}; hold \fKey{(i)} to see the imaginary part.
+
+There are three ways into complex mode:
+\begin{itemize}
+\item \fKey{I}: key in the real part, \Key{ENTER}, the imaginary part, then \fKey{I}. The two
+  numbers become one complex number in \reg{X}.
+\item \fKey{Re⇄Im} exchanges the real and imaginary parts of \reg{X}.
+\item \gKey{SF}\,\Digits{8} sets flag 8 without changing any number.
+\end{itemize}
+\gKey{CF}\,\Digits{8} leaves complex mode and discards the imaginary parts.
+
+\example{cx-enter}
+
+\section{Arithmetic and functions}
+In complex mode \Key{+}, \Key{−}, \Key{×}, \Key{÷}, \Key{yˣ}, \Key{1/x}, \Key{\textsurd x}, \gKey{x²},
+\Key{eˣ}, \gKey{LN}, \Key{10ˣ}, \gKey{LOG}, the trigonometric and hyperbolic functions and their
+inverses, \gKey{ABS} and the coral \hKey{Γ}, \hKey{lnΓ} and \hKey{erf} all accept and return complex
+numbers. Trigonometric functions of complex arguments use radians whatever the angle mode.
+
+\example{cx-arith}
+
+The multivalued functions return their principal values: $\ln z$ has imaginary part in $(-\pi, \pi]$,
+$\sqrt z$ has non-negative real part, and $z^w = e^{w \ln z}$. Odd roots of negative real numbers are
+the real roots ($\sqrt[3]{-8} = -2$), as on the keyboard.
+
+\example{cx-functions}
+
+\section{Automatic complex results}
+On the 15C, $\sqrt{-4}$ outside complex mode is an error, and the \MP\ keeps that behaviour by default.
+\hKey{AUTO C} changes it: when a result is not real, the calculator switches to complex mode by itself
+and returns it. Press \hKey{AUTO C} again to turn the feature (and complex mode) off.
+
+\example{cx-auto}
+
+\begin{note}[Polar form]
+\gKey{→P} and \fKey{→R} act on a complex number in \reg{X} in complex mode: \gKey{→P} gives the modulus
+as the real part and the argument as the imaginary part, in the current angle mode.
+\end{note}

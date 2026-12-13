@@ -1,0 +1,70 @@
+\chapter{Numeric Functions}
+This section covers the functions on the keyboard that act on numbers. All of them work at the full
+working precision; their names and positions are those of the 15C, with the coral \hPre\ layer added.
+
+\section{Number alteration}
+\gKey{INT} keeps the integer part of \reg{X}, \fKey{FRAC} the fractional part, \gKey{ABS} the absolute
+value and \hKey{SGN} the sign ($-1$, $0$ or $1$). \gKey{RND} rounds \reg{X} \emph{internally} to the
+digits shown in the display, so later calculations use the displayed value.
+
+\example{nf-alter}
+
+\section{Percentages}
+\gKey{\%} computes $x$ percent of $y$ and leaves \reg{Y} in place, so the next \Key{+} adds the
+percentage to the base. \gKey{Δ\%} gives the percentage change from \reg{Y} to \reg{X}.
+
+\example{nf-percent}
+
+\section{Trigonometry}
+The trigonometric functions use the angle mode: \gKey{DEG} (degrees, the default), \gKey{RAD} (radians;
+the \textsf{RAD} annunciator lights) or \gKey{GRD} (grads; \textsf{GRAD}). \Key{SIN}, \Key{COS},
+\Key{TAN} and the inverse functions \gKey{SIN⁻¹}, \gKey{COS⁻¹}, \gKey{TAN⁻¹} take and give angles in that
+mode. The hyperbolic functions are reached through \fKey{HYP} and \gKey{HYP⁻¹} followed by
+\Key{SIN}, \Key{COS} or \Key{TAN}; they do not depend on the mode.
+
+\example{nf-trig}
+
+\begin{note}[π at full precision]
+\gKey{π} recalls $\pi$ to the working precision, so $\cos(\pi/4)$ above agrees with $1/\sqrt2$ in all
+50 digits. Angles in degrees are converted to radians with the same precision, so
+$\sin 30^\circ$ is exactly $0.5$.
+\end{note}
+
+\section{Coordinate and time conversions}
+\gKey{→P} converts rectangular coordinates ($x$ in \reg{X}, $y$ in \reg{Y}) to polar: radius in
+\reg{X}, angle in \reg{Y}. \fKey{→R} converts back. \fKey{→H.MS} and \gKey{→H} convert between decimal
+hours (or degrees) and hours.minutes-seconds; \fKey{→RAD} and \gKey{→DEG} convert angles.
+
+\example{nf-polar}
+\example{nf-hms}
+
+\section{Logarithms and exponentials}
+\Key{eˣ} and \gKey{LN} are the natural exponential and logarithm, \Key{10ˣ} and \gKey{LOG} the decimal
+ones. The coral layer adds \hKey{2ˣ} and \hKey{LOG₂}.
+
+\example{nf-logs}
+
+\section{Powers and roots}
+\Key{yˣ} raises \reg{Y} to the power \reg{X}; for a negative base the exponent must be an integer
+(or you must be in complex mode, Section~6). \Key{\textsurd x}, \gKey{x²} and \Key{1/x} are on the
+keyboard, and the coral layer adds \hKey{∛x} and \hKey{ˣ√y}, the $x$-th root of $y$. Odd roots of
+negative numbers are real: $\sqrt[3]{-8}=-2$.
+
+\example{nf-powers}
+
+\section{Probability}
+\fKey{x!} is the factorial; for non-integers it is $\Gamma(x+1)$, as on the 15C. \gKey{Cy,x} gives the
+number of combinations of $y$ things taken $x$ at a time and \fKey{Py,x} the permutations. \fKey{RAN\#}
+gives a random number in $[0,1)$ with as many digits as the working precision.
+
+\example{nf-comb}
+
+\section{The coral layer}
+The \hPre\ key adds functions the 15C did not have. Besides the powers, roots and logarithms above it
+holds \hKey{GCD} and \hKey{LCM}, \hKey{MOD} (the remainder of $y$ divided by $x$), \hKey{HYPOT}
+($\sqrt{x^2+y^2}$ without overflow), \hKey{Γ}, \hKey{lnΓ} and \hKey{erf} (with many more special
+functions on the \tab{Special functions} tab, Section~14), the constant \hKey{e}, and three controls:
+\hKey{PREC} (working precision), \hKey{COPY} (copy \reg{X} at full precision) and \hKey{AUTO C}
+(automatic complex results, Section~6).
+
+\example{nf-hlayer}

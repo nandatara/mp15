@@ -31,6 +31,9 @@ test('every catalogue example gives its stated result', L, () => {
   assert.equal(keyText('2 enter 3 f div sqrt'), '2 ENTER 3 f SOLVE A');
   assert.equal(keyText('2 enter 3 p:rt.brent sqrt'), '2 ENTER 3 [BRENT] A');
   assert.equal(keyText('1 eex 1 2'), '1 EEX 12');
+  assert.equal(keyText('rcl chs sqrt f chs 9'), 'RCL MATRIX A f MATRIX 9');
+  assert.equal(keyText('1 enter 1 rcl g tenx'), '1 ENTER 1 RCL g C');
+  assert.equal(keyText('2 enter 2 f sin sqrt'), '2 ENTER 2 f DIM A');
 });
 
 test('test matrices', L, () => {

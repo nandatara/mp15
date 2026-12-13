@@ -1,0 +1,22 @@
+\chapter{The Number Theory Tab}
+The \tab{Number theory} tab computes with exact integers of any length. A stack value must be an integer;
+results longer than the working precision are rounded on the stack but shown exactly in the status line.
+
+\begin{center}\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lp{0.66\linewidth}@{}}\toprule
+Primes & \PadKey{EXT GCD} \PadKey{PRIME?} \PadKey{NEXT P} \PadKey{PREV P} \PadKey{π(x)} \PadKey{pₙ} \PadKey{FACTOR} \PadKey{DIVISORS} \\
+Arithmetic functions & \PadKey{φ(n)} \PadKey{σ(n)} \PadKey{τ(n)} \PadKey{μ(n)} \PadKey{λ(n)} \PadKey{ω(n)} \\
+Modular arithmetic & \PadKey{INV MOD} \PadKey{POW MOD} \PadKey{CRT} \PadKey{JACOBI} \PadKey{ORDER} \PadKey{PRIM ROOT} \PadKey{√ MOD} \PadKey{DLOG} \\
+Other & \PadKey{FIB} \PadKey{p(n)} \PadKey{CONT FRAC} \PadKey{BEST p/q} \PadKey{PELL} \\\bottomrule
+\end{tabular}\end{center}
+
+\PadKey{PRIME?} uses the Miller–Rabin test, which is a proof below $3.3\times10^{24}$ and a test with a
+negligible chance of error above. \PadKey{FACTOR} uses trial division and Pollard's $\rho$ method with
+Brent's cycle detection, and writes the primes and their exponents to the result matrix.
+
+\example{nt-primes}
+\example{nt-modular}
+
+\PadKey{CRT} solves simultaneous congruences given as a matrix of rows $a_i, m_i$; \PadKey{CONT FRAC}
+expands a number as a continued fraction with its convergents; \PadKey{BEST p/q} finds the best rational
+approximation with a bounded denominator ($\pi \approx 355/113$).

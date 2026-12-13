@@ -1,0 +1,45 @@
+\chapter{Numerical Integration}
+
+\section{Using \texorpdfstring{$\int_y^x$}{the integral}}
+\fKey{∫ᵧˣ} computes $\int_a^b f(x)\,dx$ where $f$ is a program, written as for SOLVE:
+\begin{enumerate}
+\item Write the program for $f(x)$ (every stack register holds $x$ when it is called).
+\item Key in the lower limit $a$, \Key{ENTER}, the upper limit $b$.
+\item Press \fKey{∫ᵧˣ} and the label.
+\end{enumerate}
+The integral is returned in \reg{X} and an estimate of its error in \reg{Y}; the limits move to
+\reg{Z} and \reg{T}, so you can integrate the same function over the same interval again at once.
+
+\begin{mathbox}[Example: $\pi$ as an integral]
+$\displaystyle\int_0^1 \frac{4}{1+x^2}\,dx = \pi$. The program: \textsf{LBL B}, \gKey{x²}, \Digits{1},
+\Key{+}, \Digits{4}, \Key{x⇄y}, \Key{÷}, \gKey{RTN}.
+\end{mathbox}
+
+\example{in-pi}
+
+\section{How the integral is computed}
+The \MP\ uses \emph{tanh–sinh} (double-exponential) quadrature. The substitution
+$x = \tfrac{a+b}{2} + \tfrac{b-a}{2}\tanh\bigl(\tfrac\pi2\sinh u\bigr)$ turns the integral into one whose
+integrand decays double-exponentially, and the trapezoidal rule in $u$ then converges extraordinarily
+fast: each halving of the step roughly doubles the number of correct digits. The nodes crowd towards
+the end points but never reach them, so integrands that are infinite at an end point, such as
+$\ln x$ or $1/\sqrt x$ at 0, are handled without special treatment.
+
+\example{in-log}
+
+\section{When to take care}
+\begin{itemize}
+\item \textbf{Singularities inside the interval.} Split the interval at the singularity.
+\item \textbf{Oscillation.} A rapidly oscillating integrand over a long interval needs the interval cut
+  into pieces of a few periods each.
+\item \textbf{Infinite intervals.} Substitute, for example $x = t/(1-t)$, to map $[0,\infty)$ onto $[0,1)$.
+\item \textbf{Time.} Each evaluation of $f$ runs your program; at high precision an integral can take a
+  few seconds. The display shows \textsf{running}; any key stops it.
+\end{itemize}
+
+\begin{note}[Other rules and exact integrals]
+The \tab{Numerical analysis} tab (Section~15) has the trapezoidal and Simpson rules, Romberg
+integration and Gauss–Legendre quadrature for comparison; the \tab{Graph} tab draws the rules over the
+function; and the \tab{Symbolic} tab finds antiderivatives exactly and checks definite integrals
+against this quadrature.
+\end{note}

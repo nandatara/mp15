@@ -1,0 +1,35 @@
+\chapter{The Special Functions Tab}
+The \tab{Special functions} tab holds the functions of mathematical physics as they are catalogued in
+Abramowitz and Stegun's \emph{Handbook of Mathematical Functions}, all computed to the working
+precision. Two-argument functions take the order or parameter in \reg{Y} and the variable in \reg{X}.
+
+\begin{center}\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lll@{}}\toprule
+Group & Keys & A\&S chapter \\\midrule
+Gamma and beta & \PadKey{Γ(x)} \PadKey{ln Γ} \PadKey{ψ(x)} \PadKey{B(a,b)} \PadKey{P(a,x)} \PadKey{Q(a,x)} \PadKey{Iₓ(a,b)} & 6, 26 \\
+Exponential integrals & \PadKey{E₁(x)} \PadKey{Ei(x)} \PadKey{Si(x)} \PadKey{Ci(x)} \PadKey{γ} & 5 \\
+Error function & \PadKey{erf} \PadKey{erfc} \PadKey{S(x)} \PadKey{C(x)} & 7 \\
+Bessel functions & \PadKey{Jν(x)} \PadKey{Yν(x)} \PadKey{Iν(x)} \PadKey{Kν(x)} \PadKey{jₙ(x)} \PadKey{yₙ(x)} & 9, 10 \\
+Airy functions & \PadKey{Ai(x)} \PadKey{Bi(x)} & 10 \\
+Elliptic integrals & \PadKey{K(m)} \PadKey{E(m)} \PadKey{AGM} & 17 \\
+Orthogonal polynomials & \PadKey{Pₙ(x)} \PadKey{Tₙ(x)} \PadKey{Hₙ(x)} \PadKey{Lₙ(x)} & 22 \\
+Zeta and numbers & \PadKey{ζ(s)} \PadKey{Bₙ} \PadKey{Eₙ} & 23 \\
+Hypergeometric & \PadKey{₂F₁} \PadKey{₁F₁} & 15, 13 \\\bottomrule
+\end{tabular}\end{center}
+
+\example{sp-gamma}
+\example{sp-bessel}
+\example{sp-misc}
+
+\section{Complex arguments}
+In complex mode \PadKey{Γ(x)}, \PadKey{ln Γ}, \PadKey{ψ(x)}, \PadKey{erf}, \PadKey{erfc}, \PadKey{ζ(s)}
+and the Bessel functions \PadKey{Jν(x)}, \PadKey{Yν(x)}, \PadKey{Iν(x)}, \PadKey{Kν(x)} accept complex
+arguments.
+
+\example{sp-complex}
+
+\begin{note}[Checking against the tables]
+A\&S prints most functions to 10 or 15 digits; the \MP\ gives as many as you ask for. Comparing a
+few table entries with the calculator is a good habit, and a good way to learn how the tables are
+arranged. The elliptic integrals use the parameter $m = k^2$, as A\&S does.
+\end{note}

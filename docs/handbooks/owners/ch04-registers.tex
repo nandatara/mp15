@@ -1,0 +1,39 @@
+\chapter{Storage Registers}
+
+\section{The registers}
+Besides the stack the \MP\ has 21 storage registers: \reg{R0}–\reg{R9}, \reg{R.0}–\reg{R.9} (numbered
+10–19) and the index register \reg{I} (register 20). Each holds a number at the full working precision.
+Some have second jobs: \reg{R0} and \reg{R1} hold the row and column for matrix access (Section~7),
+\reg{R2}–\reg{R7} accumulate the statistics sums (Section~5), and \reg{I} drives indirect addressing and
+loop control in programs.
+
+\section{Storing and recalling}
+\Key{STO} followed by a register name copies \reg{X} into the register; \reg{X} is unchanged.
+\Key{RCL} followed by a register name copies the register into \reg{X}, lifting the stack like a
+number keyed in. A register name is a digit, \Key{·} and a digit, \Key{I} (the \Key{TAN} key), or
+\Key{(i)} (the \Key{COS} key).
+
+\example{rg-store}
+
+\fKey{x⇄} followed by a register exchanges \reg{X} with that register.
+
+\section{Register arithmetic}
+\Key{STO} followed by \Key{+}, \Key{−}, \Key{×} or \Key{÷} and a register name changes the register:
+$R \gets R + x$, $R - x$, $R\times x$, $R/x$, leaving \reg{X} as it was. \Key{RCL} with an operator
+does the reverse: $x \gets x + R$ and so on, without disturbing the rest of the stack. Register
+arithmetic is the natural way to accumulate a sum or a product in a program.
+
+\example{rg-arith}
+
+\section{Indirect addressing}
+\Key{(i)} names the register whose number is in \reg{I}: \Key{STO}\,\Key{(i)} stores in it and
+\Key{RCL}\,\Key{(i)} recalls from it. With \reg{I} running through 0, 1, 2, \dots{} a program can work
+through the registers as an array.
+
+\example{rg-indirect}
+
+An index outside 0–20 gives \lcd{  Error 3}.
+
+\section{Clearing}
+\fKey{REG} sets every storage register to zero. \gKey{MEM} reports how much program memory is in use.
+The registers, like everything else, are kept between sessions.

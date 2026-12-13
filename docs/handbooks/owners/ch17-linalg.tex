@@ -1,0 +1,33 @@
+\chapter{The Linear Algebra Tab}
+The \tab{Linear algebra} tab works on the matrices A–E of Section~7. Each key takes matrix descriptors
+from the stack, writes its matrices to the result matrix and the ones after it (C, D, E, \dots), and
+leaves a figure to compare in \reg{Y}: a determinant, an iteration count, or a measure of accuracy such
+as $\|Q^{\mathsf T}Q - I\|$. Old methods sit beside modern ones on purpose, in the spirit of Wilkinson
+and Reinsch's \emph{Handbook for Automatic Computation}.
+
+\begin{center}\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lp{0.62\linewidth}@{}}\toprule
+Linear systems & \PadKey{GAUSS PP} \PadKey{GAUSS CP} \PadKey{G-JORDAN} \PadKey{REFINE} \PadKey{SOR} \PadKey{CG} \\
+Factorisations & \PadKey{CROUT} \PadKey{LU PP} \PadKey{CHOL} \PadKey{LDLᵀ} \PadKey{QR HH} \PadKey{QR GIV} \PadKey{CGS} \PadKey{MGS} \\
+Reductions & \PadKey{HESS} \PadKey{TRI HH} \PadKey{TRI GIV} \\
+Eigenvalues & \PadKey{JACOBI} \PadKey{STURM} \PadKey{LR} \PadKey{QR BASIC} \PadKey{QR FRANCIS} \PadKey{QL IMPL} \PadKey{INV ITER} \\
+Singular values & \PadKey{SVD} \PadKey{RANK} \PadKey{‖A‖₂} \\\bottomrule
+\end{tabular}\end{center}
+
+\begin{mathbox}[Example: Gram–Schmidt and the Hilbert matrix]
+Load $H_8$ from the \tab{Library} into A and orthogonalise its columns three ways. Classical Gram–Schmidt
+loses about 18 of the 50 digits of orthogonality, modified Gram–Schmidt loses far fewer, and
+Householder reflections lose none.
+\end{mathbox}
+
+\example{la-hilbert}
+
+\begin{mathbox}[Example: the Rosser matrix]
+Rosser's $8\times8$ symmetric test matrix has a double eigenvalue 1000, a nearly equal pair near 1020,
+a zero eigenvalue and a very small one. The largest eigenvalue is $10\sqrt{10405}$.
+\end{mathbox}
+
+\example{la-eigen}
+
+The condition number is enormous because one eigenvalue is exactly zero: the matrix is singular, and
+the computed $\sigma_8$ is only rounding error.

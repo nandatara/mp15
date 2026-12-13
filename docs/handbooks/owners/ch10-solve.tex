@@ -1,0 +1,48 @@
+\chapter{SOLVE: Roots of Equations}
+
+\section{Using SOLVE}
+\fKey{SOLVE} finds a root of $f(x) = 0$ where $f$ is a program:
+\begin{enumerate}
+\item Write a program, starting with a label, that computes $f(x)$ from $x$ in \reg{X} and leaves the
+  value in \reg{X}. When it is called, \emph{every} stack register holds $x$, so the program can use
+  $x$ several times without storing it.
+\item Key in two estimates of the root, one in \reg{Y} and one in \reg{X}.
+\item Press \fKey{SOLVE} and the label.
+\end{enumerate}
+The root is returned in \reg{X}, the previous estimate in \reg{Y} and the value of $f$ at the root in
+\reg{Z}, so you can judge the result.
+
+\begin{mathbox}[Example: $\sqrt2$ as a root]
+The program \textsf{LBL A}, \gKey{x²}, \Digits{2}, \Key{−}, \gKey{RTN} computes $f(x) = x^2 - 2$.
+\end{mathbox}
+
+\example{sv-sqrt2}
+
+\section{How SOLVE works}
+SOLVE starts with secant steps from the two estimates. As soon as $f$ changes sign it has a bracket
+and continues with the Illinois method, a version of regula falsi that halves the weight of a
+stagnant end point; this keeps the root bracketed and converges superlinearly. It stops when the
+bracket is as small as the working precision allows. At 50 digits a simple root takes a few dozen
+evaluations of $f$.
+
+If no sign change can be found, SOLVE accepts a point where $|f|$ is negligible (a double root such
+as that of $(x-1)^2$); otherwise it reports \lcd{  Error 8}.
+
+\example{sv-noroot}
+
+\section{Choosing the estimates}
+\begin{itemize}
+\item Estimates on opposite sides of the root make SOLVE fastest and safest.
+\item Two equal estimates are fine; SOLVE moves the second slightly.
+\item If an equation has several roots, the estimates choose which one is found. A quick plot on the
+  \tab{Graph} tab shows where the roots are.
+\item SOLVE can be used in a program, and a SOLVE program can call \(\int\) (but not SOLVE again:
+  \lcd{  Error 7}).
+\end{itemize}
+
+\begin{note}[More root finders]
+The \tab{Roots} tab (Section~18) has the classical methods side by side — bisection, regula falsi
+and its Illinois, Pegasus and Anderson–Björck repairs, Ridders, Dekker, Brent, Newton, secant,
+Steffensen, Halley and Müller — each reporting its iterations and function evaluations, plus
+polynomial roots and nonlinear systems.
+\end{note}

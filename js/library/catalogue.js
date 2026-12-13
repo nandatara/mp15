@@ -67,18 +67,26 @@ const LABEL_KEYS = { sqrt: 'A', exp: 'B', tenx: 'C', yx: 'D', inv: 'E' };
 /** Keystrokes as key-cap tokens: ["2", "ENTER", "3", "yˣ"], ["g LN"], ["[Jν(x)]"]; A–E after a label prefix. */
 export function keyTokens(keys) {
   const out = [], t = keys.trim().split(/\s+/);
-  let wantLabel = false;
+  let ctx = null;                        // 'label', 'reg' (after STO/RCL) or 'mat' (a matrix name expected)
   for (let i = 0; i < t.length; i++) {
     const k = t[i];
-    if (wantLabel && LABEL_KEYS[k]) { out.push(LABEL_KEYS[k]); wantLabel = false; continue; }
-    wantLabel = false;
-    if (k.startsWith('p:')) { out.push(`[${PADKEYS[k] ? PADKEYS[k].label : k}]`); wantLabel = !!(PADKEYS[k] && PADKEYS[k].arg); continue; }
+    if ((ctx === 'label' || ctx === 'mat' || ctx === 'reg') && LABEL_KEYS[k]) { out.push(LABEL_KEYS[k]); ctx = null; continue; }
+    if (ctx === 'reg' && k === 'chs') { out.push('MATRIX'); ctx = 'mat'; continue; }
+    if (ctx === 'reg' && k === 'sin') { out.push('DIM'); ctx = 'mat'; continue; }
+    if (ctx === 'reg' && k === 'tan') { out.push('I'); ctx = null; continue; }
+    if (ctx === 'reg' && k === 'cos') { out.push('(i)'); ctx = null; continue; }
+    if (ctx === 'reg' && k === 'g' && LABEL_KEYS[t[i + 1]]) { out.push(`g ${LABEL_KEYS[t[i + 1]]}`); i++; ctx = null; continue; }
+    if (ctx === 'reg' && ['add', 'sub', 'mul', 'div', 'dot'].includes(k)) { out.push(k === 'dot' ? '.' : KM[k].main); continue; }
+    ctx = null;
+    if (k.startsWith('p:')) { out.push(`[${PADKEYS[k] ? PADKEYS[k].label : k}]`); if (PADKEYS[k] && PADKEYS[k].arg) ctx = 'label'; continue; }
     if ((k === 'f' || k === 'g' || k === 'h') && t[i + 1] && KM[t[i + 1]]) {
       const nx = t[i + 1]; out.push(`${k} ${KM[nx][k] || KM[nx].main}`); i++;
-      wantLabel = k === 'f' && ['sst', 'div', 'mul'].includes(nx);        // LBL, SOLVE, ∫ take a label
+      if (k === 'f' && ['sst', 'div', 'mul'].includes(nx)) ctx = 'label';
+      if (k === 'f' && ['sin', 'eex'].includes(nx)) ctx = 'mat';
       continue;
     }
-    if (k === 'gsb' || k === 'gto') { out.push(KM[k].main); wantLabel = true; continue; }
+    if (k === 'gsb' || k === 'gto') { out.push(KM[k].main); ctx = 'label'; continue; }
+    if (k === 'sto' || k === 'rcl') { out.push(KM[k].main); ctx = 'reg'; continue; }
     if (k === 'dot') { out.push('.'); continue; }
     out.push(KM[k] ? KM[k].main : k);
   }

@@ -1,0 +1,34 @@
+\chapter{The Finance Tab}
+The \tab{Finance} tab follows the HP-12C. Its registers are separate from the storage registers and are
+kept between sessions; \PadKey{CLR FIN} clears them.
+
+\section{Time value of money}
+Five keys hold the five quantities of a loan, a mortgage or a savings plan: \PadKey{n} the number of
+periods, \PadKey{i} the interest rate per period in percent, \PadKey{PV} the present value,
+\PadKey{PMT} the payment per period and \PadKey{FV} the future value. Key in a number and press a key to
+store it; press a key without keying a number to compute it from the other four. Money received is
+positive and money paid out is negative. \PadKey{12×} and \PadKey{12÷} convert years to months and an
+annual rate to a monthly one; \PadKey{BEG/END} says whether payments are made at the beginning or the
+end of each period.
+
+\example{tf-loan}
+
+\PadKey{AMORT} then splits the next $k$ payments into interest and principal. Solving for the
+interest rate needs an iteration, done to the full working precision:
+
+\example{tf-rate}
+
+\section{Cash flows}
+\PadKey{CF₀} stores the initial cash flow and \PadKey{CFj} each later one; \PadKey{Nj} repeats the last
+one. \PadKey{NPV} gives the net present value at the rate in \PadKey{i}, and \PadKey{IRR} the internal rate
+of return (also stored in \PadKey{i}).
+
+\example{tf-npv}
+
+\section{Rates, depreciation, bonds and dates}
+\PadKey{NOM→EFF}, \PadKey{EFF→NOM} and \PadKey{CONT→EFF} convert between nominal, effective and
+continuously compounded rates. \PadKey{SL}, \PadKey{SOYD} and \PadKey{DB} give a year's depreciation and
+the remaining value by the straight-line, sum-of-years'-digits and declining-balance methods (cost in
+\PadKey{PV}, salvage in \PadKey{FV}, life in \PadKey{n}). \PadKey{PRICE} and \PadKey{YTM} price a bond
+and find its yield. \PadKey{ΔDAYS} counts days between dates (actual and 30/360) and \PadKey{DATE}
+adds days to a date; dates are keyed as M.DDYYYY, or D.MMYYYY after \PadKey{D.MY}.

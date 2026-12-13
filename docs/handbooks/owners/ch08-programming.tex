@@ -1,0 +1,65 @@
+\chapter{Programming Basics}
+
+\section{Keystroke programming}
+A program is a sequence of keystrokes stored in program memory and replayed on demand. Almost every
+key and every tab key can be recorded. Program memory holds up to 999 lines; each line is one
+complete instruction, such as \Key{STO}\,\Digits{3} or \fKey{LBL}\,\Key{A}.
+
+\section{Keying in a program}
+\begin{enumerate}
+\item Press \gKey{P/R} to enter program mode. The \textsf{PRGM} annunciator lights and the display
+  shows the current line number.
+\item Begin with a label: \fKey{LBL} followed by \Key{A}–\Key{E}, a digit, or \Key{·} and a digit.
+\item Key in the instructions exactly as you would to do the calculation by hand.
+\item End with \gKey{RTN}, and press \gKey{P/R} to return to run mode.
+\end{enumerate}
+
+In program mode the display shows each line as its number and \emph{key codes}: two digits for each
+key, row then column (column 10 is written 0), so \fKey{LBL}\,\Key{A} on line 1 is
+\lcd{~001-42,21,11}: \fPre\ is 42, \Key{SST} (which carries LBL) is 21, and \Key{\textsurd x} (which
+carries A) is 11. Digit keys show as the digit. A tab key shows as two codes, the tab's number and the
+key's position on the tab.
+
+\begin{mathbox}[Example: the area of a circle]
+A program that takes $r$ in \reg{X} and returns $\pi r^2$.
+\end{mathbox}
+
+\example{pg-enter}
+
+\section{Running a program}
+In run mode, \fPre\ followed by \Key{A}–\Key{E} runs the program at that label; for a numeric label
+press \Key{GSB} and the label. The program takes its input from the stack and leaves its result there.
+While a program runs the display shows \textsf{running}; press any key to stop it.
+
+In USER mode the keys \Key{\textsurd x} to \Key{1/x} become \Key{A}–\Key{E} directly, and their usual
+functions move to \fPre.
+
+\example{pg-run}
+
+\section{Editing}
+In program mode:
+\begin{itemize}
+\item \Key{SST} moves forward one line and \gKey{BST} back one line;
+\item \Key{GTO}\,\Key{CHS}\,$nnn$ goes to line $nnn$;
+\item a key pressed is inserted \emph{after} the current line;
+\item \Key{←} deletes the current line;
+\item \fKey{PRGM} clears all of program memory.
+\end{itemize}
+In run mode, \Key{SST} executes one program line at a time (from the current line), which is the
+best way to watch a program work.
+
+\begin{mathbox}[Example: changing the program]
+Turn the area of a circle of radius $r$ into the area for diameter $d$, $\pi d^2/4$, by inserting
+\Digits{4}\,\Key{÷} after the squaring.
+\end{mathbox}
+
+\example{pg-edit}
+
+The program listing is also shown, with mnemonics and key codes, in the panel below the calculator,
+and the \textsf{Copy listing} button copies it as text.
+
+\begin{note}[Typing instead of keying]
+The \tab{Symbolic} tab (Section~20) can write a program for you: type an expression such as
+\texttt{x\^{}3 - 2*x - 5}, choose a label and press \PadKey{→ PROGRAM}. The result is an ordinary
+program that you can read, edit and single-step.
+\end{note}

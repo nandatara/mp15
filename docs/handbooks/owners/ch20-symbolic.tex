@@ -1,0 +1,33 @@
+\chapter{The Symbolic Tab}
+The \tab{Symbolic} tab is a small computer algebra system. Type an expression in the text line and press
+a button; the result is typeset below, with buttons to reuse it, to copy it as text or as \LaTeX, and
+\texttt{\%} in the next expression stands for it.
+
+\section{Writing expressions}
+Use \texttt{+ - * / \^{}} and parentheses; \texttt{2x} and \texttt{(x+1)(x-1)} multiply. Functions are
+written \texttt{sin(x)}, \texttt{exp(x)}, \texttt{ln(x)} (natural), \texttt{log(x)} (base 10),
+\texttt{sqrt(x)}, \texttt{gamma(x)}, \texttt{besselj(n, x)}, and so on; \texttt{pi}, \texttt{e} and
+\texttt{i} are constants. Decimal numbers are exact: \texttt{0.25} is $\tfrac14$.
+
+\section{Algebra}
+\example{sy-algebra}
+
+\section{Equations}
+\PadKey{SOLVE} factors first, then solves each factor by formula: the quadratic formula, Cardano (in
+trigonometric form when all three roots are real), Ferrari; above degree four it gives numeric roots.
+Several linear equations separated by \texttt{;} are solved exactly.
+
+\example{sy-solve}
+
+\section{Calculus}
+\PadKey{d/dx} differentiates (order $n$), \PadKey{TAYLOR} expands about a point $a$ to order $m$, and
+\PadKey{∫ dx} integrates, quoting the section of Gradshteyn and Ryzhik's tables that each step uses. Every
+antiderivative is differentiated back and compared with the integrand before it is shown; with limits,
+the exact value is compared with tanh–sinh quadrature.
+
+\example{sy-calculus}
+
+\section{Back to the calculator}
+\PadKey{EVAL → X} evaluates the expression at the working precision with $x, y, z, t$ taken from the stack
+and puts the value in \reg{X}. \PadKey{→ PROGRAM} writes an ordinary program for the expression at a label,
+so that SOLVE, \(\int\) and every tab key that takes a program can use it.

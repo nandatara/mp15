@@ -1,0 +1,138 @@
+\chapter{Getting Started}
+
+\section{The calculator at a glance}
+The \MP\ runs in a web browser. Its face has three parts:
+
+\begin{center}\includegraphics[width=0.9\linewidth]{figures/calculator.png}\end{center}
+
+\begin{itemize}
+\item the \textbf{display}, a ten-digit liquid-crystal panel, with annunciators beneath it for the
+  shift keys, the angle mode, complex mode and program mode;
+\item the \textbf{keyboard} of 39 keys, laid out as on the 15C;
+\item the \textbf{tabs} below the keyboard, each a panel of further keys or a workspace.
+\end{itemize}
+Beneath the calculator a \textbf{panel} lists the four stack registers and the last-x register at
+full precision, the storage registers, the matrices and the program. The display rounds; the panel
+does not. The precision selector at the top of the panel sets the working precision.
+
+The \MP\ has \emph{continuous memory}: the stack, registers, matrices, programs and modes are saved
+in your browser after every keystroke and are there when you return. The \Key{ON} key at the top
+right turns the calculator off and on; nothing is lost.
+
+\section{Keying in numbers}
+Press the digit keys and \Key{·} as you would write the number. Then:
+\begin{itemize}
+\item \Key{CHS} (change sign) makes the number being keyed in negative. Press it after the digits.
+\item \Key{EEX} (enter exponent) starts a power of ten. Key in its digits; press \Key{CHS} after
+  \Key{EEX} for a negative exponent.
+\item \Key{←} deletes the last digit typed. When no number is being typed it clears the X register.
+\end{itemize}
+
+\example{gs-entry}
+
+A number can have up to ten digits on the display, or more if the working precision is higher; the
+display shows the leading ones and the panel shows them all. While you type, the digits appear
+exactly as keyed; when the number is complete it is shown in the current display format.
+
+\section{The shift keys}
+Most keys carry three or four functions:
+\begin{itemize}
+\item the primary function, printed on the key: press the key alone;
+\item a gold function printed above the key: press \fPre\ first;
+\item a blue function printed on the lower face of the key: press \gPre\ first;
+\item a coral function printed beneath the key: press \hPre\ first. The coral layer is new on the
+  \MP; it holds the precision control, more powers and roots, number-theory functions, and the
+  gamma and error functions.
+\end{itemize}
+A prefix lights its annunciator until the next key. Pressing a different prefix replaces it.
+\fKey{PREFIX} (gold, above \Key{←}) cancels a prefix and, as on the 15C, shows all ten digits of
+the mantissa of X for a moment.
+
+\example{gs-one-number}
+
+\section{Reverse Polish Notation}
+The \MP, like every HP scientific calculator before it, uses Reverse Polish Notation (RPN). You give
+it the numbers first and the operation last. There is no \Key{=} key and there are no parentheses.
+
+For a function of one number, such as $\sqrt{x}$ or $\ln x$, key in the number and press the
+function key. For a function of two numbers, such as $x+y$ or $y^x$, key in the first number, press
+\Key{ENTER} to separate it from the second, key in the second, and press the function.
+
+\example{gs-first}
+
+\begin{note}[Why RPN]
+Because each operation acts at once on numbers already in place, intermediate results never need to be
+written down or re-entered, and the order of the keystrokes follows the order in which you would
+work a calculation by hand: from the inside out.
+\end{note}
+
+\section{Chain calculations}
+The result of every operation is ready to be used by the next. To evaluate $(3+4)\times5$ you do
+not need parentheses: work from the inside out, and the intermediate result $7$ simply waits for the
+next number.
+
+\example{gs-chain}
+
+In the last step the $35$ was held for you while $2\times6$ was worked out. The machinery that does
+this is the \emph{stack}, the subject of Section~2.
+
+\begin{mathbox}[Example: the area of a circle]
+The area of a circle of radius $r=2.5$ is $\pi r^2$. The blue function \gKey{x²} squares, and
+\gKey{π} recalls $\pi$ to the full working precision.
+\end{mathbox}
+
+\example{gs-circle}
+
+\section{The display formats}
+The display shows ten digits. Three formats choose how a number is rounded to fit; they change only
+what you see, never the number held inside.
+\begin{itemize}
+\item \fKey{FIX}\,$n$ shows $n$ digits after the decimal point (the default is \textsf{FIX 4}).
+  Numbers too large or too small for that switch to scientific notation automatically.
+\item \fKey{SCI}\,$n$ shows a mantissa with $n$ decimals and a two-digit exponent.
+\item \fKey{ENG}\,$n$ is scientific notation with the exponent a multiple of three, matching the
+  prefixes kilo, mega, milli, micro.
+\end{itemize}
+
+\example{gs-format}
+
+Large numbers in \textsf{FIX} are grouped in thousands with commas, as on the 15C.
+
+\section{The working precision}
+The working precision $P$ is the number of significant digits the \MP\ computes with. It is 50 when
+the calculator is new, and can be anything from 10 to 1000. Every operation is carried out with
+twelve extra guard digits and rounded to $P$, so the last few digits of a long calculation are
+reliable to within a unit or two of the $P$-th digit.
+
+Set $P$ with the selector in the panel, or by keying in a number and pressing \hKey{PREC}:
+
+\example{gs-precision}
+
+The display format and the working precision are independent: \textsf{FIX 4} still shows four
+decimals of the 100-digit number. To read all the digits, look at the panel, or press \hKey{COPY} to
+copy X to the clipboard at full precision.
+
+\begin{note}[How much precision to use]
+50 digits is far more than physics or engineering needs, and enough for almost all numerical
+analysis. Use more when you want to see a sequence converge past the noise, to check a result
+computed another way, or to explore cancellation: a computation that loses 30 digits to
+cancellation at $P=50$ still leaves 20. Higher precision costs time: at $P=1000$ a special function
+can take a noticeable fraction of a second.
+\end{note}
+
+\section{Error messages}
+An impossible operation, such as $1/0$, $\sqrt{-1}$ outside complex mode, or $\ln 0$, gives an
+error message instead of a result:
+\begin{center}\lcd{  Error 0}\end{center} The stack is left as it was before the operation. Press any key
+to clear the message; that key does nothing else. Appendix~A lists every error number.
+
+\example{gs-error}
+
+\section{Clearing}
+\begin{itemize}
+\item \gKey{CLx} sets X to zero.
+\item \fKey{REG} clears all the storage registers.
+\item \fKey{Σ} clears the statistics registers R2–R7, the data points and the stack.
+\item \fKey{PRGM} in program mode clears program memory.
+\item \fKey{MATRIX}\,\Digits{0} sets every matrix to $0\times0$.
+\end{itemize}

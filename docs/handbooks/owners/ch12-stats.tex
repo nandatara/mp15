@@ -1,0 +1,37 @@
+\chapter{The Statistics Tab}
+The \tab{Statistics} tab adds probability distributions, inference and curve fitting to the keyboard
+statistics of Section~5. It uses the same data: the points entered with \Key{Σ+}. Arguments come from
+the stack in the order the hint shows, the last one in \reg{X}.
+
+\section{Distributions}
+For the standard normal distribution \PadKey{Φ(x)} gives the cumulative probability
+$P(Z\le x)$, \PadKey{Q(x)} the upper tail, \PadKey{φ(x)} the density and \PadKey{Φ⁻¹} the
+quantile. The Student $t$, $\chi^2$ and $F$ distributions have CDF, inverse and PDF keys; their degrees
+of freedom go in \reg{Y} (and \reg{Z} for $F$). The binomial and Poisson keys give probabilities
+$P(X=k)$ and cumulative probabilities $P(X\le k)$.
+
+\example{ts-normal}
+\example{ts-discrete}
+
+All of these are computed from the incomplete gamma and beta functions at the working precision, so
+tail probabilities like $P(Z>10)\approx 7.6\times10^{-24}$ come out with full relative accuracy.
+
+\section{Confidence intervals and tests}
+With one-variable data entered, \PadKey{t CI} takes a confidence level and returns the upper end of the
+$t$ interval for the mean in \reg{X} and the lower end in \reg{Y}. \PadKey{t TEST} takes a hypothesised
+mean $\mu_0$ and returns the two-sided $p$-value in \reg{X} and the $t$ statistic in \reg{Y}.
+\PadKey{MEDIAN} and \PadKey{σ} (population standard deviation) complete the descriptive set.
+
+\example{ts-ttest}
+
+\section{Curve fitting}
+Four models are fitted by least squares after the usual linearising transformations:
+\PadKey{LIN} $y = a + bx$, \PadKey{EXP} $y = ae^{bx}$, \PadKey{LOG} $y = a + b\ln x$ and
+\PadKey{PWR} $y = ax^b$. Choose a model, then \PadKey{a, b} gives its coefficients, \PadKey{r} the
+correlation of the transformed data, and \PadKey{ŷ} and \PadKey{x̂} estimate. \PadKey{BEST} chooses the
+model with the largest $|r|$.
+
+\example{ts-fit}
+
+The \tab{Graph} tab draws the data with any of these curves, or with an interpolating polynomial,
+a spline or a least-squares polynomial of any degree.
