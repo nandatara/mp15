@@ -9,6 +9,7 @@ import { KEYS } from '../keys.js';
 import { PADS } from '../pad/index.js';
 import { lcdCells, valueCells } from './display.js';
 import { mountSymbolic } from './symbolic-ui.js';
+import { mountGraph } from './graph-ui.js';
 import { isCx, MATS } from '../core/state.js';
 import { isMat } from '../core/matref.js';
 
@@ -57,8 +58,9 @@ export function start() {
   function renderPad() {
     $('#padtabs').innerHTML = PADS.map(p => `<button class="tab" role="tab" data-tab="${p.id}" aria-selected="${p.id === tab}">${p.title}</button>`).join('');
     const pad = PADS.find(p => p.id === tab) || PADS[0];
-    $('#pad').classList.toggle('wide', !!pad.ui); $('#pad').onclick = null;
+    $('#pad').classList.toggle('wide', !!pad.ui); Object.assign($('#pad'), { onclick: null, oninput: null, onchange: null, onkeydown: null });
     if (pad.ui === 'symbolic') return mountSymbolic($('#pad'), () => { render(); save(); });
+    if (pad.ui === 'graph') return mountGraph($('#pad'));
     $('#pad').innerHTML = pad.soon ? `<p class="soon">${pad.soon}.</p>` : pad.groups.map(g =>
       `<div class="pg"><h3>${g.name}</h3><div>${g.keys.map(k =>
         `<button class="pk" data-id="p:${pad.id}.${k.id}" title="${k.hint}"><b>${k.label}</b><small>${k.hint}</small></button>`).join('')}</div></div>`).join('');

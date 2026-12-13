@@ -130,6 +130,7 @@ mp15/
 | 5b ✅ | Integration: rational functions (partial fractions → ln, arctan, reduction), a basic table, linear and u-substitution, trig reduction formulas, eᵃˣ·sin bx, quadratic radicals, integration by parts, erf/Si/Ci/Ei/li, Weierstrass t = tan(x/2); each answer cites its Gradshteyn–Ryzhik section and is checked by differentiation; definite integrals checked against tanh–sinh quadrature |
 | 6a ✅ | Interpolation tab: forward-difference and divided-difference tables; Newton forward/backward, Gauss forward/backward, Stirling and Bessel formulas truncated at any degree, with their derivatives; Neville; interpolating-polynomial coefficients; Hermite (osculating) interpolation from a matrix of x, f, f′, f″, … |
 | 6b ✅ | Number theory tab (exact integers): extended Euclid, Miller–Rabin, next/previous prime, π(x), pₙ, factorization (trial division + Pollard–Brent ρ), divisors, φ, σ, τ, μ, λ, ω, modular inverse and power, CRT, Jacobi symbol, order, primitive root, square roots mod p, discrete log, Fibonacci, partitions, continued fractions, best rational approximation, Pell's equation |
+| 7a ✅ | Graph tab: y = f(x) from expressions or program labels, parametric and polar curves, Σ+ data with interpolating, spline or least-squares curves, Taylor polynomials over the function, Newton iterates with tangents, trapezoid/Simpson/Gauss rules shaded with their error; pan, zoom, hover readout, click for P-digit values, log \|y\| scale, equal axes, table view, PNG export |
 
 ## Credits
 

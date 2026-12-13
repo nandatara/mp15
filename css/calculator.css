@@ -77,3 +77,23 @@
 .symnote{font-size:13px;color:var(--mute);margin:2px 0 6px;overflow-wrap:anywhere}
 .symact{display:flex;gap:6px;flex-wrap:wrap}
 .symact .btn{min-height:36px;font-size:13px;padding:0 10px}
+
+/* Graph tab */
+.graph{display:flex;flex-direction:column;gap:10px}
+.gwrap{position:relative}
+#gcv{display:block;width:100%;height:440px;border-radius:8px;border:1px solid #4a443c;cursor:crosshair;touch-action:none}
+.gtip{position:absolute;pointer-events:none;background:#24211ee8;border:1px solid #4a443c;border-radius:6px;padding:6px 9px;font:13px 'Share Tech Mono',monospace;color:var(--ink);min-width:120px}
+.gtip div{display:flex;align-items:center;gap:6px}
+.glegend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink)}
+.glegend li{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.glegend small{color:var(--mute);font-size:12px}
+.gsw{display:inline-block;width:14px;height:4px;border-radius:2px;flex:none;align-self:center}
+.gsw.dash{height:0;border-top:3px dashed;background:none}
+.gread{font:14px 'Share Tech Mono',monospace;color:var(--ink);overflow-wrap:anywhere;min-height:20px}
+.gwin,.grow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gwin input:not([type]),.grow input{width:5em;min-height:38px;padding:0 8px;font:15px 'Share Tech Mono',monospace;color:var(--ink);background:#1d1b19;border:1px solid #4a443c;border-radius:6px}
+.grow select,.gwin select{min-height:38px}
+.grow{padding:6px 0;border-bottom:1px solid var(--line)}
+.grows{display:flex;flex-direction:column}
+.gtab{overflow-x:auto}
+.symvar input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:var(--gold)}
