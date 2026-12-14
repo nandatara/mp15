@@ -19,8 +19,8 @@
 ⍝   5. the ending after an a-aṅga: 7.1.3, 7.2.80–81, 7.3.101, 6.4.105, 7.1.35
 ⍝   6. aṭ or āṭ (6.4.71–72); then the pieces are joined by #.Sandhi and the tripādī by #.Hal
 
-    LAKARA←'law' 'laN' 'low' 'viDiliN' 'lfw' 'lfN' 'luw' 'ASIrliN'
-    LNAME←'laṭ' 'laṅ' 'loṭ' 'vidhiliṅ' 'lṛṭ' 'lṛṅ' 'luṭ' 'āśīrliṅ'
+    LAKARA←'law' 'liw' 'luw' 'lfw' 'lew' 'low' 'laN' 'viDiliN' 'ASIrliN' 'luN' 'lfN'
+    LNAME←'laṭ' 'liṭ' 'luṭ' 'lṛṭ' 'leṭ' 'loṭ' 'laṅ' 'vidhiliṅ' 'āśīrliṅ' 'luṅ' 'lṛṅ'
     SARVA←'law' 'laN' 'low' 'viDiliN'                ⍝ their tiṅ follows a vikaraṇa (3.4.113 tiṅśit sārvadhātukam)
     TIP←'tip' 'tas' 'Ji' 'sip' 'Tas' 'Ta' 'mip' 'vas' 'mas'
     TAN←'ta' 'AtAm' 'Ja' 'TAs' 'ATAm' 'Dvam' 'iw' 'vahi' 'mahiN'
@@ -31,6 +31,7 @@
     GANAS←1 4 6 10                                   ⍝ the gaṇas whose vikaraṇa ends in a
     VOWELS←'aAiIuUfFxXeEoO'
     HAL←#.Varna.PratList'hal'
+    JHAL←(#.Varna.Prat'Jal')/#.Varna.SYM
     YAN←(#.Varna.Prat'yaY')/#.Varna.SYM
 ⍝ 7.3.77 iṣugamiyamāṃ chaḥ, 7.3.78 pāghrādhmāsthāmnādāṇdṛśyartisartiśadasadāṃ … (before a śit affix)
     SITSUB←('gam' 'gaC')('yam' 'yaC')('iz' 'iC')('pA' 'pib')('GrA' 'jiGr')('DmA' 'Dam')('sTA' 'tizW')('mnA' 'man')('dA' 'yaC')('dfS' 'paSy')('f' 'fC')('sf' 'DAv')('Sad' 'SIy')('sad' 'sId')
@@ -52,7 +53,7 @@
       (ix lak pada p n opt)←X
       (root upa gana itc)←Rec ix
       k←(3×p)+n ⋄ at←pada='A'
-      sarva←(⊂lak)∊SARVA ⋄ ardha←~sarva ⋄ asir←lak≡'ASIrliN' ⋄ vidhi←lak≡'viDiliN'
+      sarva←(⊂lak)∊SARVA,⊂'lew' ⋄ ardha←~sarva ⋄ asir←lak≡'ASIrliN' ⋄ vidhi←lak≡'viDiliN'
       tit←(⊂lak)∊'law' 'low' 'lfw' 'luw' ⋄ nit←~tit
       T←,k⊃at⊃TIPF TANF
       MF←root T ⋄ MR←'DHATU' 'TIN'
@@ -61,55 +62,7 @@
       :If 'i~'≡¯2↑upa
           v←LastV root ⋄ MF[0]←⊂((v+1)↑root),'n',(v+1)↓root ⋄ st,←⊂'7.1.58'(Render MF)
       :EndIf
-     ⍝ ---- the tiṅ in this lakāra ----
-      suT←0
-      :If tit∧at
-          :If k=3 ⋄ T←'se' ⋄ st,←⊂'3.4.80'(Render(1↑MF),⊂T)
-          :Else ⋄ T←((LastV T)↑T),'e' ⋄ st,←⊂'3.4.79'(Render(1↑MF),⊂T)
-          :EndIf
-      :EndIf
-      :If (lak≡'low')∧~at
-          :Select k
-          :Case 0 ⋄ T←'tu' ⋄ id←'3.4.86'
-          :Case 2 ⋄ T←'Ju' ⋄ id←'3.4.86'
-          :Case 3 ⋄ T←'hi' ⋄ id←'3.4.87'
-          :Case 6 ⋄ T←'ni' ⋄ id←'3.4.89'
-          :Case 1 ⋄ T←'tAm' ⋄ id←'3.4.85 3.4.101'
-          :Case 4 ⋄ T←'tam' ⋄ id←'3.4.85 3.4.101'
-          :Case 5 ⋄ T←'ta' ⋄ id←'3.4.85 3.4.101'
-          :Else ⋄ T←¯1↓T ⋄ id←'3.4.85 3.4.99'
-          :EndSelect
-          st,←⊂id(Render(1↑MF),⊂T)
-      :EndIf
-      :If (lak≡'low')∧at
-          :Select k
-          :Case 3 ⋄ T←'sva' ⋄ id←'3.4.91'
-          :Case 5 ⋄ T←'Dvam' ⋄ id←'3.4.91'
-          :CaseList 6 7 8 ⋄ T←(¯1↓T),'E' ⋄ id←'3.4.93'
-          :Else ⋄ T←(¯1↓T),'Am' ⋄ id←'3.4.90'
-          :EndSelect
-          st,←⊂id(Render(1↑MF),⊂T)
-      :EndIf
-      :If nit∧~at
-          :Select k
-          :CaseList 0 3 ⋄ T←¯1↓T ⋄ id←'3.4.100'
-          :Case 2 ⋄ T←,'J' ⋄ id←'3.4.100'
-          :Case 6 ⋄ T←'am' ⋄ id←'3.4.101'
-          :Case 1 ⋄ T←'tAm' ⋄ id←'3.4.101'
-          :Case 4 ⋄ T←'tam' ⋄ id←'3.4.101'
-          :Case 5 ⋄ T←'ta' ⋄ id←'3.4.101'
-          :Else ⋄ T←¯1↓T ⋄ id←'3.4.99'
-          :EndSelect
-          st,←⊂id(Render(1↑MF),⊂T)
-      :EndIf
-      :If vidhi∨asir
-          :If (~at)∧k=2 ⋄ T←'us' ⋄ st,←⊂'3.4.108'(Render(1↑MF),⊂T) ⋄ :EndIf
-          :If at∧k=2 ⋄ T←'ran' ⋄ st,←⊂'3.4.105'(Render(1↑MF),⊂T) ⋄ :EndIf
-          :If at∧k=6 ⋄ T←,'a' ⋄ st,←⊂'3.4.106'(Render(1↑MF),⊂T) ⋄ :EndIf
-          :If ∨/T∊'tT'
-              i←⊃⍸T∊'tT' ⋄ T←(i↑T),'s',i↓T ⋄ suT←1 ⋄ st,←⊂'3.4.107'(Render(1↑MF),⊂T)
-          :EndIf
-      :EndIf
+      (T x suT)←TinShape lak at k root T ⋄ st,←x
       MF[1]←⊂T
      ⍝ ---- luṭ, prathama: 2.4.85 luṭaḥ prathamasya ḍāraurasaḥ ----
       :If (lak≡'luw')∧k∊0 1 2
@@ -249,6 +202,16 @@
       :If ('J'=⊃T,' ')∧~vidhi∨asir
           T←'ant',1↓T ⋄ MF[i]←⊂T ⋄ st,←⊂'7.1.3'(Render MF)
       :EndIf
+     ⍝ ---- leṭ (chandas): 3.4.97 itaś ca lopaḥ parasmaipadeṣu; 3.4.95 āta ai; 3.4.96 vaito 'nyatra; 3.4.94 leṭo 'ḍāṭau ----
+      :If lak≡'lew'
+          :If (~at)∧('i'=⊃⌽T)∧1⊃opt ⋄ T←¯1↓T ⋄ MF[i]←⊂T ⋄ st,←⊂'3.4.97'(Render MF) ⋄ :EndIf
+          :If at∧'A'=⊃T ⋄ T←'E',1↓T ⋄ MF[i]←⊂T ⋄ st,←⊂'3.4.95'(Render MF)
+          :ElseIf at∧('e'=⊃⌽T)∧1⊃opt ⋄ T←(¯1↓T),'E' ⋄ MF[i]←⊂T ⋄ st,←⊂'3.4.96'(Render MF)
+          :EndIf
+          T←((⊃opt)⊃'a' 'A'),T ⋄ MF[i]←⊂T ⋄ st,←⊂'3.4.94'(Render MF)
+          :If a='a' ⋄ f←,(i-1)⊃MF ⋄ f[¯1+≢f]←⊃T ⋄ MF[i-1]←⊂f ⋄ T←1↓T ⋄ MF[i]←⊂T
+              st,←⊂((⊃opt)⊃'6.1.97' '6.1.101')(Render MF) ⋄ :EndIf
+      :EndIf
       :If (a='a')∧at∧(k∊1 4)∧'A'=⊃T
           T←'iy',1↓T ⋄ MF[i]←⊂T ⋄ st,←⊂'7.2.81'(Render MF)
           T←'i',2↓T ⋄ MF[i]←⊂T ⋄ st,←⊂'6.1.66'(Render MF)
@@ -272,7 +235,85 @@
      ⍝ ---- 8.3.78 iṇaḥ ṣīdhvaṃluṅliṭāṃ dho 'ṅgāt; 8.3.79 vibhāṣeṭaḥ ----
       g←asir∧at∧(k=5)∧(~hasIt)∧(⊃⌽d)∊'iIuUfFxXeEoOhyvrl'
       g2←asir∧at∧(k=5)∧hasIt
-     ⍝ ---- join: vowels by #.Sandhi, then the tripādī ----
+      (S B F st)←JoinS MF MR st
+      :If g ⋄ i←⊃⌽⍸S='D' ⋄ S[i]←'Q' ⋄ st,←⊂'8.3.78'S ⋄ :EndIf
+      R←HalR S B F st
+      :If g2 ⋄ R,←{(f s)←⍵ ⋄ f[⊃⌽⍸f='D']←'Q' ⋄ f(s,⊂'8.3.79'f)}¨R ⋄ :EndIf
+    ∇
+
+
+⍝ the tiṅ in a lakāra: ⍵ is lakāra ātmane? k root tiṅ; the result is (tiṅ steps suṭ?)
+    ∇ R←TinShape X;lak;at;k;root;T;st;suT;id;i;tit;nit;vidhi;asir;MF
+      (lak at k root T)←X ⋄ st←⍬ ⋄ MF←,⊂root
+      tit←(⊂lak)∊'law' 'low' 'lfw' 'luw' 'lew' ⋄ nit←(⊂lak)∊'laN' 'viDiliN' 'lfN' 'ASIrliN' 'luN'
+      vidhi←lak≡'viDiliN' ⋄ asir←lak≡'ASIrliN'
+      suT←0
+      :If tit∧at
+          :If k=3 ⋄ T←'se' ⋄ st,←⊂'3.4.80'(Render(1↑MF),⊂T)
+          :Else ⋄ T←((LastV T)↑T),'e' ⋄ st,←⊂'3.4.79'(Render(1↑MF),⊂T)
+          :EndIf
+      :EndIf
+      :If (lak≡'low')∧~at
+          :Select k
+          :Case 0 ⋄ T←'tu' ⋄ id←'3.4.86'
+          :Case 2 ⋄ T←'Ju' ⋄ id←'3.4.86'
+          :Case 3 ⋄ T←'hi' ⋄ id←'3.4.87'
+          :Case 6 ⋄ T←'ni' ⋄ id←'3.4.89'
+          :Case 1 ⋄ T←'tAm' ⋄ id←'3.4.85 3.4.101'
+          :Case 4 ⋄ T←'tam' ⋄ id←'3.4.85 3.4.101'
+          :Case 5 ⋄ T←'ta' ⋄ id←'3.4.85 3.4.101'
+          :Else ⋄ T←¯1↓T ⋄ id←'3.4.85 3.4.99'
+          :EndSelect
+          st,←⊂id(Render(1↑MF),⊂T)
+      :EndIf
+      :If (lak≡'low')∧at
+          :Select k
+          :Case 3 ⋄ T←'sva' ⋄ id←'3.4.91'
+          :Case 5 ⋄ T←'Dvam' ⋄ id←'3.4.91'
+          :CaseList 6 7 8 ⋄ T←(¯1↓T),'E' ⋄ id←'3.4.93'
+          :Else ⋄ T←(¯1↓T),'Am' ⋄ id←'3.4.90'
+          :EndSelect
+          st,←⊂id(Render(1↑MF),⊂T)
+      :EndIf
+      :If nit∧~at
+          :Select k
+          :CaseList 0 3 ⋄ T←¯1↓T ⋄ id←'3.4.100'
+          :Case 2 ⋄ T←,'J' ⋄ id←'3.4.100'
+          :Case 6 ⋄ T←'am' ⋄ id←'3.4.101'
+          :Case 1 ⋄ T←'tAm' ⋄ id←'3.4.101'
+          :Case 4 ⋄ T←'tam' ⋄ id←'3.4.101'
+          :Case 5 ⋄ T←'ta' ⋄ id←'3.4.101'
+          :Else ⋄ T←¯1↓T ⋄ id←'3.4.99'
+          :EndSelect
+          st,←⊂id(Render(1↑MF),⊂T)
+      :EndIf
+      :If vidhi∨asir
+          :If (~at)∧k=2 ⋄ T←'us' ⋄ st,←⊂'3.4.108'(Render(1↑MF),⊂T) ⋄ :EndIf
+          :If at∧k=2 ⋄ T←'ran' ⋄ st,←⊂'3.4.105'(Render(1↑MF),⊂T) ⋄ :EndIf
+          :If at∧k=6 ⋄ T←,'a' ⋄ st,←⊂'3.4.106'(Render(1↑MF),⊂T) ⋄ :EndIf
+          :If ∨/T∊'tT'
+              i←⊃⍸T∊'tT' ⋄ T←(i↑T),'s',i↓T ⋄ suT←1 ⋄ st,←⊂'3.4.107'(Render(1↑MF),⊂T)
+          :EndIf
+      :EndIf
+     ⍝ liṭ: 3.4.81 liṭas tajhayor eśirec, 3.4.82 parasmaipadānāṃ ṇalatususthalathusaṇalvamāḥ
+      :If (lak≡'liw')∧~at
+          T←k⊃(,'a')'atus' 'us' 'Ta' 'aTus' (,'a')(,'a') 'va' 'ma' ⋄ st,←⊂'3.4.82'(Render MF,⊂T)
+      :EndIf
+      :If (lak≡'liw')∧at
+          :Select k
+          :Case 0 ⋄ T←,'e' ⋄ id←'3.4.81'
+          :Case 2 ⋄ T←'ire' ⋄ id←'3.4.81'
+          :Case 3 ⋄ T←'se' ⋄ id←'3.4.80'
+          :Else ⋄ T←((LastV T)↑T),'e' ⋄ id←'3.4.79'
+          :EndSelect
+          st,←⊂id(Render MF,⊂T)
+      :EndIf
+      R←T st suT
+    ∇
+
+⍝ join the pieces: vowels meet by #.Sandhi; boundaries and affix flags are kept for #.Hal
+    ∇ R←JoinS X;MF;MR;st;S;B;F;i;f;tags;x;x2;n0
+      (MF MR st)←X
       S←'' ⋄ B←⍬ ⋄ F←⍬
       :For i :In ⍳≢MF
           f←i⊃MF
@@ -291,27 +332,428 @@
           :EndIf
       :EndFor
       B[¯1+≢B]←4
-      :If g ⋄ i←⊃⌽⍸S='D' ⋄ S[i]←'Q' ⋄ st,←⊂'8.3.78'S ⋄ :EndIf
-      R←{(f s)←⍵ ⋄ f(st,s)}¨(⊂'DHATU')#.Hal.Apply S B F
-      :If g2 ⋄ R,←{(f s)←⍵ ⋄ f[⊃⌽⍸f='D']←'Q' ⋄ f(s,⊂'8.3.79'f)}¨R ⋄ :EndIf
+      R←S B F st
+    ∇
+    HalR←{(S B F st)←⍵ ⋄ {(f s)←⍵ ⋄ f(st,s)}¨(⊂'DHATU')#.Hal.Apply S B F}
+
+
+⍝ ---------- reduplication (6.1.1 ekāco dve prathamasya; 6.1.8, 6.1.10, 6.1.11) ----------
+⍝ ⍺ is 'LIT', 'SLU' or 'CAN'; ⍵ is the root as it is doubled. The result is (abhyāsa steps): a step is (sūtra abhyāsa)
+    SAR←(#.Varna.Prat'Sar')/#.Varna.SYM
+    KHAY←(#.Varna.Prat'Kay')/#.Varna.SYM
+    ∇ R←K Abhyasa d;v;c;w;st;a;id
+      st←⍬ ⋄ v←⊃⍸d∊VOWELS ⋄ c←v↑d ⋄ w←v⊃d
+      id←(('LIT' 'SLU' 'CAN')⍳⊂K)⊃'6.1.8' '6.1.10' '6.1.11'
+      st,←⊂id((v+1)↑d)
+      :If 1<≢c
+          :If ((⊃c)∊SAR)∧(1⊃c)∊KHAY ⋄ c←,1⊃c ⋄ st,←⊂'7.4.61'(c,w)
+          :Else ⋄ c←1↑c ⋄ st,←⊂'7.4.60'(c,w)
+          :EndIf
+      :EndIf
+      :If w∊'AIUFXeEoO' ⋄ w←{⍵∊'eE':'i' ⋄ ⍵∊'oO':'u' ⋄ #.Varna.Hrasva ⍵}w ⋄ st,←⊂'7.4.59'(c,w) ⋄ :EndIf
+      :If w∊'fx' ⋄ w←'a' ⋄ st,←⊂'7.4.66'(c,w) ⋄ :EndIf
+      :If (K≡'LIT')∧d≡'BU' ⋄ w←'a' ⋄ st,←⊂'7.4.73'(c,w) ⋄ :EndIf
+      :If (K≡'SLU')∧(⊂d)∊'Bf' 'mA' 'hA' ⋄ w←'i' ⋄ st,←⊂'7.4.76'(c,w) ⋄ :EndIf
+      :If (0<≢c)∧(⊃c)∊'kKgGNh' ⋄ c←,('kKgGNh'⍳⊃c)⊃'cCjJYj' ⋄ st,←⊂'7.4.62'(c,w) ⋄ :EndIf
+      :If (0<≢c)∧(⊃c)∊'KGCJWQTDPB' ⋄ c←,('KGCJWQTDPB'⍳⊃c)⊃'kgcjwqtdpb' ⋄ st,←⊂'8.4.54'(c,w) ⋄ :EndIf
+      R←(c,w)st
+    ∇
+⍝ the steps of Abhyasa, shown with the rest of the form
+    AbSteps←{(x rest)←⍵ ⋄ {(i a)←⍵ ⋄ i(a,'-',rest)}¨x}
+
+⍝ ---------- liṭ ----------
+⍝ 3.1.35 kāspratyayād ām amantre liṭi, 3.1.36 ijādeś ca gurumato 'nṛcchaḥ: the periphrastic perfect
+    AmLit←{(r g)←⍵ ⋄ g=10:1 ⋄ ~(⊃r)∊VOWELS:0 ⋄ r≡'fC':0 ⋄ ((⊃r)∊'AIUFeEoO')∨∧/(2↑1↓r,'  ')∊HAL}
+    ∇ R←ConjLit X;ix;lak;pada;p;n;opt;root;upa;gana;itc;aux;k;T;st;at;x;suT;d;pit;kit;ab;abx;It;id;MF;MR;r0;sp;v;c;nit6
+      (ix lak pada p n opt)←X
+      (root upa gana itc aux)←5↑(Rec ix),⊂''
+      k←(3×p)+n ⋄ at←pada='A'
+      :If AmLit root gana ⋄ R←LitAm X ⋄ →0 ⋄ :EndIf
+      T←,k⊃at⊃TIPF TANF
+      st←,⊂('3.4.78')(root,' + ',(k⊃at⊃TIP TAN),' → ',T)
+      (T x suT)←TinShape 'liw' at k root T ⋄ st,←x
+      d←root
+      :If (root≡'as')∧aux≢'AUX' ⋄ d←'BU' ⋄ st,←⊂'2.4.52'(Render d T) ⋄ :EndIf
+      :If 'i~'≡¯2↑upa ⋄ v←LastV d ⋄ d←((v+1)↑d),'n',(v+1)↓d ⋄ st,←⊂'7.1.58'(Render d T) ⋄ :EndIf
+      pit←(~at)∧k∊0 3 6
+      kit←(~pit)∧~∧/(¯2↑d)∊HAL                      ⍝ 1.2.5 asaṃyogāl liṭ kit
+     ⍝ iṭ: 7.2.13 kṛsṛbhṛvṛstudrusruśruvo liṭi (all others take it, by the krādi rule); thal 7.2.61–63
+      It←0 ⋄ id←''
+      :If (⊃T)∊HAL~'y'
+          :If (⊂d)∊'kf' 'sf' 'Bf' 'vf' 'stu' 'dru' 'sru' 'Sru' ⋄ id←'7.2.13'
+          :ElseIf (~at)∧k=3
+              :If itc='S' ⋄ It←1 ⋄ id←'7.2.35'
+              :ElseIf (,'f')≡d ⋄ It←1 ⋄ id←'7.2.66'
+              :ElseIf 'f'=⊃⌽d ⋄ id←'7.2.63'
+              :ElseIf (⊂d)∊'sfj' 'dfS' ⋄ It←⊃opt ⋄ id←'7.2.65'
+              :ElseIf ((⊃⌽d)∊VOWELS)∨'a'=(LastV d)⊃d ⋄ It←⊃opt ⋄ id←It⊃'7.2.61 7.2.62' '7.2.63'
+              :Else ⋄ It←1 ⋄ id←'7.2.13'
+              :EndIf
+          :Else ⋄ It←1 ⋄ id←(itc='S')⊃'7.2.13' '7.2.35'
+          :EndIf
+          :If It ⋄ T←'i',T ⋄ st,←⊂id(Render d T) ⋄ :EndIf
+      :EndIf
+     ⍝ the doubled form: samprasāraṇa roots double their samprasāraṇa (6.1.17 liṭy abhyāsasyobhayeṣām)
+      r0←d ⋄ sp←SAMP Sub root
+      :If 2=≡sp ⋄ r0←1⊃sp ⋄ :EndIf
+      :If (⊃d)∊VOWELS
+          ab←,#.Varna.Hrasva⊃d ⋄ abx←,⊂'6.1.2'ab
+          :If 'f'=⊃ab ⋄ ab←,'a' ⋄ abx,←⊂'7.4.66'ab ⋄ :EndIf
+          :If 'a'=⊃ab ⋄ ab←,'A' ⋄ abx,←⊂'7.4.70'ab ⋄ :EndIf
+      :Else
+          (ab abx)←'LIT'Abhyasa r0
+          :If 2=≡sp ⋄ ab←(⊃⍸r0∊VOWELS)⊃r0 ⋄ ab←((⊃⍸r0∊VOWELS)↑r0),ab ⋄ ab←(r0≡'sup')⊃(,⊃⌽ab)'su' ⋄ abx,←⊂'6.1.17'ab ⋄ :EndIf
+      :EndIf
+      st,←AbSteps abx(Render d T)
+      :If kit∧2=≡sp ⋄ d←1⊃sp ⋄ st,←⊂'6.1.15'(Render ab d T) ⋄ :EndIf
+     ⍝ the root before the ending
+      nit6←(k=6)∧1⊃opt                              ⍝ 7.1.91 ṇal uttamo vā
+      :If d≡,'f'                                    ⍝ 7.4.11 ṛcchatyṝtām (kit too)
+          d←'ar' ⋄ st,←⊂'7.4.11'(Render ab d T)
+      :ElseIf (d≡,'i')∧(~pit)∧(⊃T)∊VOWELS            ⍝ 6.4.81 iṇo yaṇ; 7.4.69 dīrgha iṇaḥ kiti
+          d←,'y' ⋄ ab←,'I' ⋄ st,←('6.4.81'(Render'i'd T))('7.4.69'(Render ab d T))
+      :ElseIf d≡'BU'
+          d←'BUv' ⋄ st,←⊂'6.4.88'(Render ab d T)
+      :ElseIf 'A'=⊃⌽d
+          :If pit∧k∊0 6 ⋄ T←,'O' ⋄ st,←⊂'7.1.34'(Render ab d T) ⋄ :EndIf
+          :If (⊃T)∊VOWELS ⋄ d←¯1↓d ⋄ st,←⊂'6.4.64'(Render ab d T) ⋄ :EndIf
+      :ElseIf pit∧(k=0)∨nit6
+          v←LastV d
+          :If v=¯1+≢d ⋄ d←(¯1↓d),,#.Varna.Vrddhi⊃⌽d ⋄ st,←⊂'7.2.115'(Render ab d T)
+          :ElseIf (v⊃d)='a' ⋄ d[v]←'A' ⋄ st,←⊂'7.2.116'(Render ab d T)
+          :ElseIf 0<≢GunaId d ⋄ id←GunaId d ⋄ d←Guna1 d ⋄ st,←⊂id(Render ab d T)
+          :EndIf
+      :ElseIf pit∧(k=3)∧It∧((3=≢d)∧(1=LastV d)∧('a'=1⊃d,' ')∧(ab≡(⊃d),'a'))∧~(⊂root)∊'gam' 'han' 'jan' 'Kan'
+          d[1]←'e' ⋄ ab←'' ⋄ st,←⊂'6.4.121'(Render ab d T)
+      :ElseIf pit
+          :If ((⊂root)∊'dfS' 'sfj')∧(~It)∧(⊃T)∊HAL ⋄ d←'dra',2↓d ⋄ st,←⊂'6.1.58'(Render ab d T)
+          :ElseIf 0<≢GunaId d ⋄ id←GunaId d ⋄ d←Guna1 d ⋄ st,←⊂id(Render ab d T)
+          :EndIf
+      :Else
+          v←LastV d
+          :If ((3=≢d)∧(1=v)∧('a'=1⊃d,' ')∧(ab≡(⊃d),'a'))∧(kit∨It∧(~at)∧k=3)∧~(⊂root)∊'gam' 'han' 'jan' 'Kan'
+              d[1]←'e' ⋄ ab←'' ⋄ st,←⊂((It∧k=3)⊃'6.4.120' '6.4.121')(Render ab d T)
+          :ElseIf ((⊂root)∊'gam' 'han' 'jan' 'Kan')∧(⊃T)∊VOWELS
+              d←(v↑d),(v+1)↓d ⋄ st,←⊂'6.4.98'(Render ab d T)
+          :ElseIf ('f'=⊃⌽d)∧∧/(2↑d)∊HAL
+              d←(¯1↓d),'ar' ⋄ st,←⊂'7.4.10'(Render ab d T)
+          :ElseIf ((⊃⌽d)∊'iI')∧(⊃T)∊VOWELS
+              :If 1=+/(¯1↓d)∊HAL ⋄ d←(¯1↓d),'y' ⋄ st,←⊂'6.4.82'(Render ab d T)
+              :Else ⋄ d←(¯1↓d),'iy' ⋄ st,←⊂'6.4.77'(Render ab d T)
+              :EndIf
+          :ElseIf ((⊃⌽d)∊'uU')∧(⊃T)∊VOWELS
+              d←(¯1↓d),'uv' ⋄ st,←⊂'6.4.77'(Render ab d T)
+          :EndIf
+      :EndIf
+     ⍝ 6.4.78 abhyāsasyāsavarṇe: the abhyāsa i/u before an unlike vowel
+      :If ((⊂,ab)∊,¨'iu')∧(⊃d,' ')∊VOWELS
+          :If ~(⊃ab)#.Varna.Savarna⊃d ⋄ ab←ab,('iu'⍳⊃ab)⊃'yv' ⋄ st,←⊂'6.4.78'(Render ab d T) ⋄ :EndIf
+      :EndIf
+      MF←ab d T ⋄ MR←'ABH' 'DHATU' 'TIN'
+      x←JoinS MF MR st
+      :If at∧(k=5)∧(~It)∧(⊃⌽d)∊'iIuUfFxXeEoOhyvrl'
+          (S B F st)←x ⋄ S[⊃⌽⍸S='D']←'Q' ⋄ st,←⊂'8.3.78'S ⋄ x←S B F st
+      :EndIf
+      R←HalR x
+    ∇
+
+⍝ ām, then kṛ, bhū or as in liṭ: 2.4.81 āmaḥ, 3.1.40 kṛñ cānuprayujyate liṭi; 1.3.63 the pada of kṛ follows the root
+    ∇ R←LitAm X;ix;lak;pada;p;n;opt;root;upa;gana;itc;stem;st;v;d;A;aux;f;g
+      (ix lak pada p n opt)←X
+      (root upa gana itc)←Rec ix
+      d←root ⋄ st←⍬
+      :If gana=10
+          v←LastV d
+          :If (v=¯1+≢d) ⋄ d←(¯1↓d),,#.Varna.Vrddhi⊃⌽d ⋄ st,←⊂'7.2.115'd
+          :ElseIf (v⊃d)='a' ⋄ d[v]←'A' ⋄ st,←⊂'7.2.116'd
+          :ElseIf (v=¯2+≢d)∧(v⊃d)∊'iufx' ⋄ d←Guna1 d ⋄ st,←⊂'7.3.86'd
+          :EndIf
+          stem←d,'ayAm' ⋄ st,←('3.1.25'(d,' + i'))('3.1.35'(d,' + i + Am'))('6.4.55'stem)
+      :Else
+          stem←d,'Am' ⋄ st,←⊂'3.1.36'(d,' + Am')
+      :EndIf
+      st,←('2.4.81'stem)('3.1.40'(stem,' + kṛ/bhū/as + liṭ'))
+      R←⍬
+      :For f :In ⍳3
+          aux←f⊃('kf' 8 'U' 'A')('BU' 1 'P' 'S')('as' 2 'P' 'S' 'AUX') ⋄ g←f⊃pada'P' 'P'
+          A←ConjLit aux lak g p n opt
+          R,←⊃,/{(f s)←⍵ ⋄ {(w s2)←⍵ ⋄ (w~' ')(st,(⊂'1.3.63'(stem,' ',f)),s,s2)}¨stem #.Hal.Join f}¨A
+      :EndFor
+    ∇
+
+
+⍝ ---------- luṅ: 3.1.43 cli luṅi, 3.1.44 cleḥ sic, and what replaces sic ----------
+⍝ the kinds of luṅ a root takes: 'LUK' 'SIC' 'ISIC' 'SISIC' 'KSA' 'AN' 'CAN'
+    LunType←{
+        (r u g i at)←⍵
+        g=10:,⊂'CAN'                                                          ⍝ 3.1.48 ṇiśridrusrubhyaḥ kartari caṅ
+        (~at)∧((⊂r)∊'sTA' 'dA' 'DA' 'BU' 'gA')∨(r≡'pA')∧g=1:,⊂'LUK'           ⍝ 2.4.77 gātisthāghupābhūbhyaḥ…
+        (~at)∧(∨/'x~'⍷u)∨(⊂r)∊'vac' 'KyA':,⊂'AN'                              ⍝ 3.1.52, 3.1.55 …ḷditaḥ parasmaipadeṣu
+        (~at)∧∨/'i~r'⍷u:'AN'((i='S')⊃'SIC' 'ISIC')                             ⍝ 3.1.57 irito vā
+        ((⊃⌽r)∊'Szsh')∧(i='A')∧(⊃¯2↑' ',r)∊'iIuUfF':,⊂'KSA'                    ⍝ 3.1.45 śala igupadhād aniṭaḥ ksaḥ
+        (~at)∧((⊂r)∊'yam' 'ram' 'nam')∨('A'=⊃⌽r)∧i='A':,⊂'SISIC'               ⍝ 7.2.73 yamaramanamātāṃ sak ca
+        i='S':,⊂'ISIC' ⋄ i='V':'ISIC' 'SIC' ⋄ ,⊂'SIC'
+    }
+    ∇ R←ConjLun X;ix;lak;pada;p;n;opt;root;upa;gana;itc;k;T0;at;x;suT;types;ty
+      (ix lak pada p n opt)←X
+      (root upa gana itc)←4↑Rec ix
+      k←(3×p)+n ⋄ at←pada='A'
+      types←LunType root upa gana itc at
+      R←⍬
+      :For ty :In types
+          R,←LunOne X ty
+      :EndFor
+    ∇
+    ∇ R←LunOne XX;X;ty;ix;lak;pada;p;n;opt;root;upa;gana;itc;k;T;st;at;x;suT;d;v;id;ab;abx;vik;kit;MF;MR;S;B;F;i
+      (X ty)←XX ⋄ (ix lak pada p n opt)←X
+      (root upa gana itc)←4↑Rec ix
+      k←(3×p)+n ⋄ at←pada='A'
+      T←,k⊃at⊃TIPF TANF
+      st←,⊂('3.4.78')(root,' + ',(k⊃at⊃TIP TAN),' → ',T)
+      (T x suT)←TinShape 'luN' at k root T ⋄ st,←x
+      d←root
+      :If 'i~'≡¯2↑upa ⋄ v←LastV d ⋄ d←((v+1)↑d),'n',(v+1)↓d ⋄ st,←⊂'7.1.58'(Render d T) ⋄ :EndIf
+      st,←⊂'3.1.43'(Render d'cli'T)
+      vik←''
+      :Select ty
+      :Case 'LUK'
+          st,←⊂'2.4.77'(Render d T)
+          :If 'A'=⊃⌽d
+              :If k=2 ⋄ T←'us' ⋄ st,←⊂'3.4.110'(Render d T) ⋄ :EndIf
+              :If (⊃T)∊VOWELS ⋄ d←¯1↓d ⋄ st,←⊂'6.4.64'(Render d T) ⋄ :EndIf
+          :EndIf
+          :If (d≡'BU')∧(⊃T,' ')∊VOWELS,'J' ⋄ d←'BUv' ⋄ st,←⊂'6.4.88'(Render d T) ⋄ :EndIf
+      :Case 'AN'
+          vik←,'a' ⋄ st,←⊂(((⊂root)∊'vac' 'KyA')⊃'3.1.55' '3.1.52')(Render d vik T)
+          :If root≡'pat' ⋄ d←'papt' ⋄ st,←⊂'7.4.19'(Render d vik T) ⋄ :EndIf
+          :If root≡'vac' ⋄ d←'voc' ⋄ st,←⊂'7.4.20'(Render d vik T) ⋄ :EndIf
+          :If root≡'dfS' ⋄ d←'darS' ⋄ st,←⊂'7.4.16'(Render d vik T) ⋄ :EndIf
+      :Case 'KSA'
+          vik←'sa' ⋄ st,←⊂'3.1.45'(Render d vik T)
+          :If at∧(⊃T)∊VOWELS ⋄ vik←,'s' ⋄ st,←⊂'7.3.72'(Render d vik T) ⋄ :EndIf
+      :Case 'CAN'
+          v←LastV d
+          :If (v⊃d)∊'iufx' ⋄ d←Guna1 d ⋄ :EndIf
+          :If (v⊃d)='a' ⋄ d[v]←'A' ⋄ :EndIf
+          st,←('3.1.25'(Render d'i'T))('3.1.48'(Render d'i' 'a'T))('6.4.51'(Render d'a'T))
+          v←LastV d ⋄ d[v]←{⍵∊'eE':'i' ⋄ ⍵∊'oO':'u' ⋄ #.Varna.Hrasva ⍵}v⊃d ⋄ st,←⊂'7.4.1'(Render d'a'T)
+          (ab abx)←'CAN'Abhyasa d ⋄ st,←AbSteps abx(Render d'a'T)
+          :If 'a'=⊃⌽ab ⋄ ab[¯1+≢ab]←'i' ⋄ st,←⊂'7.4.93 7.4.79'(ab,'-',Render d'a'T) ⋄ :EndIf
+          :If (1=+/(LastV d)↑d∊HAL)∨~∧/(2↑d)∊HAL
+              ab[¯1+≢ab]←#.Varna.Dirgha⊃⌽ab ⋄ st,←⊂'7.4.94'(ab,'-',Render d'a'T)
+          :EndIf
+          d←ab,d ⋄ vik←,'a'
+      :Else
+          vik←,'s' ⋄ st,←⊂'3.1.44'(Render d vik T)
+          :If ty≡'SISIC' ⋄ vik←'sis' ⋄ st,←⊂'7.2.73'(Render d vik T)
+          :ElseIf ty≡'ISIC' ⋄ vik←'is' ⋄ st,←⊂'7.2.35'(Render d vik T)
+          :EndIf
+          kit←at∧(~ty≡'ISIC')∧(('f'=⊃⌽d)∨((⊃⌽d)∊HAL)∧(⊃¯2↑' ',d)∊'iIuUfF')   ⍝ 1.2.11 liṅsicāv ātmanepadeṣu, 1.2.12 uś ca
+          :If ~at
+              v←LastV d
+              :If v=¯1+≢d ⋄ d←(¯1↓d),,#.Varna.Vrddhi⊃⌽d ⋄ st,←⊂'7.2.1'(Render d vik T)
+              :ElseIf (⊂root)∊'vad' 'vraj' ⋄ d←(v↑d),(,#.Varna.Vrddhi v⊃d),(v+1)↓d ⋄ st,←⊂'7.2.3'(Render d vik T)
+              :ElseIf ty≡'SIC'
+                  :If (root≡'dfS') ⋄ d←'drAS' ⋄ st,←('6.1.58'(Render'draS'vik T))('7.2.3'(Render d vik T))
+                  :Else ⋄ d←(v↑d),(,#.Varna.Vrddhi v⊃d),(v+1)↓d ⋄ st,←⊂'7.2.3'(Render d vik T)
+                  :EndIf
+              :ElseIf (ty≡'ISIC')∧((v⊃d)='a')∧(v=¯2+≢d)∧(⊃d)∊HAL
+                  :If ⊃opt ⋄ d[v]←'A' ⋄ st,←⊂'7.2.7'(Render d vik T) ⋄ :EndIf
+              :ElseIf 0<≢GunaId d ⋄ id←GunaId d ⋄ d←Guna1 d ⋄ st,←⊂(id,' 7.2.4')(Render d vik T)
+              :EndIf
+          :ElseIf ~kit
+              :If 0<≢GunaId d ⋄ id←GunaId d ⋄ d←Guna1 d ⋄ st,←⊂id(Render d vik T) ⋄ :EndIf
+          :Else
+              st,←⊂'1.2.11 1.2.12'(Render d vik T)
+          :EndIf
+          :If (~at)∧k=2 ⋄ T←'us' ⋄ st,←⊂'3.4.109'(Render d vik T) ⋄ :EndIf
+          :If (~at)∧(⊂T)∊(,'t')(,'s') ⋄ T←'I',T ⋄ st,←⊂'7.3.96'(Render d vik T) ⋄ :EndIf
+      :EndSelect
+     ⍝ the ending after a (aṅ, ksa, caṅ) or after a consonant
+      :If 'a'=⊃⌽' ',vik
+          :If 'J'=⊃T,' ' ⋄ T←'ant',1↓T ⋄ st,←⊂'7.1.3'(Render d vik T) ⋄ :EndIf
+          :If at∧(k∊1 4)∧'A'=⊃T ⋄ T←'i',1↓T ⋄ st,←('7.2.81'(Render d vik('iy',1↓T)))('6.1.66'(Render d vik T)) ⋄ :EndIf
+          :If (⊃T,' ')∊YAN ⋄ vik[¯1+≢vik]←'A' ⋄ st,←⊂'7.3.101'(Render d vik T) ⋄ :EndIf
+      :ElseIf 'J'=⊃T,' '
+          T←(at⊃'ant' 'at'),1↓T ⋄ st,←⊂(at⊃'7.1.3' '7.1.5')(Render d vik T)
+      :EndIf
+      :If (⊃d)∊VOWELS ⋄ MF←(,'A')d vik T ⋄ id←'6.4.72' ⋄ :Else ⋄ MF←(,'a')d vik T ⋄ id←'6.4.71' ⋄ :EndIf
+      MR←'AT' 'DHATU' 'VIK' 'TIN' ⋄ st,←⊂id(Render MF)
+      x←JoinS MF MR st
+      :If at∧(k=5)∧(vik≡,'s')∧(⊃⌽d)∊'iIuUfFxXeEoOhyvrl'            ⍝ 8.3.78 iṇaḥ ṣīdhvaṃluṅliṭāṃ dho 'ṅgāt
+          (S B F st)←x ⋄ i←⊃⌽⍸S='D'
+          :If 's'=(i-1)⊃S ⋄ S←S/⍨(⍳≢S)≠i-1 ⋄ B←B/⍨(⍳≢B)≠i-1 ⋄ F←F/⍨(⍳≢F)≠i-1 ⋄ i←i-1 ⋄ st,←⊂'8.2.25'S ⋄ :EndIf
+          S[i]←'Q' ⋄ st,←⊂'8.3.78'S ⋄ x←S B F st
+      :EndIf
+      R←HalR x
+      :If at∧(k=5)∧∨/'is'⍷vik ⋄ R,←{(f s)←⍵ ⋄ f[⊃⌽⍸f='D']←'Q' ⋄ f(s,⊂'8.3.79'f)}¨R ⋄ :EndIf
+    ∇
+
+
+⍝ ---------- the athematic gaṇas (2 3 5 7 8 9) in laṭ laṅ loṭ vidhiliṅ ----------
+    RUDADI←'rud' 'svap' 'Svas' 'an' 'jakz'                         ⍝ 7.2.76 rudādibhyaḥ sārvadhātuke
+    ∇ R←ConjAth X;ix;lak;pada;p;n;opt;root;upa;gana;itc;k;T;st;at;x;suT;d;v;pit;ab;abx;vik;MF;MR;vidhi;lot;lan;cons;id;abhy;S;B;F;i
+      (ix lak pada p n opt)←X
+      (root upa gana itc)←4↑Rec ix
+      k←(3×p)+n ⋄ at←pada='A' ⋄ vidhi←lak≡'viDiliN' ⋄ lot←lak≡'low' ⋄ lan←lak≡'laN'
+      T←,k⊃at⊃TIPF TANF
+      st←,⊂('3.4.78')(root,' + ',(k⊃at⊃TIP TAN),' → ',T)
+      (T x suT)←TinShape lak at k root T ⋄ st,←x
+      d←root ⋄ ab←'' ⋄ vik←''
+      :If 'i~'≡¯2↑upa ⋄ v←LastV d ⋄ d←((v+1)↑d),'n',(v+1)↓d ⋄ st,←⊂'7.1.58'(Render d T) ⋄ :EndIf
+     ⍝ pit affixes: tip sip mip (laṭ, laṅ), and in loṭ tu and the uttama with āṭ (3.4.92 … pic ca); the rest are ṅit (1.2.4)
+      pit←(~vidhi)∧((~at)∧k∊0 3 6)∨lot∧k∊6 7 8
+      pit←pit∧~lot∧k=3                                             ⍝ 3.4.87 ser hy apic ca
+      :If lot∧k∊6 7 8 ⋄ T←'A',T ⋄ st,←⊂'3.4.92'(Render d T) ⋄ :EndIf
+      :If vidhi
+          i←at⊃'yAs' 'sIy' ⋄ st,←⊂(at⊃'3.4.103' '3.4.102')(Render d i T)
+          i←at⊃'yA' 'Iy'
+          :If suT ⋄ T←T/⍨(⍳≢T)≠T⍳'s' ⋄ :EndIf
+          :If at∧(⊃T)∊HAL~'y' ⋄ i←,'I' ⋄ :EndIf
+          T←i,T ⋄ st,←⊂'7.2.79'(Render d T)
+          :If T≡'yAus' ⋄ T←'yus' ⋄ st,←⊂'6.1.96'(Render d T) ⋄ :EndIf
+          :If T≡'yAam' ⋄ T←'yAm' ⋄ st,←⊂'6.1.101'(Render d T) ⋄ :EndIf
+      :EndIf
+     ⍝ ---- the vikaraṇa ----
+      :Select gana
+      :Case 2 ⋄ st,←⊂'2.4.72'(Render d T)
+      :Case 3
+          st,←⊂'2.4.75'(Render d T)
+          :If d≡,'f' ⋄ ab←,'i' ⋄ abx←('6.1.10'(,'f'))('7.4.77'ab)        ⍝ 7.4.77 arttipipartyoś ca
+          :Else ⋄ (ab abx)←'SLU'Abhyasa d
+          :EndIf
+          st,←AbSteps abx(Render d T)
+      :Case 5 ⋄ vik←'nu' ⋄ st,←⊂'3.1.73'(Render d vik T)
+      :Case 7 ⋄ v←LastV d ⋄ d←((v+1)↑d),'na',(v+1)↓d ⋄ st,←⊂'3.1.78'(Render d T)
+          :If ((v+3)<≢d)∧(d[v+3]∊'nMNYRm') ⋄ d←((v+3)↑d),(v+4)↓d ⋄ st,←⊂'6.4.23'(Render d T) ⋄ :EndIf
+      :Case 8 ⋄ vik←,'u' ⋄ st,←⊂'3.1.79'(Render d vik T)
+      :Case 9 ⋄ vik←'nA' ⋄ st,←⊂'3.1.81'(Render d vik T)
+      :EndSelect
+      abhy←(gana=3)∨root≡'jAgf'                                   ⍝ 6.1.5 ubhe abhyastam; 6.1.6 jakṣity ādayaḥ ṣaṭ
+     ⍝ ---- the ending ----
+      :If 'J'=⊃T,' '
+          :If lan∧abhy ⋄ T←'us' ⋄ st,←⊂'3.4.109'(Render ab d vik T)
+              :If (⊃⌽d)∊'iIuUfF' ⋄ d←Guna1 d ⋄ pit←1 ⋄ st,←⊂'7.3.83'(Render ab d vik T) ⋄ :EndIf
+          :ElseIf at ⋄ T←'at',1↓T ⋄ st,←⊂'7.1.5'(Render ab d vik T)
+          :ElseIf abhy ⋄ T←'at',1↓T ⋄ st,←⊂'7.1.4'(Render ab d vik T)
+          :Else ⋄ T←'ant',1↓T ⋄ st,←⊂'7.1.3'(Render ab d vik T)
+          :EndIf
+          :If (root≡'SI')∧at ⋄ T←'r',T ⋄ st,←⊂'7.1.6'(Render d T) ⋄ :EndIf
+      :EndIf
+     ⍝ ---- the root ----
+      :If (gana=8)∧d≡'kf' ⋄ d←'kar' ⋄ st,←⊂'7.3.84'(Render d vik T) ⋄ :If ~pit ⋄ d←'kur' ⋄ st,←⊂'6.4.110'(Render d vik T) ⋄ :EndIf
+      :ElseIf (gana=9)∧d≡'jYA' ⋄ d←'jA' ⋄ st,←⊂'7.3.79'(Render d vik T)
+      :ElseIf (gana=9)∧d≡'grah' ⋄ d←'gfh' ⋄ st,←⊂'6.1.16'(Render d vik T)
+      :ElseIf (gana=9)∧(⊃⌽d)∊'UF' ⋄ d←(¯1↓d),#.Varna.Hrasva⊃⌽d ⋄ st,←⊂'7.3.80'(Render d vik T)
+      :ElseIf (gana=9)∧('n'=⊃¯2↑d)∧(⊃⌽d)∊HAL ⋄ d←(¯2↓d),¯1↑d ⋄ st,←⊂'6.4.24'(Render d vik T)
+      :ElseIf (root≡'SI')∧at ⋄ d←'Se' ⋄ st,←⊂'7.4.21'(Render d T)
+      :ElseIf (root≡'as')∧~pit ⋄ d←,'s' ⋄ st,←⊂'6.4.111'(Render d T)
+      :ElseIf (root≡'han')∧(~pit)∧(⊃T)∊JHAL~'J' ⋄ d←'ha' ⋄ st,←⊂'6.4.37'(Render d T)
+      :ElseIf (root≡'han')∧(~pit)∧(⊃T)∊VOWELS,'J' ⋄ d←'Gn' ⋄ st,←('6.4.98'(Render'hn'T))('7.3.54'(Render d T))
+      :ElseIf pit∧(gana∊2 3)∧0<≢GunaId d ⋄ id←GunaId d ⋄ d←Guna1 d ⋄ st,←⊂id(Render ab d T)
+      :ElseIf (gana=3)∧(~pit)∧('A'=⊃⌽d)∧~(⊂root)∊'hA' 'mA'
+          d←¯1↓d ⋄ st,←⊂'6.4.112'(Render ab d T)
+      :ElseIf (gana=3)∧(~pit)∧('A'=⊃⌽d)
+          :If (⊃T)∊VOWELS ⋄ d←¯1↓d ⋄ st,←⊂'6.4.112'(Render ab d T)
+          :Else ⋄ d←(¯1↓d),'I' ⋄ st,←⊂'6.4.113'(Render ab d T)
+          :EndIf
+      :EndIf
+      :If (gana=7)∧~pit ⋄ v←⊃⌽⍸d='a' ⋄ d←(v↑d),(v+1)↓d ⋄ st,←⊂'6.4.111'(Render d T) ⋄ :EndIf
+      :If (gana∊5 8)∧pit ⋄ vik←(¯1↓vik),'o' ⋄ st,←⊂'7.3.84'(Render d vik T) ⋄ :EndIf
+      :If (gana=9)∧~pit
+          :If (⊃T)∊VOWELS ⋄ vik←,'n' ⋄ st,←⊂'6.4.112'(Render d vik T)
+          :Else ⋄ vik←'nI' ⋄ st,←⊂'6.4.113'(Render d vik T)
+          :EndIf
+      :EndIf
+      :If ((⊂root)∊RUDADI)∧lan∧(⊂T)∊(,'t')(,'s')            ⍝ 7.3.98 comes instead
+      :ElseIf (⊂root)∊RUDADI
+          :If (⊃T,' ')∊HAL~'y' ⋄ T←'i',T ⋄ st,←⊂'7.2.76'(Render d T) ⋄ :EndIf
+      :EndIf
+      :If (root≡'brU')∧pit∧(⊃T,' ')∊HAL ⋄ T←'I',T ⋄ st,←⊂'7.3.93'(Render d T) ⋄ :EndIf
+      :If (root≡'brU')∧pit ⋄ d←'bro' ⋄ st,←⊂'7.3.84'(Render d T) ⋄ :EndIf
+     ⍝ the u of śnu and u: 6.4.87 hu-śnuvoḥ (yaṇ), 6.4.77 after a conjunct; 6.4.106–109
+      :If (gana∊5 8)∧~pit
+          cons←(gana=5)⊃(∧/(¯2↑' ',d)∊HAL)((⊃⌽d)∊HAL)                  ⍝ is the u after a conjunct?
+          :If (gana=8)∧(root≡'kf')∧((⊃T,' ')∊'mvy')
+              vik←'' ⋄ st,←⊂(('y'=⊃T)⊃'6.4.108' '6.4.109')(Render d vik T)
+          :ElseIf (⊃T,' ')∊VOWELS
+              :If cons∧gana=5 ⋄ vik←'nuv' ⋄ st,←⊂'6.4.77'(Render d vik T)
+              :Else ⋄ vik←(¯1↓vik),'v' ⋄ st,←⊂'6.4.87'(Render d vik T)
+              :EndIf
+          :ElseIf (~cons)∧((⊃T,' ')∊'mv')∧⊃opt
+              vik←¯1↓vik ⋄ st,←⊂'6.4.107'(Render d vik T)
+          :ElseIf lot∧(k=3)∧~cons
+              T←'' ⋄ st,←⊂'6.4.106'(Render d vik T)
+          :EndIf
+      :EndIf
+      :If (gana=2)∧(~pit)∧(⊃T,' ')∊VOWELS
+          :If root≡,'i' ⋄ d←,'y' ⋄ st,←⊂'6.4.81'(Render d T)
+          :ElseIf (⊃⌽d)∊'uU' ⋄ d←(¯1↓d),'uv' ⋄ st,←⊂'6.4.77'(Render d T)
+          :EndIf
+      :EndIf
+     ⍝ loṭ hi
+      :If lot∧(k=3)∧T≡'hi'
+          :If root≡'han' ⋄ d←'ja' ⋄ st,←⊂'6.4.36'(Render d T)
+          :ElseIf (⊂root)∊'as' 'dA' 'DA' ⋄ d←(root≡'as')⊃((⊃root),'e')(,'e') ⋄ ab←'' ⋄ T←(root≡'as')⊃'hi' 'Di' ⋄ st,←⊂'6.4.119'(Render d T)
+          :ElseIf (gana=9)∧(⊃⌽d)∊HAL ⋄ vik←'Ana' ⋄ T←'' ⋄ st,←('3.1.83'(Render d vik'hi'))('6.4.105'(Render d vik T))
+          :ElseIf (root≡'hu')∨(⊃⌽d,vik)∊JHAL ⋄ T←'Di' ⋄ st,←⊂'6.4.101'(Render ab d vik T)
+          :EndIf
+      :EndIf
+     ⍝ laṅ: 7.3.96 astisico 'pṛkte; 7.3.98 rudaś ca pañcabhyaḥ; 7.3.100 adaḥ sarveṣām; 6.1.68 the apṛkta t, s after a consonant
+      :If lan∧(⊂T)∊(,'t')(,'s')
+          :If root≡'as' ⋄ T←'I',T ⋄ st,←⊂'7.3.96'(Render d T)
+          :ElseIf (⊂root)∊RUDADI ⋄ T←((⊃opt)⊃'a' 'I'),T ⋄ st,←⊂((⊃opt)⊃'7.3.99' '7.3.98')(Render d T)
+          :ElseIf root≡'ad' ⋄ T←'a',T ⋄ st,←⊂'7.3.100'(Render d T)
+          :ElseIf (⊃⌽ab,d,vik)∊HAL ⋄ T←'' ⋄ st,←⊂'6.1.68'(Render ab d vik)
+          :EndIf
+      :EndIf
+      :If (root≡'as')∧(k=3)∧lak≡'law' ⋄ d←,'a' ⋄ st,←⊂'7.4.50'(Render d T) ⋄ :EndIf
+      :If ((⊂,ab)∊,¨'iu')∧(⊃d,' ')∊VOWELS
+          :If ~(⊃ab)#.Varna.Savarna⊃d ⋄ ab←ab,('iu'⍳⊃ab)⊃'yv' ⋄ st,←⊂'6.4.78'(Render ab d T) ⋄ :EndIf
+      :EndIf
+     ⍝ aṭ
+      MF←ab d vik T ⋄ MR←'ABH' 'DHATU' 'VIK' 'TIN'
+      :If lan
+          :If (⊃root)∊VOWELS                                     ⍝ 6.4.72 āḍ ajādīnām, 6.1.90 āṭaś ca
+              :If 0<≢ab ⋄ ab←(,#.Varna.Vrddhi⊃ab),1↓ab
+              :ElseIf (⊃d)∊VOWELS ⋄ d←(,#.Varna.Vrddhi⊃d),1↓d ⋄ :Else ⋄ d←'A',d ⋄ :EndIf
+              MF←ab d vik T ⋄ st,←⊂'6.4.72 6.1.90'(Render MF)
+          :Else ⋄ MF←(⊂,'a'),MF ⋄ MR←(⊂'AT'),MR ⋄ st,←⊂'6.4.71'(Render MF)
+          :EndIf
+      :EndIf
+      x←JoinS MF MR st
+      :If (gana=3)∧root≡'DA'                                     ⍝ 8.2.38 dadhas tathoś ca
+          (S B F st)←x
+          :If ∨/('Dt'⍷S)∨'DT'⍷S
+              S←'D',1↓S ⋄ st,←⊂'8.2.38'S
+              i←⊃⍸('Dt'⍷S)∨'DT'⍷S ⋄ S[i]←'t' ⋄ st,←⊂'8.4.55 (8.2.40 …adhaḥ)'S
+          :EndIf
+          x←S B F st
+      :EndIf
+      R←HalR x
     ∇
 
 ⍝ ---------- driving it ----------
 ⍝ a root is an index into #.Dhatu, or written out: (root gaṇa pada iṭ), e.g. ('nI' 1 'U' 'A')
-    Rec←{0=|≡⍵:(⍵⊃#.Dhatu.ROOT)(⍵⊃#.Dhatu.UPA)(⍵⊃#.Dhatu.GANA)(⍵⊃#.Dhatu.IT) ⋄ (r g p i)←⍵ ⋄ r r g i}
+    Rec←{0=|≡⍵:(,⍵⊃#.Dhatu.ROOT)(,⍵⊃#.Dhatu.UPA)(⍵⊃#.Dhatu.GANA)(⍵⊃#.Dhatu.IT) ⋄ (r g p i)←4↑⍵ ⋄ (,r)(,r)g i,4↓⍵}
     Index←{
-        1<|≡⍵:⍵
+        (1<|≡⍵)∧1<≢⍵:⍵
         r←#.Dhatu.Find ⍵ ⋄ 0=≢r:⎕SIGNAL⊂('EN' 11)('Message'('no root ',⍵))
         g←#.Dhatu.GANA[r] ⋄ (r[⍒g∊GANAS])[0]                               ⍝ prefer a thematic gaṇa
     }
     Pada←{p←{0=|≡⍵:⍵⊃#.Dhatu.PADA ⋄ 2⊃⍵}⍵ ⋄ p='U':'P' ⋄ p}
+    Dispatch←{(ix lak pada p n opt)←⍵ ⋄ lak≡'liw':ConjLit ⍵ ⋄ lak≡'luN':ConjLun ⍵
+        g←2⊃Rec ix ⋄ ((⊂lak)∊SARVA)∧~g∊GANAS:ConjAth ⍵ ⋄ Conj ⍵}
 ⍝ every derivation of one cell: ⍵ is index lakāra pada puruṣa vacana
     Cell←{
         (ix lak pada p n)←⍵
         os←,(⍳2)∘.,⍳2
-        os←{(lak≡'low')∧(pada='P')∧((3×p)+n)∊0 3:⍵ ⋄ ⍵/⍨0=1⊃¨⍵}os     ⍝ 7.1.35 tātaṅ: optional
-        os←{'V'=3⊃Rec ix:⍵ ⋄ ⍵/⍨1=⊃¨⍵}os                                  ⍝ veṭ roots: with and without iṭ
-        R←⊃,/{Conj ix lak pada p n ⍵}¨os
+        k←(3×p)+n
+        o1←((lak≡'low')∧(pada='P')∧k∊0 3)∨(lak≡'lew')∨(lak≡'liw')∧(pada='P')∧k=6   ⍝ 7.1.35 tātaṅ; leṭ; 7.1.91
+        o0←('V'=3⊃Rec ix)∨(lak≡'lew')∨(lak≡'luN')∨((lak≡'liw')∧(pada='P')∧k=3)∨((⊂lak)∊SARVA)∧~(2⊃Rec ix)∊GANAS   ⍝ veṭ; leṭ; 7.2.7; thal; 6.4.107, 7.3.98–99
+        os←{o1:⍵ ⋄ ⍵/⍨0=1⊃¨⍵}os
+        os←{o0:⍵ ⋄ ⍵/⍨1=⊃¨⍵}os
+        R←⊃,/{Dispatch ix lak pada p n ⍵}¨os
         f←⊃¨R ⋄ R/⍨(⍳≢f)=f⍳f
     }
     Paradigm←{

@@ -1,4 +1,4 @@
-// Phase 10e tests: conjugation (apl/sanskrit/Tinanta.apln). Each row is a textbook paradigm in SLP1:
+// Phase 10e/10e′ tests: conjugation (apl/sanskrit/Tinanta.apln). Each row is a textbook paradigm in SLP1:
 // prathama | madhyama | uttama, each eka dvi bahu; optional forms joined by /.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -80,6 +80,45 @@ const PARADIGMS = [
     ["('laB' 1 'A' 'A')", 'luw', '', 'labDA labDArO labDAraH | labDAse labDAsATe labDADve | labDAhe labDAsvahe labDAsmahe'],
     ["('kram' 1 'P' 'S')", 'law', '', 'krAmati krAmataH krAmanti | krAmasi krAmaTaH krAmaTa | krAmAmi krAmAvaH krAmAmaH'],
     ["('guh' 1 'U' 'V')", 'luw', '', 'goQA/gUhitA goQArO/gUhitArO goQAraH/gUhitAraH | goQAsi/gUhitAsi goQAsTaH/gUhitAsTaH goQAsTa/gUhitAsTa | goQAsmi/gUhitAsmi goQAsvaH/gUhitAsvaH goQAsmaH/gUhitAsmaH'],
+    // 10e′: the athematic gaṇas (2 3 5 7 8 9), liṭ, luṅ and Vedic leṭ
+    ["2.60", 'law', '', 'asti staH santi | asi sTaH sTa | asmi svaH smaH'],
+    ["2.60", 'laN', '', 'AsIt/AsId AstAm Asan | AsIH Astam Asta | Asam Asva Asma'],
+    ["2.60", 'low', '', 'astu stAm santu | eDi stam sta | asAni asAva asAma'],
+    ["2.60", 'viDiliN', '', 'syAt/syAd syAtAm syuH | syAH syAtam syAta | syAm syAva syAma'],
+    ["2.40", 'law', '', 'eti itaH yanti | ezi iTaH iTa | emi ivaH imaH'],
+    ["2.40", 'laN', '', 'Et/Ed EtAm Ayan | EH Etam Eta | Ayam Eva Ema'],
+    ["2.1", 'law', '', 'atti attaH adanti | atsi atTaH atTa | admi advaH admaH'],
+    ["2.2", 'law', '', 'hanti hataH Gnanti | haMsi haTaH haTa | hanmi hanvaH hanmaH'],
+    ["2.2", 'low', '', 'hantu hatAm Gnantu | jahi hatam hata | hanAni hanAva hanAma'],
+    ["2.4", 'law', '', 'dogDi dugDaH duhanti | Dokzi dugDaH dugDa | dohmi duhvaH duhmaH'],
+    ["2.39", 'law', '', 'bravIti brUtaH bruvanti | bravIzi brUTaH brUTa | bravImi brUvaH brUmaH'],
+    ["2.62", 'laN', '', 'arodat/arodad/arodIt/arodId aruditAm arudan | arodaH/arodIH aruditam arudita | arodam arudiva arudima'],
+    ["2.26", 'law', '', 'Sete SayAte Serate | Seze SayATe SeDve | Saye Sevahe Semahe'],
+    ["3.1", 'law', '', 'juhoti juhutaH juhvati | juhozi juhuTaH juhuTa | juhomi juhuvaH juhumaH'],
+    ["3.1", 'laN', '', 'ajuhot/ajuhod ajuhutAm ajuhavuH | ajuhoH ajuhutam ajuhuta | ajuhavam ajuhuva ajuhuma'],
+    ["3.10", 'law', '', 'dadAti dattaH dadati | dadAsi datTaH datTa | dadAmi dadvaH dadmaH'],
+    ["3.10", 'low', '', 'dadAtu dattAm dadatu | dehi dattam datta | dadAni dadAva dadAma'],
+    ["3.11", 'law', '', 'daDAti DattaH daDati | daDAsi DatTaH DatTa | daDAmi daDvaH daDmaH'],
+    ["3.17", 'law', '', 'iyarti iyftaH iyrati | iyarzi iyfTaH iyfTa | iyarmi iyfvaH iyfmaH'],
+    ["5.1", 'law', '', 'sunoti sunutaH sunvanti | sunozi sunuTaH sunuTa | sunomi sunuvaH/sunvaH sunumaH/sunmaH'],
+    ["5.16", 'law', '', 'Apnoti ApnutaH Apnuvanti | Apnozi ApnuTaH ApnuTa | Apnomi ApnuvaH ApnumaH'],
+    ["7.1", 'law', '', 'ruRadDi runDaH/rundDaH runDanti | ruRatsi runDaH/rundDaH runDa/rundDa | ruRaDmi runDvaH runDmaH'],
+    ["7.2", 'laN', '', 'aBinat/aBinad aBintAm/aBinttAm aBindan | aBinat/aBinad aBintam/aBinttam aBinta/aBintta | aBinadam aBindva aBindma'],
+    ["7.7", 'law', '', 'yunakti yuNktaH yuYjanti | yunakzi yuNkTaH yuNkTa | yunajmi yuYjvaH yuYjmaH'],
+    ["8.10", 'law', '', 'karoti kurutaH kurvanti | karozi kuruTaH kuruTa | karomi kurvaH kurmaH'],
+    ["8.10", 'law', 'A', 'kurute kurvAte kurvate | kuruze kurvATe kuruDve | kurve kurvahe kurmahe'],
+    ["8.10", 'viDiliN', '', 'kuryAt/kuryAd kuryAtAm kuryuH | kuryAH kuryAtam kuryAta | kuryAm kuryAva kuryAma'],
+    ["9.1", 'law', '', 'krIRAti krIRItaH krIRanti | krIRAsi krIRITaH krIRITa | krIRAmi krIRIvaH krIRImaH'],
+    ["9.43", 'law', '', 'jAnAti jAnItaH jAnanti | jAnAsi jAnITaH jAnITa | jAnAmi jAnIvaH jAnImaH'],
+    ["9.71", 'low', '', 'gfhRAtu gfhRItAm gfhRantu | gfhARa gfhRItam gfhRIta | gfhRAni gfhRAva gfhRAma'],
+    ["BU", 'liw', '', 'baBUva baBUvatuH baBUvuH | baBUviTa baBUvaTuH baBUva | baBUva baBUviva baBUvima'],
+    ["gam", 'liw', '', 'jagAma jagmatuH jagmuH | jaganTa/jagamiTa jagmaTuH jagma | jagama/jagAma jagmiva jagmima'],
+    ["2.40", 'liw', '', 'iyAya IyatuH IyuH | iyeTa/iyayiTa IyaTuH Iya | iyaya/iyAya Iyiva Iyima'],
+    ["3.17", 'liw', '', 'Ara AratuH AruH | AriTa AraTuH Ara | Ara Ariva Arima'],
+    ["BU", 'luN', '', 'aBUt/aBUd aBUtAm aBUvan | aBUH aBUtam aBUta | aBUvam aBUva aBUma'],
+    ["gam", 'luN', '', 'agamat/agamad agamatAm agaman | agamaH agamatam agamata | agamam agamAva agamAma'],
+    ["dfS", 'luN', '', 'adarSat/adarSad/adrAkzIt/adrAkzId adarSatAm/adrAzwAm adarSan/adrAkzuH | adarSaH/adrAkzIH adarSatam/adrAzwam adarSata/adrAzwa | adarSam/adrAkzam adarSAva/adrAkzva adarSAma/adrAkzma'],
+    ["BU", 'lew', '', 'Bavati/Bavat/Bavad/BavAti/BavAt/BavAd BavataH/BavAtaH Bavanti/Bavan/BavAnti/BavAn | Bavasi/BavaH/BavAsi/BavAH BavaTaH/BavATaH BavaTa/BavATa | BavAmi/BavAm BavAvaH BavAmaH'],
 ];
 
 test('tiṅanta: textbook paradigms', () => {
@@ -100,4 +139,6 @@ test('tiṅanta: derivations name each sūtra', () => {
   assert.deepEqual(ids('viDiliN', 'P', 0, 0, 'BU').slice(0, 8), ['3.4.78', '3.4.100', '3.4.107', '3.4.103', '3.1.68', '7.3.84', '7.2.79', '7.2.80']);
   assert.deepEqual(ids('lfw', 'P', 0, 0, 'dfS'), ['3.4.78', '3.1.33', '6.1.58', '8.2.36', '8.2.41', '8.3.59']);
   assert.deepEqual(ids('luw', 'P', 0, 0, 'BU'), ['3.4.78', '2.4.85', '3.1.33', '7.2.35', '7.3.84', '6.4.143', '6.1.78']);
+  assert.deepEqual(ids('liw', 'P', 0, 0, 'BU'), ['3.4.78', '3.4.82', '6.1.8', '7.4.59', '7.4.73', '8.4.54', '6.4.88']);
+  assert.deepEqual(ids('law', 'P', 0, 2, '3.1'), ['3.4.78', '2.4.75', '6.1.10', '7.4.62', '7.1.4', '6.1.77']);
 });

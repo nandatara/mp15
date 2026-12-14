@@ -260,6 +260,10 @@ Still to do: asmad and yuṣmad as a derivation rather than a table, the encliti
       Tinanta.Show 'eD' 'ASIrliN'               ⍝ edhiṣīṣṭa … edhiṣīḍhvam / edhiṣīdhvam …
       Tinanta.Show '1.1151' 'law' 'A'           ⍝ by reference, in the ātmanepada: pacate
       Tinanta.Show ('nI' 1 'U' 'A') 'law'       ⍝ a root not in the Dhātupāṭha: (root gaṇa pada iṭ)
+      Tinanta.Show '3.1' 'law'                  ⍝ juhoti juhutaḥ juhvati …
+      Tinanta.Show 'gam' 'liw'                  ⍝ jagāma jagmatuḥ jagmuḥ / jagantha, jagamitha …
+      Tinanta.Show 'dfS' 'luN'                  ⍝ adarśat / adrākṣīt … (aṅ and sic)
+      Tinanta.Show 'eD' 'liw'                   ⍝ edhāñcakre / edhāmbabhūva / edhāmāsa …
       'law' 'P' 0 0 Tinanta.Prakriya 'gam'
 → gacCati   गच्छति
      3.4.78   gam + tip → ti
@@ -269,7 +273,7 @@ Still to do: asmad and yuṣmad as a derivation rather than a table, the encliti
      8.4.40   gacCati
 ```
 
-The lakāras are `law laN low viDiliN lfw lfN luw ASIrliN`. Rows of a paradigm are prathama, madhyama, uttama; columns eka, dvi, bahu. The pada comes from the Dhātupāṭha (a ubhayapadī root shows the parasmaipada unless you ask for `'A'`; curādi roots take the ātmanepada too by 1.3.74).
+The lakāras are `law liw luw lfw lew low laN viDiliN ASIrliN luN lfN`. leṭ is Vedic (chandas) and is made for the thematic gaṇas only. Rows of a paradigm are prathama, madhyama, uttama; columns eka, dvi, bahu. The pada comes from the Dhātupāṭha (a ubhayapadī root shows the parasmaipada unless you ask for `'A'`; curādi roots take the ātmanepada too by 1.3.74).
 
 ## How a form is made
 
@@ -285,19 +289,34 @@ The lakāras are `law laN low viDiliN lfw lfN luw ASIrliN`. Rows of a paradigm a
    - Āśīrliṅ: 6.1.15 (*udyāt*), 6.4.67 (*stheyāt*), 7.4.25 (*jīyāt*), 7.4.28–29 (*smaryāt*), 6.4.51 (*coryāt*).
 5. **The ending after an a-aṅga.** 7.1.3 jho 'ntaḥ, 7.2.79–80 (*bhavet*), 7.2.81 āto ṅitaḥ (*bhavete*), 7.3.101 ato dīrgho yañi (*bhavāmi*), 6.4.105 ato heḥ (*bhava*), 7.1.35 tātaṅ (*bhavatāt*), 6.1.66 lopo vyor vali; luṭ 6.4.143, 7.4.50–52.
 6. **aṭ** (6.4.71) or **āṭ** (6.4.72, *aidhata*).
-7. **Joining.** The pieces are joined by layer 1 (6.1.78, 6.1.87, 6.1.97 ato guṇe …). Then comes the tripādī of layer 3, which gained 8.2.25–26, 8.2.29, 8.2.37 before s, 8.2.40–41, 8.3.13, 8.3.78–79 for these forms (*bhūyāt, ghokṣyati, goḍhā, labdhā, drakṣyati, bhrakṣyati, edhiṣīḍhvam*).
+7. **The athematic gaṇas** (laṭ, laṅ, loṭ, vidhiliṅ).
+   - Vikaraṇa: luk of śap (2.4.72), ślu with reduplication (2.4.75, 6.1.10), śnu, śnam, u, śnā (3.1.73, 78, 79, 81).
+   - pit endings take guṇa; the others are ṅit (1.2.4). 6.4.111 śnasor allopaḥ (*staḥ, rundhaḥ*), 6.4.112–113 (*dadati, krīṇītaḥ*), 6.4.110 and 6.4.108–109 (*kurutaḥ, kurvaḥ, kuryāt*), 6.4.87, 6.4.77, 6.4.107 (*sunvaḥ*), 6.4.81 (*yanti*), 6.4.37, 6.4.98, 7.3.54 (*hataḥ, ghnanti*), 7.3.93 (*bravīti*), 7.2.76 (*roditi, svapiti*), 7.4.21 and 7.1.6 (*śete, śerate*), 7.3.79 (*jānāti*), 6.1.16 (*gṛhṇāti*), 6.4.24, 7.3.80, 8.2.38 (*dhattaḥ*), 7.4.77 (*iyarti*).
+   - Endings: 7.1.4 (*juhvati*), 3.4.109 and 7.3.83 (*ajuhavuḥ*), 6.4.101 (*juhudhi*), 6.4.106 (*sunu*), 3.1.83 with 6.4.105 (*gṛhāṇa*), 6.4.36 (*jahi*), 6.4.119 (*edhi, dehi, dhehi*), 6.1.68 (*abhinat*), 7.3.96 and 7.3.98–100 (*āsīt, arodīt/arodat, ādat*), 7.4.50 (*asi*), 6.1.90 āṭaś ca (*ait, āyan*).
+8. **liṭ.** 3.4.81–82 endings; reduplication 6.1.8, 6.1.10–11, 7.4.59–62, 7.4.66, 7.4.70, 7.4.73, 8.4.54, 6.1.17, 6.4.78 (*iyāya, īyatuḥ*). iṭ by 7.2.13 with 7.2.61–66 for thal; root changes 7.2.115–116, 7.1.91, 7.1.34, 6.4.64, 6.4.88, 6.4.98, 6.4.120–121, 7.4.10–11, 6.4.82. ām for curādi and heavy vowel-initial roots (3.1.35–36) with kṛ, bhū or as (3.1.40, 2.4.81, 1.3.63).
+9. **luṅ.** Each root gets the kinds the sūtras allow, so some show two sets of forms: luk (2.4.77), aṅ (3.1.52, 55, 57; 7.4.16, 19, 20), ksa (3.1.45), caṅ for curādi (3.1.48, 7.4.1, 7.4.79, 7.4.93–94), sak-sic (7.2.73), iṭ-sic and sic (3.1.44) with 7.2.1–7 vṛddhi, 7.3.96 īṭ, 8.2.26–28, 8.3.78–79.
+10. **leṭ** (chandas): 3.4.94 aṭ/āṭ, 3.4.97 itaś ca lopaḥ, 3.4.95 āta ai, 3.4.96 vaito 'nyatra. The sip of 3.1.34 is not made.
+11. **Joining.** The pieces are joined by layer 1 (6.1.78, 6.1.87, 6.1.97 ato guṇe …). Then comes the tripādī of layer 3, which gained 8.2.25–26, 8.2.29, 8.2.37 before s, 8.2.40–41, 8.3.13, 8.3.78–79 for these forms (*bhūyāt, ghokṣyati, goḍhā, labdhā, drakṣyati, bhrakṣyati, edhiṣīḍhvam*).
 
 ## Coverage and checks
 
 Your Dhātupāṭha has 1,110 roots: 40 bhvādi, 161 divādi, 173 tudādi, 489 curādi, and 247 in the athematic gaṇas.
-- Every root conjugates in lṛṭ, lṛṅ, luṭ and āśīrliṅ.
-- The 863 roots of gaṇas 1, 4, 6 and 10 also conjugate in laṭ, laṅ, loṭ and vidhiliṅ.
-- A sweep over every root and lakāra runs without error.
-- Your workspace has no conjugation code to compare against, so `tests/tinanta.test.js` checks 62 paradigms against the standard tables, along with key derivations.
+- Every root conjugates in all ten lakāras (leṭ: the thematic gaṇas only).
+- A sweep over every root, every lakāra and both padas runs without error.
+- `tests/tinanta.test.js` checks 100 paradigms against the standard tables, along with key derivations.
+
+### Rebuilding the Dhātupāṭha
+
+When you finish class 1 or correct the numbering, export the arrays from your workspace (`Root Upadesha Gana Pada ItClass Ref Artha`, one `.apla` file each) into a folder and run
+
+```
+python tools/make-dhatu.py <folder>
+```
+
+It writes `apl/sanskrit/Dhatu.apln`, converting the Devanagari upadeśa to SLP1 (with `~` for the anunāsika it).
 
 Still to come:
-- liṭ (reduplication) and the seven kinds of luṅ.
-- The athematic gaṇas 2, 3, 5, 7, 8 and 9.
+- Smaller rules: 6.4.116–118 (*jahāti/jahīhi*), 8.2.75 (*aruṇaḥ*), 6.1.59 (*atrāpsīt*), the gaṇa-2 specials vid, mṛj, śās, cakṣ, jāgṛ.
 - 6.4.47 (*bharkṣyati*), 7.2.42–44, and the other optional iṭ rules.
 - Upasargas with ṇatva and ṣatva.
 - Many common bhvādi roots (*nī, ji, yaj, labh, sev, kram*) are not in the data. Write them out as `(root gaṇa pada iṭ)`.

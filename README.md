@@ -142,6 +142,7 @@ mp15/
 | 10d′ ✅ | Sanskrit engine, layer 3 (`Hal.apln`): consonant and visarga sandhi, the tripādī 8.2–8.4 (with 6.1.73–76, 6.1.109–114, 6.1.132) as one ordered table, inside words and between words, with derivations. Consonant-stem declension in `Subanta`: pada and bha (1.4.17–18), an/in/mat/vat/at/as/is/us/vas stems, plain consonant stems, pathin, puṃs, anaḍuh, div, ap |
 | 10d″ ✅ | Declension, completed: the tyadādi pronouns (tad, etad, yad, kim, idam, adas: 7.2.102–113, 8.2.80–81), numerals (eka … daśan, aṣṭan, ṣaṣ), go/rai/nau, iyaṅ/uvaṅ stems (śrī, bhū, strī), śvan/yuvan/maghavan, ahan, ṛ-neuters (7.1.74), ā-roots (viśvapā), the optional substitutes of 6.1.63 and 7.2.101; 1.1.63 na lumatāṅgasya |
 | 10e ✅ | Sanskrit engine, layer 4 (`Tinanta.apln`, `Dhatu.apln`): conjugation by the sūtras. Eight lakāras (laṭ laṅ loṭ vidhiliṅ for gaṇas 1 4 6 10; lṛṭ lṛṅ luṭ āśīrliṅ for every root), both padas, with derivations; the 1,110 roots of the earlier workspace's Dhātupāṭha, and roots written out by hand |
+| 10e′ ✅ | Conjugation, completed: all ten lakāras. liṭ with reduplication (6.1.8–11, 7.4.59–73) and the periphrastic ām with kṛ/bhū/as (3.1.35–40); the seven kinds of luṅ (sic, iṭ-sic, sak-sic, ksa, aṅ, caṅ, luk); Vedic leṭ (3.4.94–97, marked chandas); the athematic gaṇas 2, 3, 5, 7, 8 and 9 in laṭ, laṅ, loṭ and vidhiliṅ. `tools/make-dhatu.py` rebuilds `Dhatu.apln` from your exported Dhātupāṭha arrays |
 
 ## Credits
 
