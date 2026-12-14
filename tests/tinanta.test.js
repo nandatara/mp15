@@ -11,7 +11,7 @@ function workspace() {
   sys.IO = 0; sys.PP = 10;
   const I = new Interp(); I.debug = true;
   const failed = [];
-  for (const f of ['Varna', 'Rules', 'Sandhi', 'Hal', 'Subanta', 'Dhatu', 'Tinanta', 'Web']) failed.push(...loadScript(I, '', readFileSync(new URL(`../apl/sanskrit/${f}.apln`, import.meta.url), 'utf8')));
+  for (const f of ['Varna', 'Rules', 'Sandhi', 'Hal', 'Subanta', 'Dhatu', 'Tinanta', 'Web', 'Ashtadhyayi']) failed.push(...loadScript(I, '', readFileSync(new URL(`../apl/sanskrit/${f}.apln`, import.meta.url), 'utf8')));
   assert.deepEqual(failed, []);
   return I;
 }
@@ -160,4 +160,15 @@ test('sanskrit tab: the JSON bridge (Web.apln)', () => {
   assert.deepEqual([D[8][i], D[9][i], D[10][i], D[11][i]], ['डुप॒चँ॑ष्', 'A', 'S', 'D']);
   const [ids, texts] = json('Web.Sutras ⍬');
   assert.equal(texts[ids.indexOf('6.1.87')], 'ād guṇaḥ');
+});
+
+test('sanskrit tab: the Aṣṭādhyāyī and transliteration', async () => {
+  const I = workspace();
+  assert.equal(I.session("Ashtadhyayi.Sutra '6.1.87'")[0].trim(), 'आद्गुणः');
+  assert.equal(+I.session('≢Ashtadhyayi.ID')[0], 3983);
+  const t = await import('../js/sanskrit/translit.js');
+  assert.equal(t.devaToSlp('इको यणचि'), 'iko yaRaci');
+  assert.equal(t.devaToIast('वृद्धिरादैच्'), 'vṛddhirādaic');
+  assert.equal(t.devaToSlp('डुप॒चँ॑ष्'), 'qupaca~z');
+  assert.equal(t.fold('iko yaṇaci'), 'iko yanaci');
 });

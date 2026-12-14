@@ -343,3 +343,14 @@ The **संस्कृतम्** tab of the calculator loads these scripts in
 ```
 
 A form is `[slp1, devanagari, steps]`, and a step is `[sūtra, text in IAST]`. The tab adds the sūtra texts for conjugation from `js/sanskrit/sutras.js`.
+
+# The Aṣṭādhyāyī (Ashtadhyayi.apln)
+
+The sūtra texts come from the Aṣṭādhyāyī Explorer's `search_index.json`, kept in `data/ashtadhyayi/` with its `themes.json` and `adhikaras.json`. `python tools/make-ashtadhyayi.py` rebuilds the namespace from it.
+
+```apl
+      Ashtadhyayi.Sutra '6.1.87'      ⍝ आद्गुणः
+      Ashtadhyayi.Find 'गुण'          ⍝ 1.1.2 1.1.3 2.1.30 … the sūtras that contain गुण
+```
+
+In the Sanskrit tab, the अष्टाध्यायी view uses the same data, and every sūtra cited in a derivation links to it.

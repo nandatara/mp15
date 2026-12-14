@@ -131,3 +131,51 @@
   .skt #derivationPanel { grid-template-columns: 1fr; }
   .skt #derivationPanel > h2 { grid-column: 1; }
 }
+
+/* the Aṣṭādhyāyī */
+.skt [lang="sa"] { font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", system-ui, sans-serif; }
+.skt .ash-search { position: relative; flex: 1 1 260px; }
+.skt .ash-search input { width: 100%; box-sizing: border-box; }
+.skt .ash-results {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 20; list-style: none; margin: 4px 0 0; padding: 0;
+  background: white; border: 1px solid #d9cfbb; border-radius: 8px; max-height: 360px; overflow-y: auto; box-shadow: 0 8px 20px rgba(36, 54, 91, 0.18);
+}
+.skt .ash-results[hidden] { display: none; }
+.skt .ash-results li a, .skt .ash-results li.none { display: block; padding: 8px 12px; color: #20263a; text-decoration: none; font-weight: 400; border-bottom: 1px solid #f3ead8; }
+.skt .ash-results li a:hover { background: #fffaf0; }
+.skt .ash-results b, .skt .ash-list b { color: #7a6744; font-weight: 600; margin-right: 6px; font-variant-numeric: tabular-nums; }
+.skt .ash-index { background: #fffaf0; border: 1px solid #d9cfbb; border-radius: 12px; padding: 14px; margin-bottom: 24px; }
+.skt .ash-index[hidden] { display: none; }
+.skt .ash-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.skt .ash-tabs button { flex: 1; padding: 8px; font: inherit; font-weight: 600; border: 1px solid #c58b32; border-radius: 7px; background: white; color: #24365b; cursor: pointer; }
+.skt .ash-tabs button[aria-pressed="true"] { background: #24365b; color: #fffaf0; }
+.skt .ash-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.skt .ash-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: white; border: 1px solid #e3dccf; border-left: 3px solid #c58b32; border-radius: 8px; color: #20263a; text-decoration: none; }
+.skt .ash-card:hover { border-color: #c58b32; }
+.skt .ash-card b { color: #24365b; }
+.skt .ash-card small { color: #7a6744; font-variant-numeric: tabular-nums; }
+.skt .ash-card span { font-size: 0.9rem; }
+.skt .ash-sutra { text-align: center; }
+.skt .ash-nav { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.skt .ash-nav button { padding: 6px 12px; font: inherit; border: 1px solid #c58b32; border-radius: 7px; background: #fffaf0; color: #24365b; cursor: pointer; font-variant-numeric: tabular-nums; }
+.skt .ash-nav button:hover:not(:disabled) { background: #f3ead8; }
+.skt .ash-nav button:disabled { opacity: 0.4; cursor: default; }
+.skt .ash-id { font-size: 1.1rem; font-weight: 700; color: #7a6744; padding: 0 10px; font-variant-numeric: tabular-nums; }
+.skt .declension h2.ash-text { font-size: 2.3rem; line-height: 1.5; margin-bottom: 4px; overflow-wrap: anywhere; }
+.skt .ash-iast { font-size: 1.15rem; font-style: italic; color: #24365b; margin: 0 0 10px; overflow-wrap: anywhere; }
+.skt .ash-badge { background: #24365b; color: #fffaf0; padding: 1px 8px; border-radius: 10px; font-size: 0.82rem; }
+.skt .ash-domains { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0; }
+.skt .ash-domains a { padding: 4px 10px; background: #fffaf0; border: 1px solid #d9cfbb; border-radius: 14px; color: #24365b; text-decoration: none; font-size: 0.9rem; }
+.skt .ash-domains a:hover { border-color: #c58b32; }
+.skt .ash-links { margin: 16px 0 0; }
+.skt a.dbtn { display: inline-block; text-decoration: none; }
+.skt .ash-list { margin-top: 22px; background: white; border: 1px solid #d9cfbb; border-radius: 12px; padding: 16px 22px; }
+.skt .ash-list h2 { margin: 0 0 8px; font-size: 1.1rem; color: #7a6744; }
+.skt .ash-list ol { list-style: none; margin: 0; padding: 0; columns: 2 320px; column-gap: 24px; }
+.skt .ash-list li { break-inside: avoid; }
+.skt .ash-list li a { display: block; padding: 5px 8px; border-radius: 6px; color: #20263a; text-decoration: none; }
+.skt .ash-list li a:hover { background: #fffaf0; }
+.skt .ash-list li.cur a { background: #f3d69a; }
+.skt .derivation a.sref { color: #24365b; font-weight: 600; }
+.skt .derivation a.sref:hover { color: #a36b18; }
+.skt .derivation em[lang="sa"] { font-style: normal; }

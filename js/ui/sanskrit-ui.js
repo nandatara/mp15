@@ -6,6 +6,7 @@ import { asArr, toStr } from '../apl/array.js';
 import { sys } from '../apl/fn.js';
 import { loadScript } from '../apl/workspace.js';
 import { SUTRAS } from '../sanskrit/sutras.js';
+import { devaToSlp, devaToIast, fold } from '../sanskrit/translit.js';
 
 const FILES = ['Varna', 'Rules', 'Sandhi', 'Hal', 'Subanta', 'Dhatu', 'Tinanta', 'Web'];
 const CASES = [['प्रथमा', 'Nominative'], ['द्वितीया', 'Accusative'], ['तृतीया', 'Instrumental'], ['चतुर्थी', 'Dative'],
@@ -24,7 +25,22 @@ const NUM = ['एकवचनम्', 'द्विवचनम्', 'बहु�
 const NUM_EN = ['Singular', 'Dual', 'Plural'];
 
 let I = null, ready = null, sutraText = { ...SUTRAS }, dhatus = null;
-let st = { view: 'subanta', stem: 'rAma', gender: 'PUMS', root: 'BU', lak: 'law', pada: '' };
+let st = { view: 'subanta', stem: 'rAma', gender: 'PUMS', root: 'BU', lak: 'law', pada: '', sutra: '1.1.1' };
+const COMMENTARY = 'https://archive.gtnmtn.org/sutras/';      // the Aṣṭādhyāyī commentaries site: AAPNNN.html
+const PAGES = 4516;
+let ash = null;                                               // { list, byId, themes, adhikaras }
+async function loadAsh() {
+  if (ash) return ash;
+  const get = async f => { const r = await fetch(new URL(`../../data/ashtadhyayi/${f}`, import.meta.url)); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r.json(); };
+  const [list, themes, adhikaras] = await Promise.all([get('search_index.json'), get('themes.json'), get('adhikaras.json')]);
+  list.forEach((s, i) => { s.i = i; s.slp = devaToSlp(s.text); s.iast = devaToIast(s.text); s.fold = fold(s.iast); });
+  ash = { list, byId: new Map(list.map(s => [s.id, s])), themes, adhikaras };
+  return ash;
+}
+const num = id => id.split('.').map(Number);
+const cmp = (a, b) => { const x = num(a), y = num(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
+const within = (id, r) => cmp(id, r.start) >= 0 && cmp(id, r.end) <= 0;
+const commentaryUrl = id => { const [a, p, n] = id.split('.'); return `${COMMENTARY}${a}${p}${n.padStart(3, '0')}.html`; };
 try { Object.assign(st, JSON.parse(localStorage.getItem('mp15-skt') || '{}')); } catch (e) { /* none */ }
 const keep = () => { try { localStorage.setItem('mp15-skt', JSON.stringify(st)); } catch (e) { /* quota */ } };
 
@@ -63,7 +79,7 @@ function call(expr) {
   } finally { sys.IO = io; sys.ML = ml; }
 }
 
-const VIEWS = [['subanta', 'शब्दरूपाणि', 'Declension'], ['tinanta', 'धातुरूपाणि', 'Conjugation'], ['dhatu', 'धातुपाठः', 'Roots']];
+const VIEWS = [['subanta', 'शब्दरूपाणि', 'Declension'], ['tinanta', 'धातुरूपाणि', 'Conjugation'], ['dhatu', 'धातुपाठः', 'Roots'], ['sutra', 'अष्टाध्यायी', 'Sūtras']];
 
 export function mountSanskrit(root) {
   root.innerHTML = `<div class="skt"><main class="app">
@@ -77,18 +93,24 @@ export function mountSanskrit(root) {
   function show() {
     const [, d, e] = VIEWS.find(v => v[0] === st.view) || VIEWS[0];
     $('#sktTitle').textContent = d;
-    $('#sktSub').textContent = { subanta: 'Pāṇinian declension, derived by the sūtras', tinanta: 'Pāṇinian conjugation in all ten lakāras', dhatu: 'Browse the roots; open one to conjugate it' }[st.view] || e;
+    $('#sktSub').textContent = { subanta: 'Pāṇinian declension, derived by the sūtras', tinanta: 'Pāṇinian conjugation in all ten lakāras', dhatu: 'Browse the roots; open one to conjugate it', sutra: 'The 3,983 sūtras of Pāṇini, with the commentaries' }[st.view] || e;
     root.querySelectorAll('nav [data-view]').forEach(b => b.setAttribute('aria-current', b.dataset.view === st.view ? 'page' : 'false'));
-    engine().then(() => (st.view === 'tinanta' ? tinanta() : st.view === 'dhatu' ? dhatuView() : subanta()))
+    Promise.all([engine(), loadAsh()]).then(() => (st.view === 'tinanta' ? tinanta() : st.view === 'dhatu' ? dhatuView() : st.view === 'sutra' ? sutraView() : subanta()))
       .catch(err => { $('#sktBody').innerHTML = `<p class="error">${esc(err.message)}</p>`; });
   }
 
   /* ---------- derivations: one card per form ---------- */
   function rule(id) {
-    const first = String(id).split(' ')[0];
-    const t = sutraText[first];
-    return `${esc(id)}${t ? ` <em>${esc(t)}</em>` : ''}`;
+    return String(id).split(' ').map(part => {
+      const s = ash && ash.byId.get(part);
+      if (!s) return esc(part) + (sutraText[part] ? ` <em>${esc(sutraText[part])}</em>` : '');
+      return `<a href="#" class="sref" data-sutra="${esc(part)}">${esc(part)}</a> <em lang="sa">${esc(s.text)}</em>`;
+    }).join(' ');
   }
+  root.addEventListener('click', e => {
+    const a = e.target.closest('a.sref'); if (!a) return;
+    e.preventDefault(); st.sutra = a.dataset.sutra; st.view = 'sutra'; keep(); show(); root.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
   function cards(title, forms) {
     return `<h2>${title}</h2>` + forms.map(([slp, deva, steps]) => `
       <section class="derivation"><h3>${esc(deva)} <small>${esc(slp)}</small></h3>
@@ -235,6 +257,79 @@ export function mountSanskrit(root) {
       details.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     };
     apply();
+  }
+
+  /* ---------- अष्टाध्यायी ---------- */
+  function sutraView() {
+    const { list, byId, themes, adhikaras } = ash;
+    if (!byId.has(st.sutra)) st.sutra = '1.1.1';
+    const adh = [...new Set(list.map(s => s.id.split('.')[0]))];
+    $('#sktBody').innerHTML = `
+      <section class="controls ash-controls">
+        <label class="ash-search">Search<input id="aSearch" type="search" placeholder="1.1.1, इको यणचि, iko yaṇ, ikoyan" autocomplete="off" spellcheck="false">
+          <ul id="aResults" class="ash-results" hidden></ul></label>
+        <label>Adhyāya<select id="aAdh">${adh.map(a => `<option value="${a}">अध्यायः ${a}</option>`).join('')}</select></label>
+        <label>Pāda<select id="aPada"></select></label>
+        <label>Sūtras<select id="aChunk"></select></label>
+        <button type="button" id="aIndex">☰ Index</button>
+      </section>
+      <section id="aIndexPanel" class="ash-index" hidden>
+        <div class="ash-tabs"><button type="button" data-tab="themes" aria-pressed="true">प्रकरण — Themes</button><button type="button" data-tab="adhikaras" aria-pressed="false">अधिकार — Domains</button></div>
+        <div id="aCards" class="ash-cards"></div>
+      </section>
+      <section class="declension ash-sutra" id="aSutra"></section>
+      <section class="ash-list"><h2 id="aListTitle"></h2><ol id="aList"></ol></section>`;
+    const go = id => { if (!byId.has(id)) return; st.sutra = id; keep(); render(); };
+    function render() {
+      const s = byId.get(st.sutra), [a, p] = s.id.split('.');
+      const prev = list[s.i - 1], next = list[s.i + 1];
+      const inR = [...adhikaras.map(x => ['अधिकार', x]), ...themes.map(x => ['प्रकरण', x])].filter(([, r]) => within(s.id, r));
+      const engineHas = !!sutraText[s.id];
+      $('#aSutra').innerHTML = `
+        <div class="ash-nav"><button type="button" data-go="${list[0].id}" title="First">|◀</button><button type="button" data-go="${prev ? prev.id : ''}" ${prev ? '' : 'disabled'}>◀ ${prev ? prev.id : ''}</button>
+          <span class="ash-id">${s.id}</span>
+          <button type="button" data-go="${next ? next.id : ''}" ${next ? '' : 'disabled'}>${next ? next.id : ''} ▶</button><button type="button" data-go="${list[list.length - 1].id}" title="Last">▶|</button></div>
+        <h2 lang="sa" class="ash-text">${esc(s.text)}</h2>
+        <p class="ash-iast">${esc(s.iast)}</p>
+        <p class="meta">अध्यायः ${a} · पादः ${p} · सूत्रम् ${s.id.split('.')[2]} · page ${s.page} of ${PAGES}${engineHas ? ' · <span class="ash-badge">used by the engine</span>' : ''}</p>
+        ${inR.length ? `<p class="ash-domains">${inR.map(([k, r]) => `<a href="#" data-go="${r.start}" title="${esc(r.desc)}">${k}: ${esc(r.title)} <small>${r.start}–${r.end}</small></a>`).join('')}</p>` : ''}
+        <p class="ash-links"><a class="dbtn" href="${commentaryUrl(s.id)}" target="_blank" rel="noopener">📚 Read the commentaries</a></p>`;
+      // the selects follow the sūtra
+      $('#aAdh').value = a;
+      fillPada(a); $('#aPada').value = p;
+      fillChunk(a, p);
+      const chunks = chunksOf(a, p), ci = chunks.findIndex(c => c.includes(s));
+      $('#aChunk').value = String(ci);
+      const c = chunks[ci];
+      $('#aListTitle').textContent = `${a}.${p}.${c[0].id.split('.')[2]} – ${c[c.length - 1].id.split('.')[2]}`;
+      $('#aList').innerHTML = c.map(x => `<li${x === s ? ' class="cur"' : ''}><a href="#" data-go="${x.id}"><b>${x.id}</b> <span lang="sa">${esc(x.text)}</span></a></li>`).join('');
+    }
+    const padaList = a => [...new Set(list.filter(s => s.id.startsWith(a + '.')).map(s => s.id.split('.')[1]))];
+    const chunksOf = (a, p) => { const xs = list.filter(s => s.id.startsWith(`${a}.${p}.`)), out = []; for (let i = 0; i < xs.length; i += 20) out.push(xs.slice(i, i + 20)); return out; };
+    function fillPada(a) { $('#aPada').innerHTML = padaList(a).map(p => `<option value="${p}">पादः ${p}</option>`).join(''); }
+    function fillChunk(a, p) { $('#aChunk').innerHTML = chunksOf(a, p).map((c, i) => `<option value="${i}">${c[0].id.split('.')[2]} – ${c[c.length - 1].id.split('.')[2]}</option>`).join(''); }
+    $('#aAdh').onchange = () => go(`${$('#aAdh').value}.1.1`);
+    $('#aPada').onchange = () => go(`${$('#aAdh').value}.${$('#aPada').value}.1`);
+    $('#aChunk').onchange = () => go(chunksOf($('#aAdh').value, $('#aPada').value)[+$('#aChunk').value][0].id);
+    root.querySelector('.skt').onclick = e => { const b = e.target.closest('[data-go]'); if (!b || !b.dataset.go || !$('#aSutra')) return; e.preventDefault(); go(b.dataset.go); $('#aResults').hidden = true; };
+    // search: a number, Devanagari, SLP1 or IAST (with or without diacritics)
+    const res = $('#aResults');
+    $('#aSearch').oninput = () => {
+      const q = $('#aSearch').value.trim();
+      if (!q) { res.hidden = true; return; }
+      const f = fold(q), fs = f.replace(/\s+/g, '');
+      const m = /^[\d.]+$/.test(q) ? list.filter(s => s.id.startsWith(q) || s.id === q)
+        : list.filter(s => s.text.includes(q) || s.slp.includes(q) || s.fold.includes(f) || (fs.length > 3 && s.fold.replace(/\s+/g, '').includes(fs)));
+      res.innerHTML = m.slice(0, 15).map(s => `<li><a href="#" data-go="${s.id}"><b>${s.id}</b> <span lang="sa">${esc(s.text)}</span></a></li>`).join('') || '<li class="none">No sūtra matches</li>';
+      res.hidden = false;
+    };
+    $('#aSearch').onkeydown = e => { if (e.key === 'Enter') { const a = res.querySelector('[data-go]'); if (a) { go(a.dataset.go); res.hidden = true; } } if (e.key === 'Escape') res.hidden = true; };
+    // the index of themes and adhikāras
+    let tab = 'themes';
+    const cards = () => { $('#aCards').innerHTML = (tab === 'themes' ? themes : adhikaras).map(r => `<a href="#" class="ash-card" data-go="${r.start}"><b>${esc(r.title)}</b><small>Sūtras ${r.start} — ${r.end}</small><span>${esc(r.desc)}</span></a>`).join(''); };
+    $('#aIndex').onclick = () => { $('#aIndexPanel').hidden = !$('#aIndexPanel').hidden; cards(); };
+    $('#aIndexPanel').querySelector('.ash-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; $('#aIndexPanel').querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); cards(); };
+    render();
   }
 
   show();
