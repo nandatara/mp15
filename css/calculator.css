@@ -121,3 +121,17 @@
 .libsave{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .libwide{min-height:38px;padding:0 10px;font:15px 'Share Tech Mono',monospace;color:var(--ink);background:#1d1b19;border:1px solid #4a443c;border-radius:6px;width:14em}
 .libfile{display:inline-flex;align-items:center;cursor:pointer}
+
+/* APL tab */
+.apl{display:flex;flex-direction:column;gap:10px}
+.aplbar{display:flex;flex-wrap:wrap;gap:3px}
+.aplk{min-width:30px;height:32px;padding:0 4px;font:18px 'APL385 Unicode','APL333','SImPL','DejaVu Sans Mono','Noto Sans Mono',monospace;color:var(--ink);background:#2a2622;border:1px solid #4a443c;border-radius:6px;cursor:pointer}
+.aplk:hover{background:#3a3226;border-color:var(--gold)}
+.aplsess{min-height:260px;max-height:460px;overflow:auto;padding:12px 14px;background:#141311;border:1px solid var(--line);border-radius:10px;font:16px/1.35 'APL385 Unicode','APL333','SImPL','DejaVu Sans Mono','Noto Sans Mono','Noto Sans Devanagari',monospace;white-space:pre;color:#e8e2d6}
+.apl-in{color:#9db8d9}
+.apl-out{color:#e8e2d6}
+.apl-err{color:#ff8a6a}
+.aplin{display:flex;gap:8px;align-items:flex-start}
+.aplprompt{font:15px 'DejaVu Sans Mono',monospace;color:var(--mute);padding-top:12px;min-width:0}
+.aplin textarea{flex:1;box-sizing:border-box;min-height:46px;padding:10px 14px;resize:none;font:18px/1.35 'APL385 Unicode','APL333','SImPL','DejaVu Sans Mono','Noto Sans Mono','Noto Sans Devanagari',monospace;color:var(--ink);background:#1d1b19;border:1px solid #4a443c;border-radius:8px}
+.aplin textarea:focus{outline:2px solid var(--gold);outline-offset:1px}

@@ -11,6 +11,7 @@ import { lcdCells, valueCells } from './display.js';
 import { mountSymbolic } from './symbolic-ui.js';
 import { mountGraph } from './graph-ui.js';
 import { mountLibrary } from './library-ui.js';
+import { mountApl } from './apl-ui.js';
 import { isCx, MATS } from '../core/state.js';
 import { isMat } from '../core/matref.js';
 
@@ -63,6 +64,7 @@ export function start() {
     if (pad.ui === 'symbolic') return mountSymbolic($('#pad'), () => { render(); save(); });
     if (pad.ui === 'graph') return mountGraph($('#pad'));
     if (pad.ui === 'library') return mountLibrary($('#pad'), () => { render(); save(); });
+    if (pad.ui === 'apl') return mountApl($('#pad'));
     $('#pad').innerHTML = pad.soon ? `<p class="soon">${pad.soon}.</p>` : pad.groups.map(g =>
       `<div class="pg"><h3>${g.name}</h3><div>${g.keys.map(k =>
         `<button class="pk" data-id="p:${pad.id}.${k.id}" title="${k.hint}"><b>${k.label}</b><small>${k.hint}</small></button>`).join('')}</div></div>`).join('');
@@ -157,7 +159,7 @@ export function start() {
     f: 'f', g: 'g', h: 'h', e: 'eex', E: 'eex', n: 'chs', x: 'xy', '^': 'yx', q: 'sqrt', r: 'rs' };
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target.closest('select,button:not(.k),input,summary')) return;
+    if (e.target.closest('select,button:not(.k),input,textarea,summary,[contenteditable]')) return;
     if (e.key === 'Escape') { S.shift = null; S.pend = null; render(); return; }
     const id = /^\d$/.test(e.key) ? e.key : KB[e.key]; if (!id) return;
     e.preventDefault();

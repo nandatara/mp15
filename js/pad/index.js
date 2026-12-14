@@ -25,6 +25,7 @@ export const PADS = [
   { id: 'sym', code: 57, title: 'Symbolic', ui: 'symbolic' },   // text entry, drawn by js/ui/symbolic-ui.js
   { id: 'graph', code: 60, title: 'Graph', ui: 'graph' },        // drawn by js/ui/graph-ui.js
   { id: 'lib', code: 61, title: 'Library', ui: 'library' },      // drawn by js/ui/library-ui.js
+  { id: 'apl', code: 63, title: 'APL', ui: 'apl' },              // drawn by js/ui/apl-ui.js
 ];
 
 /** Every pad key by op: { label, hint, code: [tabCode, number], op } */
