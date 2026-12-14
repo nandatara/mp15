@@ -155,7 +155,9 @@ test('sanskrit tab: the JSON bridge (Web.apln)', () => {
   assert.deepEqual(info.slice(0, 2), ['3.1', 'hu']);
   assert.deepEqual(C[0].map(c => c[0][0]), ['juhoti', 'juhutaH', 'juhvati']);
   const D = json('Web.Dhatus ⍬');
-  assert.equal(D.length, 8); assert.equal(D[0].length, 1110);
+  assert.equal(D.length, 13); assert.equal(D[0].length, 1110);
+  const i = D[0].indexOf('1.1151');
+  assert.deepEqual([D[8][i], D[9][i], D[10][i], D[11][i]], ['डुप॒चँ॑ष्', 'A', 'S', 'D']);
   const [ids, texts] = json('Web.Sutras ⍬');
   assert.equal(texts[ids.indexOf('6.1.87')], 'ād guṇaḥ');
 });

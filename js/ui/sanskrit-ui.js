@@ -17,6 +17,9 @@ const LAKARAS = [['law', 'लट्', 'present'], ['liw', 'लिट्', 'perfe
   ['viDiliN', 'विधिलिङ्', 'optative'], ['ASIrliN', 'आशीर्लिङ्', 'benedictive'], ['luN', 'लुङ्', 'aorist'], ['lfN', 'लृङ्', 'conditional']];
 const PADA = { P: 'परस्मैपदम्', A: 'आत्मनेपदम्', U: 'उभयपदम्' };
 const IT = { S: 'सेट्', A: 'अनिट्', V: 'वेट्' };
+const SVARA = { U: 'Udātta (उदात्त)', A: 'Anudātta (अनुदात्त)', S: 'Svarita (स्वरित)', '-': 'none' };
+const KARMA = { A: 'Akarmaka (अकर्मक)', S: 'Sakarmaka (सकर्मक)', D: 'Dvikarmaka (द्विकर्मक)', '?': 'not yet audited' };
+const txt = v => (Array.isArray(v) ? v.join('') : String(v ?? '')).trim();
 const NUM = ['एकवचनम्', 'द्विवचनम्', 'बहुवचनम्'];
 const NUM_EN = ['Singular', 'Dual', 'Plural'];
 
@@ -155,8 +158,8 @@ export function mountSanskrit(root) {
       const lk = LAKARAS.find(l => l[0] === st.lak);
       try {
         const [[ref, rt, upa, gana, dp, pada, artha], P] = call(`Web.Conj ${q(st.root)} ${q(st.lak)} ${q(st.pada)}`);
-        $('#stemTitle').textContent = `${upa} · ${lk[1]}`;
-        $('#rootMeta').textContent = `${ref} · ${rt} · gaṇa ${gana} · ${artha} · ${PADA[dp] || dp}; shown: ${PADA[pada]}${st.lak === 'lew' ? ' · chandas (Vedic)' : ''}`;
+        $('#stemTitle').textContent = `${txt(upa)} · ${lk[1]}`;
+        $('#rootMeta').textContent = [ref, txt(rt), `gaṇa ${gana}`, txt(artha), `${PADA[txt(dp)] || txt(dp)}; shown: ${PADA[txt(pada)]}`, st.lak === 'lew' ? 'chandas (Vedic)' : ''].filter(Boolean).join(' · ');
         const empty = P.every(r => r.every(c => !c.length));
         $('#declensionTable').innerHTML = empty ? `<p class="none">No forms: leṭ is made for the thematic gaṇas (1, 4, 6, 10) only.</p>` :
           `<table class="declension-table"><thead><tr><th>Puruṣa</th>${NUM_EN.map((n, i) => `<th>${NUM[i]}<br><small>${n}</small></th>`).join('')}</tr></thead><tbody>` +
@@ -173,12 +176,14 @@ export function mountSanskrit(root) {
   /* ---------- dhātupāṭha ---------- */
   function dhatuView() {
     if (!dhatus) {
-      const [ref, rootS, upaS, upaD, gana, pada, it, artha] = call('Web.Dhatus ⍬');
-      dhatus = ref.map((r, i) => ({ ref: r, rootSlp1: rootS[i], upaSlp1: upaS[i], upadesha: upaD[i], gana: gana[i], pada: pada[i], itClass: it[i], artha: artha[i] }));
+      const [ref, rootS, upaS, upaD, gana, pada, it, artha, upaAcc, rs, ts, karma, note] = call('Web.Dhatus ⍬');
+      dhatus = ref.map((r, i) => ({ ref: txt(r), rootSlp1: txt(rootS[i]), upaSlp1: txt(upaS[i]), upadesha: txt(upaAcc[i]) || txt(upaD[i]), upaPlain: txt(upaD[i]),
+        gana: gana[i], pada: txt(pada[i]), itClass: txt(it[i]), artha: txt(artha[i]),
+        rootSvara: txt(rs[i]), tagSvara: txt(ts[i]), karma: txt(karma[i]), note: txt(note[i]) }));
     }
     const body = $('#sktBody');
     body.innerHTML = `<p id="dhatuStatus"></p>
-      <input type="search" id="dSearch" placeholder="Search dhātu, SLP1, reference, meaning" aria-label="Search dhātus">
+      <input type="search" id="dSearch" placeholder="Search dhātu, SLP1, reference, meaning, notes" aria-label="Search dhātus">
       <select id="dGana" aria-label="Filter by gaṇa"><option value="">All gaṇas</option></select>
       <select id="dPada" aria-label="Filter by pada"><option value="">All padas</option><option value="P">Parasmaipada</option><option value="A">Ātmanepada</option><option value="U">Ubhayapada</option></select>
       <select id="dIt" aria-label="Filter by iṭ class"><option value="">All iṭ classes</option><option value="S">Seṭ (सेट्)</option><option value="A">Aniṭ (अनिट्)</option><option value="V">Veṭ (वेट्)</option></select>
@@ -196,7 +201,7 @@ export function mountSanskrit(root) {
       `<p class="gana-stats">Gaṇa distribution: ${ganas.map(g => `${g}: ${count('gana', g)}`).join(' | ')}</p>`;
     const tbody = body.querySelector('tbody'), details = $('#dhatuDetails'), pageSize = 25;
     let page = 0, matches = [];
-    const hay = d => `${d.ref} ${d.upadesha} ${d.upaSlp1} ${d.rootSlp1} ${d.artha}`;
+    const hay = d => `${d.ref} ${d.upadesha} ${d.upaPlain} ${d.upaSlp1} ${d.rootSlp1} ${d.artha} ${d.note}`;
     function apply() {
       const s = $('#dSearch').value.trim(), g = $('#dGana').value, p = $('#dPada').value, i = $('#dIt').value;
       matches = dhatus.filter(d => (!s || hay(d).includes(s)) && (!g || String(d.gana) === g) && (!p || d.pada === p) && (!i || d.itClass === i));
@@ -217,6 +222,9 @@ export function mountSanskrit(root) {
       const d = dhatus.find(x => x.ref === b.dataset.ref);
       const fields = [['Reference', d.ref], ['Gaṇa', d.gana], ['Upadeśa', `${d.upadesha} (${d.upaSlp1})`], ['Root (SLP1)', d.rootSlp1],
         ['Artha', d.artha], ['Pada', `${PADA[d.pada] || ''} (${d.pada})`], ['Iṭ class', `${IT[d.itClass] || ''} (${d.itClass})`]];
+      const code = (map, v) => (v ? `${map[v] || v} (${v})` : '');
+      if (d.rootSvara || d.tagSvara || d.karma) fields.push(['Root accent', code(SVARA, d.rootSvara)], ['Anubandha accent', code(SVARA, d.tagSvara)], ['Karma', code(KARMA, d.karma)]);
+      if (d.note) fields.push(['Notes', d.note]);
       const padas = d.pada === 'U' ? ['P', 'A'] : [''];
       details.innerHTML = `<button type="button" class="dhatu-close">✕ Close</button><h3>${esc(d.upadesha)} — ${esc(d.rootSlp1)} (${esc(d.ref)})</h3>
         <dl class="dhatu-fields">${fields.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>

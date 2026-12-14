@@ -315,6 +315,15 @@ python tools/make-dhatu.py <folder>
 
 It writes `apl/sanskrit/Dhatu.apln`, converting the Devanagari upadeśa to SLP1 (with `~` for the anunāsika it).
 
+Your browser page's `dhatu-699-full.json` adds what the arrays don't have: the upadeśa with its accents, the root's accent, the accent of the it, karma and notes. Give it as a second argument, or add it to the `Dhatu.apln` that is already there:
+
+```
+python tools/make-dhatu.py <folder> data\dhatu-699-full.json
+python tools/make-dhatu.py --json data\dhatu-699-full.json
+```
+
+The entries are matched by reference. The JSON's 699 roots all agree with the arrays in root, gaṇa, pada and iṭ class; the other 411 roots (curādi) are left blank in the new arrays `UPADEVA RSVARA TSVARA KARMA NOTE`.
+
 Still to come:
 - Smaller rules: 6.4.116–118 (*jahāti/jahīhi*), 8.2.75 (*aruṇaḥ*), 6.1.59 (*atrāpsīt*), the gaṇa-2 specials vid, mṛj, śās, cakṣ, jāgṛ.
 - 6.4.47 (*bharkṣyati*), 7.2.42–44, and the other optional iṭ rules.

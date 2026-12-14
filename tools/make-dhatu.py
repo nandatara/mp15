@@ -1,12 +1,40 @@
 #!/usr/bin/env python3
 import re, os, sys
 # Rebuild apl/sanskrit/Dhatu.apln from the DhatuPatha arrays exported from Dyalog (array notation, .apla files).
-# Usage:  python tools/make-dhatu.py <folder with Root.*.apla, Upadesha.*.apla, Gana, Pada, ItClass, Ref, Artha>
-# Example: python tools/make-dhatu.py C:\Users\taran\Documents\Projects\aplan\DhatuPatha
-D=sys.argv[1] if len(sys.argv)>1 else 'aplan/DhatuPatha'
+# Usage:  python tools/make-dhatu.py <folder with Root.*.apla, Upadesha.*.apla, Gana, Pada, ItClass, Ref, Artha> [dhatu-full.json]
+#         python tools/make-dhatu.py --json <dhatu-full.json>
+# Example: python tools/make-dhatu.py C:\Users\taran\Documents\Projects\aplan\DhatuPatha data\dhatu-699-full.json
+# The JSON (the browser page's data/dhatu-699-full.json) adds the accented upadeśa, the two accents, karma and notes,
+# matched by reference. With --json alone, they are added to the Dhatu.apln that is already there.
+import json
 HERE=os.path.dirname(os.path.abspath(__file__))
+OUT=os.path.join(HERE,'..','apl','sanskrit','Dhatu.apln')
+args=sys.argv[1:]
+JS=None
+if args and args[0]=='--json': JS=args[1]; D=None
+else: D=args[0] if args else 'aplan/DhatuPatha'; JS=args[1] if len(args)>1 else None
 f=lambda p:open(os.path.join(D,[x for x in os.listdir(D) if x.startswith(p+'.')][0]),encoding='utf8').read()
 strs=lambda t:re.findall(r"'((?:[^']|'')*)'",t)
+q=lambda s:"'"+s.replace("'","''")+"'"
+EXTRA='⍝ from the JSON'
+def extra(Rf):
+    if not JS: return []
+    J={d['ref']:d for d in json.load(open(JS,encoding='utf8'))}
+    g=lambda k,r,dflt:str(J[r].get(k,dflt)) if r in J else dflt
+    one=lambda k:q(''.join((g(k,r,' ')+' ')[0] for r in Rf))
+    print(f'{sum(r in J for r in Rf)} of {len(Rf)} roots matched in {os.path.basename(JS)}')
+    return [EXTRA+": UPADEVA the upadeśa with accents; RSVARA root accent, TSVARA accent of the it ('U' 'A' 'S', '-' none);",
+            EXTRA+": KARMA 'A' akarmaka 'S' sakarmaka 'D' dvikarmaka '?' not yet; NOTE notes. A blank means not in the JSON.",
+            "    UPADEVA←("+' '.join(q(g('upadesha',r,'')) for r in Rf)+")",
+            "    RSVARA←"+one('rootSvara'), "    TSVARA←"+one('tagSvara'), "    KARMA←"+one('karma'),
+            "    NOTE←("+' '.join(q(g('note',r,'')) for r in Rf)+")"]
+if D is None:
+    old=[l for l in open(OUT,encoding='utf8').read().split('\n') if not l.startswith(EXTRA) and not l.lstrip().startswith(('UPADEVA←','RSVARA←','TSVARA←','KARMA←','NOTE←'))]
+    Rf=strs([l for l in old if l.lstrip().startswith('REF←')][0])
+    i=[k for k,l in enumerate(old) if l.lstrip().startswith('Find←')][0]
+    new=old[:i]+extra(Rf)+old[i:]
+    open(OUT,'w',encoding='utf8',newline='\n').write('\n'.join(new).rstrip('\n')+'\n')
+    print('Dhatu.apln updated'); sys.exit()
 R=strs(f('Root')); U=strs(f('Upadesha')); Rf=strs(f('Ref')); A=strs(f('Artha'))
 G=f('Gana').split(); P=f('Pada').strip("'\n "); I=f('ItClass').strip("'\n ")
 V={'अ':'a','आ':'A','इ':'i','ई':'I','उ':'u','ऊ':'U','ऋ':'f','ॠ':'F','ऌ':'x','ॡ':'X','ए':'e','ऐ':'E','ओ':'o','औ':'O'}
@@ -30,7 +58,6 @@ def slp(w):
         elif ch in '॒॑ ': pass
         i+=1
     return ''.join(o)
-q=lambda s:"'"+s.replace("'","''")+"'"
 n=len(R)
 out=[':Namespace Dhatu','    ⎕IO←0 ⋄ ⎕ML←1',
 "⍝ Dhatu — the Dhātupāṭha entries of the earlier workspace (DhatuPatha namespace), in SLP1.   (MP-15 Sanskrit workspace)",
@@ -46,8 +73,9 @@ out=[':Namespace Dhatu','    ⎕IO←0 ⋄ ⎕ML←1',
 "    PADA←"+q(P),
 "    IT←"+q(I),
 "    ARTHA←("+' '.join(q(x) for x in A)+")",
+*extra(Rf),
 "    Find←{r←⍸(ROOT∊⊂⍵)∨REF∊⊂⍵ ⋄ r}",
 "    Entry←{(⍵⊃REF)(⍵⊃ROOT)(⍵⊃UPA)(⍵⊃GANA)(⍵⊃PADA)(⍵⊃IT)}",
 ':EndNamespace']
-open(os.path.join(HERE,'..','apl','sanskrit','Dhatu.apln'),'w',encoding='utf8',newline='\n').write('\n'.join(out)+'\n')
+open(OUT,'w',encoding='utf8',newline='\n').write('\n'.join(out)+'\n')
 print(f'{n} roots written to apl/sanskrit/Dhatu.apln')

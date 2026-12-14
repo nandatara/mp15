@@ -8,17 +8,22 @@
 ⍝ Decl stem gender: an 8 × 3 table, each cell a list of forms
     Decl←{(s g)←⍵ ⋄ ⎕JSON(#.Varna.Deva s)({Form¨#.Subanta.Cell s g,⍵}¨⍳8 3)}
 
+⍝ the upadeśa in Devanagari, with its accents when the data has them
+    Upa←{u←,⍵⊃#.Dhatu.UPA ⋄ 0=#.Dhatu.⎕NC'UPADEVA':#.Varna.Deva u ⋄ a←,⍵⊃#.Dhatu.UPADEVA ⋄ 0=≢a:#.Varna.Deva u ⋄ a}
+
 ⍝ Conj root lakāra pada: root is a name (SLP1) or a reference such as '2.60'; pada '' takes the Dhātupāṭha's
     Conj←{
         (r lak pada)←⍵ ⋄ ix←#.Tinanta.Index r
         pada←{0=≢⍵:#.Tinanta.Pada ix ⋄ ⊃⍵}pada
         cells←{Form¨#.Tinanta.Cell ix lak pada,⍵}¨⍳3 3
-        info←(ix⊃#.Dhatu.REF)(,ix⊃#.Dhatu.ROOT)(#.Varna.Deva,ix⊃#.Dhatu.UPA)(ix⊃#.Dhatu.GANA)(,ix⊃#.Dhatu.PADA)(,pada)(,ix⊃#.Dhatu.ARTHA)
+        info←(ix⊃#.Dhatu.REF)(,ix⊃#.Dhatu.ROOT)(Upa ix)(ix⊃#.Dhatu.GANA)(,ix⊃#.Dhatu.PADA)(,pada)(,ix⊃#.Dhatu.ARTHA)
         ⎕JSON info cells
     }
 
-⍝ the Dhātupāṭha as columns: ref root upadeśa(SLP1) upadeśa(Devanagari) gaṇa pada iṭ artha
-    Dhatus←{D←#.Dhatu ⋄ ⎕JSON D.REF(,¨D.ROOT)(,¨D.UPA)(#.Varna.Deva∘,¨D.UPA)D.GANA(,¨D.PADA)(,¨D.IT)(,¨D.ARTHA)}
+⍝ the Dhātupāṭha as columns: ref root upadeśa(SLP1) upadeśa(Devanagari) gaṇa pada iṭ artha,
+⍝ then, where the data has them: upadeśa with accents, root accent, accent of the it, karma, notes
+    Dhatus←{D←#.Dhatu ⋄ x←{0=D.⎕NC ⍵:(≢D.REF)⍴⊂'' ⋄ ,¨⍎'#.Dhatu.',⍵}
+        ⎕JSON D.REF(,¨D.ROOT)(,¨D.UPA)(#.Varna.Deva∘,¨D.UPA)D.GANA(,¨D.PADA)(,¨D.IT)(,¨D.ARTHA),x¨'UPADEVA' 'RSVARA' 'TSVARA' 'KARMA' 'NOTE'}
 
 ⍝ the sūtra texts that the rule tables carry
     Sutras←{⎕JSON(#.Rules.RULES.id,#.Hal.HALRULES.id,#.Subanta.SUPRULES.id)(#.Rules.RULES.text,#.Hal.HALRULES.text,#.Subanta.SUPRULES.text)}
