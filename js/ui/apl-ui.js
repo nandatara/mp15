@@ -4,7 +4,7 @@
 import { Interp } from '../apl/interp.js';
 import { NS, asArr, isNS } from '../apl/array.js';
 import { sys } from '../apl/fn.js';
-import { loadWorkspace } from '../apl/workspace.js';
+import { loadWorkspace, loadScript } from '../apl/workspace.js';
 
 /* the loaded workspace's files are kept in IndexedDB, so the workspace comes back on the next visit */
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open('mp15-apl', 1); r.onupgradeneeded = () => r.result.createObjectStore('ws'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -129,8 +129,25 @@ export function mountApl(root) {
       case 'ns': transcript.push({ kind: 'out', text: names(v => v.k === 'A' && asArr(v.v).shape.length === 0 && isNS(asArr(v.v).data[0])) || ns.path() }); break;
       case 'erase': args.forEach(a => ns.vars.delete(a)); break;
       case 'cls': transcript = []; break;
+      case 'load':
+        if ((args[0] || '').toLowerCase() === 'sanskrit') { loadSanskrit(); break; }
+        transcript.push({ kind: 'err', text: ')load sanskrit loads the Sanskrit engine; use Load workspace folder… for your own workspace' }); break;
       default: transcript.push({ kind: 'err', text: `Unknown command )${cmd}` });
     }
+  }
+  // the Sanskrit engine: Dyalog namespace scripts in apl/sanskrit, loaded in dependency order
+  async function loadSanskrit() {
+    const t0 = performance.now(), failed = [];
+    transcript.push({ kind: 'out', text: 'Loading the Sanskrit engine…' }); draw();
+    try {
+      for (const f of ['Varna', 'Rules', 'Sandhi']) {
+        const res = await fetch(new URL(`../../apl/sanskrit/${f}.apln`, import.meta.url));
+        if (!res.ok) throw new Error(`${f}.apln: HTTP ${res.status}`);
+        failed.push(...loadScript(I, '', await res.text()));
+      }
+      transcript.push({ kind: failed.length ? 'err' : 'out', text: `Varna Rules Sandhi loaded in ${Math.round(performance.now() - t0)} ms` + (failed.length ? `; failed: ${failed.join(' ')}` : '') + `.  Try:  'deva' Sandhi.Show 'indra'` });
+    } catch (e) { transcript.push({ kind: 'err', text: e.message || String(e) }); }
+    draw();
   }
   async function useFiles(files, name, keep) {
     const info = $('#aplwsinfo'); info.textContent = `Loading ${files.length} files…`;

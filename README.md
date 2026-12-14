@@ -137,6 +137,7 @@ mp15/
 | 9a ✅ | Series tab: Fourier (full, cosine, sine), Legendre, Chebyshev, Hermite, Laguerre and Fourier–Bessel expansions of any program, partial sums Σ(x), Σₙ(x); Bessel zeros jν,k, j′ν,k and Pₗᵐ(x) on Special functions; exact FOURIER and LEGENDRE on the Symbolic tab; handbook sections on series and on Jackson’s electrodynamics |
 | 10a ✅ | APL tab: a Dyalog-compatible APL interpreter (`js/apl/`): nested arrays, the primitive functions and operators (¨ ⍨ / \ ∘ . ⍣ ⍤ ⍥ @ ⌸), dfns with guards and error guards, traditional functions with :If/:For/:While/:Repeat/:Select/:Trap and labels, namespaces with dot syntax, ⎕IO ⎕NS ⎕NL ⎕NC ⎕EX ⎕SIGNAL ⎕JSON ⎕R ⎕S ⎕UCS ⎕C; session with language bar and backtick keyboard |
 | 10b ✅ | APL workspaces: Dyalog 20 array notation (`( ⋄ )`, `[ ⋄ ]`, `(name: value)`), `ref.(expr)` and member access over arrays of refs; Load workspace folder (functions .aplf/.aplo, arrays .apla), kept in the browser and restored on the next visit |
+| 10c ✅ | Sanskrit engine, layer 1 (`apl/sanskrit/`, Dyalog namespace scripts): the varṇa layer (sound features, pratyāhāras computed from the Māheśvara sūtras, savarṇa, guṇa, vṛddhi, antaratama) and vowel sandhi 6.1.77–6.1.130 as a table of rules run by one engine (apavāda, 1.4.2, optional rules, prohibitions), with derivations; `)load sanskrit` in the APL tab |
 
 ## Credits
 

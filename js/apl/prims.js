@@ -339,6 +339,10 @@ function indexOf(a, w) {
     };
     return new Arr(w.shape.slice(), w.data.map(look));
   }
+  if (k === 0) {   // a vector: compare items with items
+    const res = w.data.map(c => { const j = a.data.findIndex(x => match(x, c, ct())); return (j < 0 ? n : j) + IO(); });
+    return new Arr(w.shape.slice(), res);
+  }
   const res = wc.cells.map(c => { const j = cs.findIndex(x => match(x, c, ct())); return (j < 0 ? n : j) + IO(); });
   return new Arr(wc.frame.slice(), res);
 }

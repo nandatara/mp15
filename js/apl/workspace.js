@@ -50,3 +50,37 @@ export function loadWorkspace(I, files, { io = 0, onProgress } = {}) {
   sys.IO = io; void prevIO;
   return { functions: fns.length, arrays: data.length, failed };
 }
+
+/**
+ * Run a script file into namespace `nsName` (created under # if needed): assignments and dfns, which may
+ * span lines until their brackets close, and traditional functions between ∇ lines.
+ */
+export function loadScript(I, nsName, text) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  // a Dyalog namespace script names its own namespace
+  const head = lines.findIndex(l => l.trim());
+  const m0 = head >= 0 && /^\s*:Namespace\s+([A-Za-z_∆⍙][\w∆⍙]*)/i.exec(lines[head]);
+  if (m0) { nsName = m0[1]; lines[head] = ''; const end = lines.map(l => /^\s*:EndNamespace/i.test(l)).lastIndexOf(true); if (end >= 0) lines[end] = ''; }
+  const ns = ensureNS(I, nsName), failed = [];
+  const depth = s => { let d = 0, q = false; for (const c of s) { if (c === "'") q = !q; else if (!q) { if (c === '⍝') break; if ('({['.includes(c)) d++; else if (')}]'.includes(c)) d--; } } return d; };
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim() || /^\s*⍝/.test(line)) { i++; continue; }
+    if (/^\s*∇/.test(line)) {
+      const body = [line.replace(/^\s*∇\s*/, ' ')]; i++;
+      while (i < lines.length && !/^\s*∇\s*$/.test(lines[i])) body.push(lines[i++]);
+      i++;
+      try { I.defineSource(body, ns); } catch (e) { failed.push(`${nsName}: ${body[0].trim()}: ${e.message}`); }
+      continue;
+    }
+    const chunk = [line]; let d = depth(line); i++;
+    while (d > 0 && i < lines.length) { chunk.push(lines[i]); d += depth(lines[i]); i++; }
+    try {
+      const src = chunk.join('\n'), m = /^\s*([A-Za-z_∆⍙][\w∆⍙¯]*)\s*←\s*\{/.exec(src);
+      I.executeText(src, { frame: null, ns });
+      if (m) { const v = ns.vars.get(m[1]); if (v && v.k === 'F') v.f.src = chunk; }
+    } catch (e) { failed.push(`${nsName}: ${chunk[0].trim().slice(0, 60)}: ${e.message}${e.where ? ' — ' + e.where : ''}`); }
+  }
+  return failed;
+}

@@ -1,0 +1,67 @@
+:Namespace Rules
+    ⎕IO←0 ⋄ ⎕ML←1
+⍝ Rules — the vowel-sandhi sūtras 6.1.77–6.1.130 as data.          (MP-15 Sanskrit workspace)
+⍝ One entry per sūtra (a sūtra with two conditions has two entries):
+⍝   left, right   the sound before and after the boundary: a pratyāhāra ('ik'), '=' and the sounds
+⍝                 themselves ('=aA'), or '' for any sound
+⍝   ltags, rtags  tags the words must carry: groups separated by spaces, alternatives by |, ! for "not"
+⍝   test          an extra condition, by name (see Sandhi.TESTS)
+⍝   kind          'vidhi' an operation; 'na' a prohibition: it only removes the rules it blocks
+⍝   op            the operation (see Sandhi.OPS)
+⍝   opt           1 if optional (vā, vibhāṣā, the view of one teacher): both outcomes are given
+⍝   blocks        rules this one overrides as an apavāda even though it comes earlier
+⍝ When two rules still apply, 1.4.2 vipratiṣedhe paraṃ kāryam: the later sūtra wins.
+
+    RULES←(
+     (id:'6.1.77'  ⋄ text:'iko yaṇ aci'                       ⋄ left:'ik'  ⋄ right:'ac'  ⋄ ltags:''                        ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'yan'         ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.78'  ⋄ text:'eco ''yavāyāvaḥ'                   ⋄ left:'ec'  ⋄ right:'ac'  ⋄ ltags:''                        ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'ayadi'       ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.87'  ⋄ text:'ād guṇaḥ'                          ⋄ left:'=aA' ⋄ right:'ac'  ⋄ ltags:''                        ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'guna'        ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.88'  ⋄ text:'vṛddhir eci'                       ⋄ left:'=aA' ⋄ right:'ec'  ⋄ ltags:''                        ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'vrddhi'      ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.89'  ⋄ text:'etyedhatyūṭhsu'                    ⋄ left:'=aA' ⋄ right:'ec'  ⋄ ltags:''                        ⋄ rtags:'IN|EDH'            ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'vrddhi'      ⋄ opt:0 ⋄ blocks:'6.1.94')
+     (id:'6.1.89'  ⋄ text:'etyedhatyūṭhsu'                    ⋄ left:'=aA' ⋄ right:'=U'  ⋄ ltags:''                        ⋄ rtags:'UTH'               ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'vrddhi'      ⋄ opt:0 ⋄ blocks:'6.1.94')
+     (id:'6.1.90'  ⋄ text:'āṭaś ca'                           ⋄ left:'=aA' ⋄ right:'ac'  ⋄ ltags:'AAT'                     ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'vrddhi'      ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.91'  ⋄ text:'upasargād ṛti dhātau'              ⋄ left:'=aA' ⋄ right:'=f'  ⋄ ltags:'UPASARGA'                ⋄ rtags:'DHATU|SUPDHATU'    ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'vrddhi'      ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.93'  ⋄ text:'auto ''mśasoḥ'                     ⋄ left:'=o'  ⋄ right:'=a'  ⋄ ltags:''                        ⋄ rtags:'AM|SHAS'           ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'aa'          ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.94'  ⋄ text:'eṅi pararūpam'                     ⋄ left:'=aA' ⋄ right:'eN'  ⋄ ltags:'UPASARGA'                ⋄ rtags:'DHATU|SUPDHATU'    ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'pararupa'    ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.95'  ⋄ text:'omāṅoś ca'                         ⋄ left:'=aA' ⋄ right:'=o'  ⋄ ltags:''                        ⋄ rtags:'OM'                ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'pararupa'    ⋄ opt:0 ⋄ blocks:'6.1.101')
+     (id:'6.1.95'  ⋄ text:'omāṅoś ca'                         ⋄ left:'=aA' ⋄ right:'ac'  ⋄ ltags:''                        ⋄ rtags:'AANG'              ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'pararupa'    ⋄ opt:0 ⋄ blocks:'6.1.101')
+     (id:'6.1.96'  ⋄ text:'usy apadāntāt'                     ⋄ left:'=aA' ⋄ right:'=u'  ⋄ ltags:'APADANTA'                ⋄ rtags:'US'                ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'pararupa'    ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.97'  ⋄ text:'ato guṇe'                          ⋄ left:'=a'  ⋄ right:'=aeo' ⋄ ltags:'APADANTA'               ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'pararupa'    ⋄ opt:0 ⋄ blocks:'6.1.101')
+     (id:'6.1.98'  ⋄ text:'avyaktānukaraṇasyāta itau'         ⋄ left:''    ⋄ right:'=i'  ⋄ ltags:'AVYAKTA_ANUKARANA'       ⋄ rtags:'ITI'               ⋄ test:'endsAt'    ⋄ kind:'vidhi' ⋄ op:'atpara'      ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.99'  ⋄ text:'nāmreḍitasyāntyasya tu vā'         ⋄ left:''    ⋄ right:'=i'  ⋄ ltags:'AVYAKTA_ANUKARANA AMREDITA' ⋄ rtags:'ITI'            ⋄ test:'endsAt'    ⋄ kind:'na'    ⋄ op:''            ⋄ opt:0 ⋄ blocks:'6.1.98')
+     (id:'6.1.99'  ⋄ text:'nāmreḍitasyāntyasya tu vā'         ⋄ left:''    ⋄ right:'=i'  ⋄ ltags:'AVYAKTA_ANUKARANA AMREDITA' ⋄ rtags:'ITI'            ⋄ test:'endsAt'    ⋄ kind:'vidhi' ⋄ op:'tdrop'       ⋄ opt:1 ⋄ blocks:'')
+     (id:'6.1.100' ⋄ text:'nityam āmreḍite ḍāci'              ⋄ left:''    ⋄ right:''    ⋄ ltags:'AVYAKTA_ANUKARANA'       ⋄ rtags:'AMREDITA DAC'      ⋄ test:'endsAt'    ⋄ kind:'vidhi' ⋄ op:'tpara'       ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.101' ⋄ text:'akaḥ savarṇe dīrghaḥ'              ⋄ left:'ak'  ⋄ right:'ac'  ⋄ ltags:''                        ⋄ rtags:''                  ⋄ test:'savarna'   ⋄ kind:'vidhi' ⋄ op:'dirgha'      ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.102' ⋄ text:'prathamayoḥ pūrvasavarṇaḥ'         ⋄ left:'ak'  ⋄ right:'ac'  ⋄ ltags:''                        ⋄ rtags:'PRATHAMA|DVITIYA'  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'purvasavarna' ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.103' ⋄ text:'tasmāc chaso naḥ puṃsi'            ⋄ left:'ak'  ⋄ right:'ac'  ⋄ ltags:'PUMS'                    ⋄ rtags:'SHAS'              ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'purvasavarnan' ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.104' ⋄ text:'nādici'                            ⋄ left:'=aA' ⋄ right:'ic'  ⋄ ltags:''                        ⋄ rtags:'PRATHAMA|DVITIYA'  ⋄ test:''          ⋄ kind:'na'    ⋄ op:''            ⋄ opt:0 ⋄ blocks:'6.1.102 6.1.103')
+     (id:'6.1.105' ⋄ text:'dīrghāj jasi ca'                   ⋄ left:'ak'  ⋄ right:'ic'  ⋄ ltags:''                        ⋄ rtags:'PRATHAMA|DVITIYA'  ⋄ test:'dirghaLeft' ⋄ kind:'na'   ⋄ op:''            ⋄ opt:0 ⋄ blocks:'6.1.102 6.1.103')
+     (id:'6.1.105' ⋄ text:'dīrghāj jasi ca'                   ⋄ left:''    ⋄ right:'ac'  ⋄ ltags:''                        ⋄ rtags:'JAS'               ⋄ test:'dirghaLeft' ⋄ kind:'na'   ⋄ op:''            ⋄ opt:0 ⋄ blocks:'6.1.102 6.1.103')
+     (id:'6.1.106' ⋄ text:'vā chandasi'                       ⋄ left:'ak'  ⋄ right:'ic'  ⋄ ltags:''                        ⋄ rtags:'PRATHAMA|DVITIYA CHANDAS' ⋄ test:'dirghaLeft' ⋄ kind:'na' ⋄ op:''        ⋄ opt:1 ⋄ blocks:'6.1.105')
+     (id:'6.1.106' ⋄ text:'vā chandasi'                       ⋄ left:''    ⋄ right:'ac'  ⋄ ltags:''                        ⋄ rtags:'JAS CHANDAS'       ⋄ test:'dirghaLeft' ⋄ kind:'na'   ⋄ op:''            ⋄ opt:1 ⋄ blocks:'6.1.105')
+     (id:'6.1.107' ⋄ text:'ami pūrvaḥ'                        ⋄ left:'ak'  ⋄ right:'=a'  ⋄ ltags:''                        ⋄ rtags:'AM'                ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'purvarupa'   ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.108' ⋄ text:'samprasāraṇāc ca'                  ⋄ left:'ik'  ⋄ right:'ac'  ⋄ ltags:'SAMPRASARANA'            ⋄ rtags:'SAME_ANGA'         ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'purvarupa'   ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.109' ⋄ text:'eṅaḥ padāntād ati'                 ⋄ left:'eN'  ⋄ right:'=a'  ⋄ ltags:'PADANTA'                 ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'avagraha'    ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.110' ⋄ text:'ṅasiṅasoś ca'                      ⋄ left:'eN'  ⋄ right:'=a'  ⋄ ltags:''                        ⋄ rtags:'NGASI|NGAS'        ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'purvarupa'   ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.111' ⋄ text:'ṛta ut'                            ⋄ left:'=fx' ⋄ right:'=a'  ⋄ ltags:''                        ⋄ rtags:'NGASI|NGAS'        ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'ut'          ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.112' ⋄ text:'khyatyāt parasya'                  ⋄ left:'=iI' ⋄ right:'=a'  ⋄ ltags:''                        ⋄ rtags:'NGASI|NGAS'        ⋄ test:'khyatya'   ⋄ kind:'vidhi' ⋄ op:'utpara'      ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.113' ⋄ text:'ato ror aplutād aplute'            ⋄ left:'=a'  ⋄ right:'=a'  ⋄ ltags:'RU !PLUTA'               ⋄ rtags:'!PLUTA'            ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'ru'          ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.114' ⋄ text:'haśi ca'                           ⋄ left:'=a'  ⋄ right:'haS' ⋄ ltags:'RU !PLUTA'               ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'ru'          ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.115' ⋄ text:'prakṛtyāntaḥpādam avyapare'        ⋄ left:'eN'  ⋄ right:'=a'  ⋄ ltags:''                        ⋄ rtags:'ANTAH_PADA'        ⋄ test:'avyapara'  ⋄ kind:'vidhi' ⋄ op:'prakrti'     ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.116' ⋄ text:'avyādavadyādavakramuravratāyamavantvavasyuṣu ca' ⋄ left:'eN' ⋄ right:'=a' ⋄ ltags:''           ⋄ rtags:'ANTAH_PADA S61116' ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'prakrti'     ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.117' ⋄ text:'yajuṣy uraḥ'                       ⋄ left:'eN'  ⋄ right:'=a'  ⋄ ltags:'URAS'                    ⋄ rtags:'YAJUS'             ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'prakrti'     ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.118' ⋄ text:'āpojuṣāṇovṛṣṇovarṣiṣṭhe ''mbe ''mbāle ''mbike pūrve' ⋄ left:'eN' ⋄ right:'=a' ⋄ ltags:'S61118|S61118_AMB' ⋄ rtags:'YAJUS'   ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'prakrti'     ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.119' ⋄ text:'aṅga ity ādau ca'                  ⋄ left:'eN'  ⋄ right:'=a'  ⋄ ltags:''                        ⋄ rtags:'YAJUS'             ⋄ test:'anga'      ⋄ kind:'vidhi' ⋄ op:'prakrti'     ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.120' ⋄ text:'anudātte ca kudhapare'             ⋄ left:'eN'  ⋄ right:'=a'  ⋄ ltags:''                        ⋄ rtags:'ANUDATTA YAJUS'    ⋄ test:'kudhapara' ⋄ kind:'vidhi' ⋄ op:'prakrti'     ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.121' ⋄ text:'avapathāsi ca'                     ⋄ left:'eN'  ⋄ right:'=a'  ⋄ ltags:''                        ⋄ rtags:'ANUDATTA YAJUS S61121' ⋄ test:''      ⋄ kind:'vidhi' ⋄ op:'prakrti'     ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.122' ⋄ text:'sarvatra vibhāṣā goḥ'              ⋄ left:'eN'  ⋄ right:'=a'  ⋄ ltags:'GO PADANTA'              ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'prakrti'     ⋄ opt:1 ⋄ blocks:'')
+     (id:'6.1.123' ⋄ text:'avaṅ sphoṭāyanasya'                ⋄ left:'eN'  ⋄ right:'ac'  ⋄ ltags:'GO PADANTA'              ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'avan'        ⋄ opt:1 ⋄ blocks:'')
+     (id:'6.1.124' ⋄ text:'indre ca'                          ⋄ left:'eN'  ⋄ right:'ac'  ⋄ ltags:'GO PADANTA'              ⋄ rtags:'INDRA'             ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'avan'        ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.125' ⋄ text:'plutapragṛhyā aci nityam'          ⋄ left:''    ⋄ right:'ac'  ⋄ ltags:'PLUTA|PRAGRHYA'          ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'prakrti'     ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.126' ⋄ text:'āṅo ''nunāsikaś chandasi'          ⋄ left:'=A'  ⋄ right:'ac'  ⋄ ltags:'ANG'                     ⋄ rtags:'CHANDAS'           ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'anunasika'   ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.127' ⋄ text:'iko ''savarṇe śākalyasya hrasvaś ca' ⋄ left:'ik' ⋄ right:'ac'  ⋄ ltags:'PADANTA'                 ⋄ rtags:''                  ⋄ test:'asavarna'  ⋄ kind:'vidhi' ⋄ op:'prakrtihrasva' ⋄ opt:1 ⋄ blocks:'')
+     (id:'6.1.128' ⋄ text:'ṛty akaḥ'                          ⋄ left:'ak'  ⋄ right:'=f'  ⋄ ltags:'PADANTA'                 ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'vidhi' ⋄ op:'prakrtihrasva' ⋄ opt:1 ⋄ blocks:'')
+     (id:'6.1.129' ⋄ text:'aplutavad upasthite'               ⋄ left:''    ⋄ right:'ac'  ⋄ ltags:'PLUTA !PRAGRHYA'         ⋄ rtags:'UPASTHITA'         ⋄ test:''          ⋄ kind:'na'    ⋄ op:''            ⋄ opt:0 ⋄ blocks:'6.1.125')
+     (id:'6.1.130' ⋄ text:'ī3 cākravarmaṇasya'                ⋄ left:'=I'  ⋄ right:'ac'  ⋄ ltags:'PLUTA !PRAGRHYA'         ⋄ rtags:''                  ⋄ test:''          ⋄ kind:'na'    ⋄ op:''            ⋄ opt:1 ⋄ blocks:'6.1.125')
+    )
+:EndNamespace

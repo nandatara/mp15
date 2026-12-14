@@ -137,6 +137,11 @@ export class Interp {
     while (i < toks.length) {
       const tk = toks[i];
       const next = toks[i + 1];
+      // structured assignment: a (b c) d ← …  (only names and parentheses up to ←)
+      if ((tk.t === '(' || tk.t === 'name') && (out.length === 0 || out[out.length - 1].k === '←')) {
+        const st = parseTarget(toks, i);
+        if (st && (st.list.length > 1 || Array.isArray(st.list[0]))) { const nm = st.list.length === 1 ? st.list[0] : st.list; out.push({ k: 'names', names: nm }); i = st.end; continue; }
+      }
       switch (tk.t) {
         case 'num': out.push(A(scalar(tk.v))); i++; break;
         case 'zilde': out.push(A(new Arr([0], []))); i++; break;
@@ -391,9 +396,12 @@ export class Interp {
       case 'sysname': this.setSys(tgt.name, val.v, ctx); return;
       case 'member': this.bind(tgt.ns.vars, tgt.name, val, tgt.ns); return;
       case 'names': {
-        const v = asArr(val.v);
-        if (v.data.length !== tgt.names.length && v.data.length !== 1) lengthErr();
-        tgt.names.forEach((nm, j) => this.setName(nm, A(asArr(v.data.length === 1 ? v.data[0] : v.data[j])), ctx));
+        const put = (names, v) => {
+          v = asArr(v);
+          if (v.data.length !== names.length && v.data.length !== 1) lengthErr();
+          names.forEach((nm, j) => { const item = asArr(v.data.length === 1 ? v.data[0] : v.data[j]); if (Array.isArray(nm)) put(nm, item); else this.setName(nm, A(item), ctx); });
+        };
+        put(tgt.names, val.v);
         return;
       }
       case 'alphaDefault': if (!ctx.alphaGiven) ctx.alpha = val; return;
@@ -498,6 +506,22 @@ export class Interp {
   }
 }
 
+/** Names and parenthesized groups of names up to ←: returns { list, end } where toks[end] is ←, or null */
+function parseTarget(toks, i) {
+  const parse = j => {
+    const list = [];
+    while (j < toks.length) {
+      const t = toks[j];
+      if (t.t === 'name' && !t.v.includes('.')) { list.push(t.v); j++; continue; }
+      if (t.t === '(') { const r = parse(j + 1); if (!r || toks[r.end] === undefined || toks[r.end].t !== ')') return null; list.push(r.list); j = r.end + 1; continue; }
+      break;
+    }
+    return { list, end: j };
+  };
+  const r = parse(i);
+  if (!r || !r.list.length || !toks[r.end] || toks[r.end].t !== '←') return null;
+  return r;
+}
 function hasTopSeparator(toks) { let d = 0; for (const t of toks) { if ('([{'.includes(t.t)) d++; else if (')]}'.includes(t.t)) d--; else if (t.t === '⋄' && d === 0) return true; } return false; }
 /** [ a ⋄ b ⋄ … ]: the items are major cells; scalars and lower-rank cells are extended as in ↑ */
 function mixCells(vals) {

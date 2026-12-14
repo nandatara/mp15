@@ -1,0 +1,120 @@
+:Namespace Sandhi
+    ⎕IO←0 ⋄ ⎕ML←1
+⍝ Sandhi — the rule engine at the boundary of two words.            (MP-15 Sanskrit workspace, ⎕IO 0)
+⍝ A word is (form tags): the form in SLP1 and a vector of tags.
+⍝     'hare' W⍨ ⊂'PADANTA'           or     (⊂'PADANTA') W 'hare'
+⍝     L Join R      all surface forms, each as (form derivation); the derivation is a list of (sūtra form)
+⍝     L Forms R     the forms alone
+⍝     'deva' Show 'indra'     a readable derivation; tagged words work too
+⍝ The sūtras are the data in RULES (Rules.apl); this file holds only the engine and the vocabulary
+⍝ of tests and operations the table refers to.
+
+    W←{⍺←⍬ ⋄ (⊂,⍵),⊂{0=≢⍵:⍬ ⋄ 1=|≡⍵:,⊂⍵ ⋄ ⍵}⍺}
+    Form←{⊃⍵}
+    Tags←{1⊃⍵}
+    HasTag←{(⊂⍺)∊Tags ⍵}
+    Split←{(⍵≠⍺)⊆⍵}
+    WithForm←{(⊂⍺),⊂Tags ⍵}                  ⍝ 'gava' WithForm L
+    Untag←{(⊂Form ⍵),⊂(Tags ⍵)~⊂⍺}          ⍝ 'GO' Untag L
+    Retag←{(⊂Form ⍵),⊂∪(Tags ⍵),⊂⍺}         ⍝ 'PADANTA' Retag L
+
+⍝ ---------- conditions ----------
+⍝ a sound class: a pratyāhāra, '=' and sounds, or '' for any sound
+    Class←{0=≢⍺:1 ⋄ '='=⊃⍺:⍵∊1↓⍺ ⋄ ~⍵∊#.Varna.SYM:0 ⋄ ⍺ #.Varna.In ⍵}
+⍝ tag groups: 'RU !PLUTA' means RU and not PLUTA; 'NGASI|NGAS' means either
+    TagsOK←{w←⍵ ⋄ 0=≢⍺:1 ⋄ ∧/{'!'=⊃⍵:~(⊂1↓⍵)∊Tags w ⋄ ∨/('|'Split ⍵)∊Tags w}¨' 'Split ⍺}
+⍝ the extra tests named in the table
+    Test←{
+        (L R)←⍵ ⋄ lf←Form L ⋄ rf←Form R ⋄ l←⊃⌽lf ⋄ c←⊃rf
+        ⍺≡'savarna':l #.Varna.Savarna c
+        ⍺≡'asavarna':~l #.Varna.Savarna c
+        ⍺≡'endsAt':'at'≡¯2↑lf
+        ⍺≡'dirghaLeft':'dirgha'#.Varna.Is l
+        ⍺≡'khyatya':(⊂¯2↑lf)∊'ti' 'tI' 'Ki' 'KI'
+        ⍺≡'avyapara':(1=≢rf)∨~(1⊃rf)∊'vy'
+        ⍺≡'kudhapara':(1<≢rf)∧(1⊃rf)∊'kKgGND'
+        ⍺≡'anga':('ANGA'HasTag L)∨'ANGA'HasTag R
+        ⎕SIGNAL 11
+    }
+    Applies←{
+        r←⍺ ⋄ (L R)←⍵ ⋄ lf←Form L ⋄ rf←Form R
+        (0=≢lf)∨0=≢rf:0
+        ~r.left Class⊃⌽lf:0
+        ~r.right Class⊃rf:0
+        ~r.ltags TagsOK L:0
+        ~r.rtags TagsOK R:0
+        0=≢r.test:1
+        r.test Test L R
+    }
+
+⍝ ---------- operations: each gives (L' R' again steps) ----------
+⍝ again=1 sends the new pair through the rules once more; steps are extra (sūtra form) records
+    Op←{
+        (L R)←⍵ ⋄ lf←Form L ⋄ rf←Form R ⋄ l←⊃⌽lf ⋄ c←⊃rf
+        eka←{(((¯1↓lf),⍵)WithForm L)((1↓rf)WithForm R)0 ⍬}        ⍝ one substitute for both (6.1.84)
+        ⍺≡'yan':(((¯1↓lf),#.Varna.Yan l)WithForm L)R 0 ⍬
+        ⍺≡'ayadi':(((¯1↓lf),#.Varna.Ayadi l)WithForm L)R 0 ⍬
+        ⍺≡'guna':eka #.Varna.Guna c
+        ⍺≡'vrddhi':eka #.Varna.Vrddhi c
+        ⍺≡'dirgha':eka #.Varna.Dirgha l
+        ⍺≡'purvasavarna':eka #.Varna.Dirgha l
+        ⍺≡'purvasavarnan':(((¯1↓lf),#.Varna.Dirgha l)WithForm L)(((¯1↓1↓rf),'n')WithForm R)0 ⍬
+        ⍺≡'purvarupa':eka l
+        ⍺≡'avagraha':eka l,''''                                     ⍝ pūrvarūpa across words, written with ऽ
+        ⍺≡'pararupa':eka c
+        ⍺≡'aa':eka'A'
+        ⍺≡'ut':eka l #.Varna.Raparah'u'
+        ⍺≡'utpara':L(('u',1↓rf)WithForm R)1 ⍬
+        ⍺≡'ru':{                                                    ⍝ ru → u, then a + u → o (6.1.87)
+            o←(¯1↓lf),'o'
+            L2←'PADANTA'Retag'RU'Untag o WithForm L
+            L2 R 1(,⊂'6.1.87'(o,rf))(lf,'u',rf)
+        }⍬
+        ⍺≡'tdrop':((¯1↓lf)WithForm L)R 1 ⍬
+        ⍺≡'tpara':((¯1↓lf)WithForm L)R 0 ⍬
+        ⍺≡'atpara':((¯2↓lf)WithForm L)R 0 ⍬
+        ⍺≡'prakrti':L R 0 ⍬
+        ⍺≡'prakrtihrasva':(((¯1↓lf),#.Varna.Hrasva l)WithForm L)R 0 ⍬
+        ⍺≡'avan':('GO'Untag((¯1↓lf),'ava')WithForm L)R 1 ⍬
+        ⍺≡'anunasika':((lf,'~')WithForm L)R 0 ⍬
+        ⎕SIGNAL 11
+    }
+
+⍝ ---------- the engine ----------
+    RULES←#.Rules.RULES
+    ORDER←{⊃(1000000 1000 1)+.×⍎¨'.'Split ⍵}¨RULES.id    ⍝ sūtra order, for 1.4.2
+    BLOCKS←RULES∘.{(⊂⍵.id)∊' 'Split ⍺.blocks}RULES       ⍝ BLOCKS[i;j]: rule i overrides rule j
+
+⍝ ⍺: rows of RULES switched off (for the other branch of an optional rule); ⍵: (L R steps)
+    ROWS←⍳≢RULES
+    JoinX←{
+        off←⍺ ⋄ (L R steps)←⍵
+        ap←(~ROWS∊off)∧{⍵ Applies L R}¨RULES
+        na←ap∧RULES.kind∊⊂'na'
+        ⍝ an optional prohibition: one branch with it, one without
+        opt←na∧RULES.opt=1
+        ∨/opt:{k←⊃⍸opt ⋄ r←k⊃RULES ⋄ ((off,k,⍸RULES.id∊' 'Split r.blocks)JoinX L R steps),(off,k)JoinX L R steps}⍬
+        ⍝ prohibitions remove the rules they name
+        gone←∪⊃,/{' 'Split ⍵.blocks}¨na/RULES
+        cand←ap∧(~na)∧~RULES.id∊gone
+        ⍝ an apavāda overrides its general rule
+        cand←cand∧~cand∨.∧BLOCKS
+        0=+/cand:,⊂((Form L),Form R)steps
+        ⍝ 1.4.2 vipratiṣedhe paraṃ kāryam: the later sūtra wins
+        k←⊃⌽⍸cand∧ORDER=⌈/cand/ORDER
+        r←k⊃RULES
+        tag←(1<≢∪cand/RULES.id)/' (1.4.2)'
+        res←r.op Op L R
+        (L2 R2 again extra)←4↑res
+        shown←{4<≢res:4⊃res ⋄ (Form L2),Form R2}⍬
+        s←steps,(⊂(r.id,tag)shown),extra
+        out←{again:⍬ JoinX L2 R2 s ⋄ ,⊂((Form L2),Form R2)s}⍬
+        r.opt=0:out
+        out,(off,k)JoinX L R steps
+    }
+    Join←{⍬ JoinX ⍺ ⍵ ⍬}
+    Forms←{∪⊃¨⍺ Join ⍵}
+⍝ readable derivations: 'deva' Show 'indra', or with tagged words, L Show R
+    Word←{1≥|≡⍵:W ⍵ ⋄ ⍵}
+    Show←{↑⊃,/{f s←⍵ ⋄ (⊂'→ ',f,'   ',(#.Varna.Deva f),'   ',#.Varna.IAST f),{'     ',(⊃⍵),'   ',1⊃⍵}¨s}¨(Word ⍺)Join Word ⍵}
+:EndNamespace
