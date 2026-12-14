@@ -291,12 +291,12 @@ export function mountSanskrit(root) {
       if (!st.showPage) { box.innerHTML = `<button type="button" class="ash-toggle" data-page="show">Show the page ${page}</button>`; return; }
       const here = list.filter(x => x.page === page), last = [...list].reverse().find(x => x.page <= page);
       box.innerHTML = `<div class="ash-nav">
-          <button type="button" data-page="${page - 1}" ${page > 1 ? '' : 'disabled'}>‹ page ${page - 1}</button>
+          <button type="button" data-page="${page - 1}" ${page > 1 ? '' : 'disabled'}>‹ ${page > 1 ? 'page ' + (page - 1) : 'page'}</button>
           <label class="ash-pageno">Page <input type="number" id="aPageNo" min="1" max="${PAGES}" value="${page}"> of ${PAGES}</label>
-          <button type="button" data-page="${page + 1}" ${page < PAGES ? '' : 'disabled'}>page ${page + 1} ›</button>
+          <button type="button" data-page="${page + 1}" ${page < PAGES ? '' : 'disabled'}>${page < PAGES ? 'page ' + (page + 1) : 'page'} ›</button>
           <button type="button" class="ash-toggle" data-page="hide">Hide page</button></div>
         <p class="meta">${here.length ? 'On this page: ' + here.map(x => `<a href="#" data-go="${x.id}">${x.id}</a>`).join(', ') : last ? `Continues ${last.id} <a href="#" data-go="${last.id}">(go to it)</a>` : ''}</p>
-        <figure class="ash-img"><img alt="Page ${page} of the Aṣṭādhyāyī" loading="lazy" src="${PAGE_SOURCES[0]}page_${page}.webp"></figure>`;
+        <figure class="ash-img"><img alt="Page ${page} of the Aṣṭādhyāyī" loading="lazy" src="${PAGE_SOURCES[0]}page_${page}.webp">${(here[0] || last) ? `<a class="ash-img-link" href="${commentaryUrl((here[0] || last).id)}" target="_blank" rel="noopener" title="Commentaries on ${(here[0] || last).id}" aria-label="Explore the commentaries on ${(here[0] || last).id}"></a>` : ''}</figure>`;
       const img = box.querySelector('img');
       let k = 0;
       img.onerror = () => {
