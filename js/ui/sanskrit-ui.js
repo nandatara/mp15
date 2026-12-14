@@ -25,9 +25,12 @@ const NUM = ['एकवचनम्', 'द्विवचनम्', 'बहु�
 const NUM_EN = ['Singular', 'Dual', 'Plural'];
 
 let I = null, ready = null, sutraText = { ...SUTRAS }, dhatus = null;
-let st = { view: 'subanta', stem: 'rAma', gender: 'PUMS', root: 'BU', lak: 'law', pada: '', sutra: '1.1.1' };
+let st = { view: 'subanta', stem: 'rAma', gender: 'PUMS', root: 'BU', lak: 'law', pada: '', sutra: '1.1.1', showPage: true };
 const COMMENTARY = 'https://archive.gtnmtn.org/sutras/';      // the Aṣṭādhyāyī commentaries site: AAPNNN.html
 const PAGES = 4516;
+// the Explorer's page images (assets/pages/page_N.webp in github.com/nandatara/ashtadhyayi-web), served by its GitHub Pages site;
+// if that fails, straight from the repository
+const PAGE_SOURCES = ['https://ashtadhyayi.gtnmtn.org/assets/pages/', 'https://raw.githubusercontent.com/nandatara/ashtadhyayi-web/main/assets/pages/'];
 let ash = null;                                               // { list, byId, themes, adhikaras }
 async function loadAsh() {
   if (ash) return ash;
@@ -278,8 +281,36 @@ export function mountSanskrit(root) {
         <div id="aCards" class="ash-cards"></div>
       </section>
       <section class="declension ash-sutra" id="aSutra"></section>
+      <section class="ash-page" id="aPage"></section>
       <section class="ash-list"><h2 id="aListTitle"></h2><ol id="aList"></ol></section>`;
-    const go = id => { if (!byId.has(id)) return; st.sutra = id; keep(); render(); };
+    let page = 0;                                    // the page shown; a sūtra's commentary can run over several pages
+    const go = id => { if (!byId.has(id)) return; st.sutra = id; keep(); page = byId.get(id).page; render(); };
+    page = byId.get(st.sutra).page;
+    function pageView() {
+      const box = $('#aPage');
+      if (!st.showPage) { box.innerHTML = `<button type="button" class="ash-toggle" data-page="show">Show the page ${page}</button>`; return; }
+      const here = list.filter(x => x.page === page), last = [...list].reverse().find(x => x.page <= page);
+      box.innerHTML = `<div class="ash-nav">
+          <button type="button" data-page="${page - 1}" ${page > 1 ? '' : 'disabled'}>‹ page ${page - 1}</button>
+          <label class="ash-pageno">Page <input type="number" id="aPageNo" min="1" max="${PAGES}" value="${page}"> of ${PAGES}</label>
+          <button type="button" data-page="${page + 1}" ${page < PAGES ? '' : 'disabled'}>page ${page + 1} ›</button>
+          <button type="button" class="ash-toggle" data-page="hide">Hide page</button></div>
+        <p class="meta">${here.length ? 'On this page: ' + here.map(x => `<a href="#" data-go="${x.id}">${x.id}</a>`).join(', ') : last ? `Continues ${last.id} <a href="#" data-go="${last.id}">(go to it)</a>` : ''}</p>
+        <figure class="ash-img"><img alt="Page ${page} of the Aṣṭādhyāyī" loading="lazy" src="${PAGE_SOURCES[0]}page_${page}.webp"></figure>`;
+      const img = box.querySelector('img');
+      let k = 0;
+      img.onerror = () => {
+        if (++k < PAGE_SOURCES.length) { img.src = `${PAGE_SOURCES[k]}page_${page}.webp`; return; }
+        img.closest('figure').innerHTML = `<p class="error">The page image could not be loaded here. <a href="${PAGE_SOURCES[0]}page_${page}.webp" target="_blank" rel="noopener">Open page ${page}</a></p>`;
+      };
+      box.querySelector('#aPageNo').onchange = e => { const n = +e.target.value; if (n >= 1 && n <= PAGES) { page = n; pageView(); } };
+    }
+    $('#aPage').addEventListener('click', e => {
+      const b = e.target.closest('[data-page]'); if (!b) return;
+      if (b.dataset.page === 'show' || b.dataset.page === 'hide') { st.showPage = b.dataset.page === 'show'; keep(); }
+      else page = +b.dataset.page;
+      pageView();
+    });
     function render() {
       const s = byId.get(st.sutra), [a, p] = s.id.split('.');
       const prev = list[s.i - 1], next = list[s.i + 1];
@@ -302,6 +333,7 @@ export function mountSanskrit(root) {
       $('#aChunk').value = String(ci);
       const c = chunks[ci];
       $('#aListTitle').textContent = `${a}.${p}.${c[0].id.split('.')[2]} – ${c[c.length - 1].id.split('.')[2]}`;
+      pageView();
       $('#aList').innerHTML = c.map(x => `<li${x === s ? ' class="cur"' : ''}><a href="#" data-go="${x.id}"><b>${x.id}</b> <span lang="sa">${esc(x.text)}</span></a></li>`).join('');
     }
     const padaList = a => [...new Set(list.filter(s => s.id.startsWith(a + '.')).map(s => s.id.split('.')[1]))];

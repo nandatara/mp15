@@ -179,3 +179,10 @@
 .skt .derivation a.sref { color: #24365b; font-weight: 600; }
 .skt .derivation a.sref:hover { color: #a36b18; }
 .skt .derivation em[lang="sa"] { font-style: normal; }
+.skt .ash-page { margin-top: 22px; background: white; border: 1px solid #d9cfbb; border-radius: 12px; padding: 16px 22px; text-align: center; }
+.skt .ash-page .meta a { color: #24365b; font-weight: 600; }
+.skt .ash-pageno { display: inline-flex; align-items: center; gap: 6px; color: #7a6744; }
+.skt .ash-pageno input { width: 70px; padding: 5px 6px; border: 1px solid #bdb39f; border-radius: 6px; text-align: center; font: inherit; }
+.skt .ash-toggle { padding: 6px 12px; font: inherit; border: 1px solid #bdb39f; border-radius: 7px; background: white; color: #24365b; cursor: pointer; }
+.skt .ash-img { margin: 10px auto 0; max-width: 720px; }
+.skt .ash-img img { width: 100%; height: auto; border: 1px solid #e3dccf; border-radius: 6px; box-shadow: 0 6px 18px rgba(36, 54, 91, 0.12); background: #fffaf0; min-height: 200px; }
