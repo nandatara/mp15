@@ -12,6 +12,7 @@ import { mountSymbolic } from './symbolic-ui.js';
 import { mountGraph } from './graph-ui.js';
 import { mountLibrary } from './library-ui.js';
 import { mountApl } from './apl-ui.js';
+import { mountSanskrit } from './sanskrit-ui.js';
 import { isCx, MATS } from '../core/state.js';
 import { isMat } from '../core/matref.js';
 
@@ -65,6 +66,7 @@ export function start() {
     if (pad.ui === 'graph') return mountGraph($('#pad'));
     if (pad.ui === 'library') return mountLibrary($('#pad'), () => { render(); save(); });
     if (pad.ui === 'apl') return mountApl($('#pad'));
+    if (pad.ui === 'sanskrit') return mountSanskrit($('#pad'));
     $('#pad').innerHTML = pad.soon ? `<p class="soon">${pad.soon}.</p>` : pad.groups.map(g =>
       `<div class="pg"><h3>${g.name}</h3><div>${g.keys.map(k =>
         `<button class="pk" data-id="p:${pad.id}.${k.id}" title="${k.hint}"><b>${k.label}</b><small>${k.hint}</small></button>`).join('')}</div></div>`).join('');

@@ -320,3 +320,17 @@ Still to come:
 - 6.4.47 (*bharkṣyati*), 7.2.42–44, and the other optional iṭ rules.
 - Upasargas with ṇatva and ṣatva.
 - Many common bhvādi roots (*nī, ji, yaj, labh, sev, kram*) are not in the data. Write them out as `(root gaṇa pada iṭ)`.
+
+
+# The Sanskrit tab (Web.apln)
+
+The **संस्कृतम्** tab of the calculator loads these scripts into an interpreter of its own and asks `Web.apln` for everything it shows. Each function returns JSON text, so a Dyalog web server (Jarvis, HTMLRenderer) can call the same functions:
+
+```apl
+      Web.Decl 'rAma' 'PUMS'          ⍝ ["राम", 8×3 cells]; a cell is a list of forms
+      Web.Conj '3.1' 'laN' ''         ⍝ [[ref root upadeśa gaṇa pada pada-shown artha], 3×3 cells]
+      Web.Dhatus ⍬                    ⍝ the Dhātupāṭha as columns
+      Web.Sutras ⍬                    ⍝ the sūtra texts in the rule tables
+```
+
+A form is `[slp1, devanagari, steps]`, and a step is `[sūtra, text in IAST]`. The tab adds the sūtra texts for conjugation from `js/sanskrit/sutras.js`.

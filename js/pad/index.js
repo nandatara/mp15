@@ -26,6 +26,7 @@ export const PADS = [
   { id: 'graph', code: 60, title: 'Graph', ui: 'graph' },        // drawn by js/ui/graph-ui.js
   { id: 'lib', code: 61, title: 'Library', ui: 'library' },      // drawn by js/ui/library-ui.js
   { id: 'apl', code: 63, title: 'APL', ui: 'apl' },              // drawn by js/ui/apl-ui.js
+  { id: 'skt', code: 64, title: 'संस्कृतम्', ui: 'sanskrit' },      // drawn by js/ui/sanskrit-ui.js
 ];
 
 /** Every pad key by op: { label, hint, code: [tabCode, number], op } */

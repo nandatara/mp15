@@ -11,7 +11,7 @@ function workspace() {
   sys.IO = 0; sys.PP = 10;
   const I = new Interp(); I.debug = true;
   const failed = [];
-  for (const f of ['Varna', 'Rules', 'Sandhi', 'Hal', 'Subanta', 'Dhatu', 'Tinanta']) failed.push(...loadScript(I, '', readFileSync(new URL(`../apl/sanskrit/${f}.apln`, import.meta.url), 'utf8')));
+  for (const f of ['Varna', 'Rules', 'Sandhi', 'Hal', 'Subanta', 'Dhatu', 'Tinanta', 'Web']) failed.push(...loadScript(I, '', readFileSync(new URL(`../apl/sanskrit/${f}.apln`, import.meta.url), 'utf8')));
   assert.deepEqual(failed, []);
   return I;
 }
@@ -141,4 +141,21 @@ test('tiṅanta: derivations name each sūtra', () => {
   assert.deepEqual(ids('luw', 'P', 0, 0, 'BU'), ['3.4.78', '2.4.85', '3.1.33', '7.2.35', '7.3.84', '6.4.143', '6.1.78']);
   assert.deepEqual(ids('liw', 'P', 0, 0, 'BU'), ['3.4.78', '3.4.82', '6.1.8', '7.4.59', '7.4.73', '8.4.54', '6.4.88']);
   assert.deepEqual(ids('law', 'P', 0, 2, '3.1'), ['3.4.78', '2.4.75', '6.1.10', '7.4.62', '7.1.4', '6.1.77']);
+});
+
+test('sanskrit tab: the JSON bridge (Web.apln)', () => {
+  const I = workspace();
+  const json = e => JSON.parse(I.session(`⎕←${e}`).join(''));
+  const [deva, P] = json("Web.Decl 'rAma' 'PUMS'");
+  assert.equal(deva, 'राम');
+  assert.equal(P.length, 8); assert.equal(P[0].length, 3);
+  assert.deepEqual(P[0][0][0].slice(0, 2), ['rAmaH', 'रामः']);
+  assert.deepEqual(P[0][0][0][2].map(s => s[0]), ['4.1.2', '8.2.66', '8.3.15']);
+  const [info, C] = json("Web.Conj '3.1' 'law' ''");
+  assert.deepEqual(info.slice(0, 2), ['3.1', 'hu']);
+  assert.deepEqual(C[0].map(c => c[0][0]), ['juhoti', 'juhutaH', 'juhvati']);
+  const D = json('Web.Dhatus ⍬');
+  assert.equal(D.length, 8); assert.equal(D[0].length, 1110);
+  const [ids, texts] = json('Web.Sutras ⍬');
+  assert.equal(texts[ids.indexOf('6.1.87')], 'ād guṇaḥ');
 });

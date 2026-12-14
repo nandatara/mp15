@@ -1,0 +1,133 @@
+/* The Sanskrit tab: the design of the śabdarūpāṇi and dhātupāṭha pages (style.css, nav.css, dhatu.css),
+   scoped under .skt so it does not touch the calculator. */
+
+.skt {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #f6f1e7;
+  color: #20263a;
+  border-radius: 12px;
+  padding: 24px 20px 32px;
+  line-height: 1.5;
+}
+.skt .app { max-width: 980px; margin: 0 auto; }
+
+/* navy header */
+.skt .app > header {
+  text-align: center;
+  margin-bottom: 28px;
+  background: #24365b;
+  padding: 24px 16px;
+  border-radius: 12px;
+  border-bottom: 4px solid #c58b32;
+}
+.skt h1 { margin: 0; font-size: 2.4rem; color: #fffaf0; }
+.skt .subtitle { margin: 6px auto 0; max-width: none; color: #f3d69a; }
+.skt .app > header h1 { font-size: 2.4rem; letter-spacing: 0; }
+.skt .loading { text-align: center; color: #7a6744; }
+
+/* navigation between the modules */
+.skt nav[aria-label="Sanskrit grammar modules"] { text-align: center; margin: -12px 0 24px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.skt nav[aria-label="Sanskrit grammar modules"] button {
+  display: inline-block; padding: 9px 18px; background: #fffaf0; color: #24365b;
+  border: 1px solid #c58b32; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
+}
+.skt nav[aria-label="Sanskrit grammar modules"] button:hover { background: #f3ead8; color: #a36b18; }
+.skt nav[aria-label="Sanskrit grammar modules"] button[aria-current="page"] { background: #24365b; color: #fffaf0; }
+
+/* controls */
+.skt .controls {
+  display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end;
+  padding: 18px; background: #fffaf0; border: 1px solid #d9cfbb; border-radius: 12px; margin-bottom: 24px;
+}
+.skt .controls label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.skt .controls .row { display: flex; gap: 8px; }
+.skt .controls input, .skt .controls select {
+  min-width: 180px; padding: 9px 11px; font-size: 1rem; border: 1px solid #bdb39f; border-radius: 7px; background: white; color: #20263a;
+}
+.skt .controls button, .skt .dbtn {
+  padding: 9px 16px; font: inherit; font-weight: 600; border: 1px solid #c58b32; border-radius: 7px;
+  background: #24365b; color: #fffaf0; cursor: pointer;
+}
+.skt .controls button:hover, .skt .dbtn:hover { background: #33497a; }
+.skt .hint { flex-basis: 100%; margin: 0; font-size: 0.88rem; color: #7a6744; font-weight: 400; }
+.skt .hint code { background: #f3ead8; padding: 0 4px; border-radius: 4px; }
+
+/* the paradigm table */
+.skt .declension { background: white; border: 1px solid #d9cfbb; border-radius: 12px; padding: 22px; }
+.skt .declension h2 { margin: 0 0 10px; text-align: center; font-size: 1.8rem; line-height: 1.4; color: #24365b; }
+.skt .declension .meta { text-align: center; margin: 0 0 6px; color: #7a6744; }
+.skt .declension-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 1.05rem; }
+.skt .declension-table th, .skt .declension-table td { padding: 12px 14px; border-bottom: 1px solid #e3dccf; text-align: center; }
+.skt .declension-table thead th { background: #f3ead8; color: #24365b; font-weight: 700; }
+.skt .declension-table tbody th { text-align: left; color: #7a6744; font-weight: 700; }
+.skt .declension-table tbody th small { display: block; font-weight: 400; font-size: 0.8rem; }
+.skt .declension-table td { font-size: 1.25rem; }
+.skt .declension-table tbody tr:hover { background: #fffaf0; }
+.skt .form-cell { border: 0; background: transparent; padding: 4px 8px; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; }
+.skt .form-cell:hover, .skt .form-cell:focus { background: #f3ead8; outline: none; }
+.skt .form-cell[aria-pressed="true"] { background: #f3d69a; }
+.skt .none { color: #bdb39f; }
+
+/* derivations */
+.skt #derivationPanel {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem 0.85rem;
+  margin-top: 22px; padding: 0.9rem; background: #fffaf0; border-left: 4px solid #c58b32; border-radius: 8px;
+}
+.skt #derivationPanel[hidden] { display: none; }
+.skt #derivationPanel > h2 { grid-column: 1 / -1; margin: 0 0 0.15rem; color: #24365b; font-size: 1.3rem; }
+.skt .derivation {
+  margin: 0; padding: 0.5rem 0.65rem; background: white; border-left: 2px solid #c98a22; border-radius: 8px; min-width: 0;
+}
+.skt .derivation h3 { margin: 0 0 0.3rem; font-size: 0.94rem; line-height: 1.2; color: #24365b; }
+.skt .derivation p { margin: 0.08rem 0; font-size: 0.86rem; line-height: 1.3; overflow-wrap: break-word; }
+.skt .derivation p strong { font-size: 0.84rem; font-weight: 600; color: #7a6744; }
+.skt .derivation p em { font-style: normal; color: #a36b18; }
+.skt .error { color: #9b2c1f; }
+
+/* the Dhātupāṭha browser */
+.skt #dhatuStatus { margin: 0 0 6px; color: #7a6744; }
+.skt #dhatuStatus ~ table { width: 100%; border-collapse: collapse; margin-top: 18px; background: white; font-size: 1rem; }
+.skt #dhatuStatus ~ table th, .skt #dhatuStatus ~ table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #e3dccf; }
+.skt #dhatuStatus ~ table th { background: #f3ead8; color: #24365b; font-weight: 700; }
+.skt #dhatuStatus ~ table tbody tr:hover { background: #fffaf0; }
+.skt #dhatuStatus ~ table td:nth-child(2) { font-size: 1.2rem; }
+.skt #dhatuStatus ~ input, .skt #dhatuStatus ~ select {
+  padding: 9px 12px; margin: 8px 10px 8px 0; border: 1px solid #bdb39f; border-radius: 7px; background: white; color: #20263a; font-size: 1rem;
+}
+.skt #dhatuStatus ~ div { margin: 12px 0; }
+.skt #dhatuStatus ~ div button, .skt #dhatuStatus ~ button { padding: 7px 14px; margin-right: 8px; cursor: pointer; font: inherit; border: 1px solid #bdb39f; border-radius: 7px; background: white; color: #24365b; }
+.skt #dhatuStatus ~ table tbody td:nth-child(2) button {
+  appearance: none; border: none; background: transparent; padding: 0; margin: 0; color: #24365b; font: inherit; font-weight: 600; cursor: pointer;
+}
+.skt #dhatuStatus ~ table tbody td:nth-child(2) button:hover { color: #a36b18; text-decoration: underline; text-underline-offset: 3px; }
+.skt #dhatuStatus ~ table tbody td:nth-child(2) button:focus-visible { outline: 2px solid #c58b32; outline-offset: 3px; border-radius: 3px; }
+
+.skt #dhatuDetails {
+  background: #fffaf0; border: 1px solid #d9cfbb; border-left: 4px solid #c58b32; border-radius: 10px;
+  padding: 18px 22px; margin: 18px 0; color: #24365b; font-size: 1rem; line-height: 1.85; overflow-wrap: anywhere;
+}
+.skt #dhatuDetails[hidden] { display: none; }
+.skt #dhatuDetails h3 { margin: 0 0 8px; }
+.skt .dhatu-fields { display: grid; grid-template-columns: 135px minmax(0, 1fr) 135px minmax(0, 1fr); gap: 12px 16px; align-items: start; margin: 0; }
+.skt .dhatu-fields dt { font-weight: 700; color: #7a6744; }
+.skt .dhatu-fields dd { margin: 0; overflow-wrap: anywhere; }
+.skt .dhatu-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.skt .dhatu-stats { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 12px 16px; margin: 12px 0; background: #fffaf0; border: 1px solid #d9cfbb; border-radius: 10px; }
+.skt .dhatu-stats p { margin: 0; line-height: 1.6; }
+.skt .gana-stats { flex-basis: 100%; border-top: 1px solid #d9cfbb; padding-top: 8px; }
+.skt .dhatu-close { float: right; padding: 5px 12px; border: 1px solid #c58b32; border-radius: 6px; background: #fffaf0; color: #24365b; cursor: pointer; }
+.skt .dhatu-close:hover { background: #f3ead8; }
+
+@media (max-width: 900px) { .skt #derivationPanel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 800px) { .skt .dhatu-fields { grid-template-columns: 130px minmax(0, 1fr); gap: 8px 12px; } }
+@media (max-width: 600px) {
+  .skt { padding: 16px 8px; }
+  .skt .controls { flex-direction: column; align-items: stretch; }
+  .skt .controls input, .skt .controls select { width: 100%; box-sizing: border-box; }
+  .skt .declension-table th, .skt .declension-table td { padding: 10px 6px; }
+  .skt .declension-table { font-size: 0.9rem; }
+  .skt .declension-table td { font-size: 1.05rem; }
+  .skt #derivationPanel { grid-template-columns: 1fr; }
+  .skt #derivationPanel > h2 { grid-column: 1; }
+}
