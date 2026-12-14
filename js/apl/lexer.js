@@ -53,6 +53,7 @@ export function tokenize(src) {
       }
       t.push({ t: 'name', v: name }); i = j; continue;
     }
+    if (c === '.' && valueEnd() && s[i + 1] === '(') { t.push({ t: 'memberParen' }); i++; continue; }
     if (c === '.' && valueEnd() && s[i + 1] === '⍎') { t.push({ t: 'member', v: '⍎' }); i += 2; continue; }
     if (c === '.' && valueEnd() && s[i + 1] && (NAME0.test(s[i + 1]) || s[i + 1] === '⎕')) {
       let j = i + 1, part = '';

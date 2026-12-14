@@ -4,6 +4,14 @@
 import { Interp } from '../apl/interp.js';
 import { NS, asArr, isNS } from '../apl/array.js';
 import { sys } from '../apl/fn.js';
+import { loadWorkspace } from '../apl/workspace.js';
+
+/* the loaded workspace's files are kept in IndexedDB, so the workspace comes back on the next visit */
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('mp15-apl', 1); r.onupgradeneeded = () => r.result.createObjectStore('ws'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function idbPut(v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('ws', 'readwrite'); t.objectStore('ws').put(v, 'files'); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function idbGet() { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('ws', 'readonly'); const q = t.objectStore('ws').get('files'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbClear() { const db = await idb(); return new Promise(res => { const t = db.transaction('ws', 'readwrite'); t.objectStore('ws').delete('files'); t.oncomplete = res; }); }
+let wsName = null, restoring = null;
 
 let I = null;                       // one interpreter for the page, kept across tab switches
 let transcript = [];                // { kind: 'in' | 'out' | 'err', text }
@@ -23,9 +31,15 @@ const BAR = '← + − × ÷ * ⍟ ⌹ ○ ! ? | ⌈ ⌊ ⊥ ⊤ ⊣ ⊢ = ≠ �
 const HINT = { '⍴': 'shape · reshape', '⍳': 'indices · index of', '⍸': 'where · interval index', '⊂': 'enclose · partitioned enclose', '⊃': 'first · pick', '↑': 'mix · take', '↓': 'split · drop', '∊': 'enlist · member', '⍷': 'find', '⌷': 'index', '⍋': 'grade up', '⍒': 'grade down', '≡': 'depth · match', '≢': 'tally · not match', '⍤': 'rank', '⍥': 'over', '⍣': 'power', '⌸': 'key', '@': 'at', '⍨': 'commute', '¨': 'each', '∘': 'compose · outer product ∘.f', '⎕': 'system name', '⍬': 'empty vector', '⋄': 'statement separator', '⍝': 'comment' };
 
 export function mountApl(root) {
-  if (!I) { I = new Interp(); try { const saved = localStorage.getItem('mp15-apl-transcript'); if (saved) transcript = JSON.parse(saved).slice(-400); } catch (e) { /* none */ } }
+  let first = false;
+  if (!I) { first = true; I = new Interp(); try { const saved = localStorage.getItem('mp15-apl-transcript'); if (saved) transcript = JSON.parse(saved).slice(-400); } catch (e) { /* none */ } }
   root.innerHTML = `
     <div class="apl">
+      <div class="aplws">
+        <label class="btn aplload">Load workspace folder…<input type="file" id="aplfolder" webkitdirectory multiple hidden></label>
+        <button class="btn" id="aplforget" type="button">Forget workspace</button>
+        <span id="aplwsinfo" class="aplwsinfo">${wsName ? 'Workspace: ' + esc(wsName) : 'No workspace loaded'}</span>
+      </div>
       <div class="aplbar">${BAR.map(g => `<button class="aplk" data-g="${g}" title="${(HINT[g] || '') + (keyFor(g) ? `  (\`${keyFor(g)})` : '')}">${g}</button>`).join('')}</div>
       <div class="aplsess" id="aplsess" aria-live="polite"></div>
       <div class="aplin">
@@ -33,7 +47,8 @@ export function mountApl(root) {
         <textarea id="aplinput" rows="1" spellcheck="false" autocomplete="off" aria-label="APL input"
           placeholder="Type APL and press Enter.  ⍳10   +/⍳100   {⍵×⍵}¨⍳5   Backtick + key gives a glyph: \`r → ⍴"></textarea>
       </div>
-      <p class="padnote">Dyalog-compatible APL: dfns, operators, traditional functions with :If, :For, :While, :Trap; namespaces; ⎕IO, ⎕NS, ⎕JSON, ⎕R, ⎕S, ⎕UCS, ⎕C.
+      <p class="padnote"><b>Workspaces:</b> export from Dyalog as text (functions as .aplf in <code>ns\&lt;Space&gt;\</code>, arrays as .apla in <code>aplan\&lt;Space&gt;\</code>) and choose that folder; it is kept in this browser and reloaded on your next visit, with ⎕IO←0.
+      Dyalog-compatible APL: dfns, operators, traditional functions with :If, :For, :While, :Trap; namespaces; ⎕IO, ⎕NS, ⎕JSON, ⎕R, ⎕S, ⎕UCS, ⎕C.
       System commands: <code>)clear</code> <code>)vars</code> <code>)fns</code> <code>)ops</code> <code>)ns</code> <code>)erase name</code> <code>)reset</code>.
       Start a traditional function with <code>∇ r←Name args</code> and end it with <code>∇</code>.</p>
     </div>`;
@@ -68,7 +83,9 @@ export function mountApl(root) {
     inp.value = ''; fit();
     if (text.trim()) { history.push(text); }
     hpos = history.length;
-    for (const line of text.split('\n')) runLine(line);
+    const lines = text.split('\n');
+    if (lines.length > 1 && !editing && !lines[0].trim().startsWith('∇') && !lines[0].trim().startsWith(')')) runBlock(text);
+    else for (const line of lines) runLine(line);
     draw();
   }
   function runLine(line) {
@@ -88,7 +105,12 @@ export function mountApl(root) {
     }
     let out;
     try { out = I.session(line); } catch (e) { out = [`INTERNAL ERROR: ${e.message}`]; console.error(e); }
-    for (const o of out) transcript.push({ kind: /^(\w+ ERROR|WS FULL|INTERNAL ERROR|VALUE ERROR|SYNTAX ERROR|DOMAIN ERROR|LENGTH ERROR|RANK ERROR|INDEX ERROR|NONCE ERROR|LIMIT ERROR)/.test(o) ? 'err' : 'out', text: o });
+    for (const o of out) transcript.push({ kind: isErr(o) ? 'err' : 'out', text: o });
+  }
+  function runBlock(text) {
+    text.split('\n').forEach((l, k) => transcript.push({ kind: 'in', text: (k ? '      ' : '      ') + l }));
+    let out; try { out = I.session(text); } catch (e) { out = [`INTERNAL ERROR: ${e.message}`]; }
+    for (const o of out) transcript.push({ kind: isErr(o) ? 'err' : 'out', text: o });
   }
   function define(lines) {
     try { const name = I.defineSource(lines.map(l => ' ' + l), I.sessionNS || I.root); transcript.push({ kind: 'out', text: `${name} defined` }); }
@@ -110,9 +132,35 @@ export function mountApl(root) {
       default: transcript.push({ kind: 'err', text: `Unknown command )${cmd}` });
     }
   }
+  async function useFiles(files, name, keep) {
+    const info = $('#aplwsinfo'); info.textContent = `Loading ${files.length} files…`;
+    await new Promise(r => setTimeout(r, 20));
+    I = new Interp();
+    const t0 = performance.now();
+    const r = loadWorkspace(I, files, { io: 0 });
+    wsName = name;
+    const msg = `Loaded ${name}: ${r.functions} functions, ${r.arrays} arrays in ${Math.round(performance.now() - t0)} ms` + (r.failed.length ? `, ${r.failed.length} failed` : '') + '. ⎕IO is 0.';
+    transcript.push({ kind: 'out', text: msg });
+    r.failed.slice(0, 20).forEach(f => transcript.push({ kind: 'err', text: '  ' + f }));
+    info.textContent = 'Workspace: ' + name;
+    if (keep) { try { await idbPut({ name, files }); } catch (e) { transcript.push({ kind: 'err', text: 'Could not keep the workspace in this browser: ' + e.message }); } }
+    draw();
+  }
+  $('#aplfolder').onchange = async e => {
+    const list = [...e.target.files].filter(f => /\.(aplf|aplo|apla)$/.test(f.name));
+    if (!list.length) { transcript.push({ kind: 'err', text: 'No .aplf, .aplo or .apla files in that folder.' }); draw(); return; }
+    const files = await Promise.all(list.map(async f => ({ path: f.webkitRelativePath || f.name, text: await f.text() })));
+    const name = (list[0].webkitRelativePath || '').split('/')[0] || 'workspace';
+    await useFiles(files, name, true);
+  };
+  $('#aplforget').onclick = async () => { await idbClear(); wsName = null; I = new Interp(); sys.IO = 1; transcript.push({ kind: 'out', text: 'Workspace forgotten; clear ws.' }); $('#aplwsinfo').textContent = 'No workspace loaded'; draw(); };
+  if (first && typeof indexedDB !== 'undefined') {
+    restoring = idbGet().then(v => (v && v.files ? useFiles(v.files, v.name, false) : null)).catch(() => null);
+  }
   draw(); fit();
   setTimeout(() => inp.focus(), 0);
 }
+const isErr = o => /^(\w+ ERROR|WS FULL|INTERNAL ERROR)/.test(o);
 const keyFor = g => Object.keys(BACKTICK).find(k => BACKTICK[k] === g);
 const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 void NS;

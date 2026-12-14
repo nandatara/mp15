@@ -141,7 +141,7 @@ test('namespaces and system functions', () => {
   eq(I, "n←Make 'rAma' ⋄ n.acc", 'acc-rAma');
   eq(I, 'n.⎕NL 2', 'acc\nnom\nstem');
   eq(I, "ns←⎕NS'' ⋄ ns.x←42 ⋄ ns.x×2", '84');
-  eq(I, 'ns', '#.ns');
+  eq(I, 'ns', '#.[Namespace]');
   eq(I, "⎕NC 'ns'", '9');
   eq(I, '⎕IO←0 ⋄ ⍳3', '0 1 2');
   eq(I, '⎕IO←1 ⋄ ⍳3', '1 2 3');
@@ -164,4 +164,28 @@ test('Devanagari strings and display', () => {
   eq(I, '1E¯7', '1E¯7');
   eq(I, '2 2⍴1 2.5 3 4', '1 2.5\n3 4');
   eq(I, "'abc' 1", ' abc  1 ');
+});
+
+test('array notation, ref.(expr) and loading an exported workspace', async () => {
+  const I = fresh();
+  eq(I, '⍴[1 2 ⋄ 3 4]', '2 2');
+  eq(I, "⍴['abc' ⋄ 'de']", '2 3');
+  eq(I, '(1 2 ⋄ 3 4)', ' 1 2  3 4 ');
+  eq(I, "x←(a:1 ⋄ b:'two') ⋄ x.b", 'two');
+  eq(I, 'y←(\n p:(\n  q:42\n )\n) ⋄ y.p.q', '42');
+  eq(I, "rs←(a:1 ⋄ b:2)(a:3 ⋄ b:4) ⋄ rs.a", '1 3');
+  eq(I, 'rs.(a+b)', '3 7');
+  const { loadWorkspace } = await import('../js/apl/workspace.js');
+  const W = fresh();
+  const r = loadWorkspace(W, [
+    { path: 'mp15src/Greet.aplf', text: " r←Greet name\n r←'Hello ',name\n" },
+    { path: 'mp15src/ns/Sp/Twice.aplf', text: ' Twice←{\n     2×⍵   ⍝ doubles\n }\n' },
+    { path: 'mp15src/aplan/#/Tbl.3.apla', text: '[\n 1 2\n 3 4\n]\n' },
+    { path: 'mp15src/aplan/Sp/Info.0.apla', text: "(\n a:1\n b:'x'\n)\n" },
+  ], { io: 1 });
+  assert.deepEqual([r.functions, r.arrays, r.failed.length], [2, 2, 0]);
+  eq(W, "Greet 'world'", 'Hello world');
+  eq(W, 'Sp.Twice 21', '42');
+  eq(W, '+/,Tbl', '10');
+  eq(W, 'Sp.Info.b', 'x');
 });

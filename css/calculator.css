@@ -135,3 +135,6 @@
 .aplprompt{font:15px 'DejaVu Sans Mono',monospace;color:var(--mute);padding-top:12px;min-width:0}
 .aplin textarea{flex:1;box-sizing:border-box;min-height:46px;padding:10px 14px;resize:none;font:18px/1.35 'APL385 Unicode','APL333','SImPL','DejaVu Sans Mono','Noto Sans Mono','Noto Sans Devanagari',monospace;color:var(--ink);background:#1d1b19;border:1px solid #4a443c;border-radius:8px}
 .aplin textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
+.aplws{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.aplload{cursor:pointer}
+.aplwsinfo{font:14px 'Archivo Narrow',sans-serif;color:var(--mute)}

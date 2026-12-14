@@ -25,7 +25,7 @@ export class Interp {
     this.out = [];                      // session output lines (⎕← and results)
     this.depth = 0;
     this.files = new Map();
-    setHooks((w, a) => (a ? formatDyadic(a, w) : formatArr(w)), w => this.executeText(toStr(w), this.curCtx || { frame: null, ns: this.root }).v);
+    setHooks((w, a) => (a ? formatDyadic(a, w) : formatArr(w)), w => { const r = this.executeText(toStr(w), this.curCtx || { frame: null, ns: this.root }); if (!r.v || r.v.k !== 'A') err(6, 'VALUE ERROR: ⍎ gave no array'); return asArr(r.v.v); });
   }
 
   /* ---------- name resolution ---------- */
@@ -50,9 +50,19 @@ export class Interp {
   }
   getName(path, ctx) {
     if (!path.includes('.')) { const v = this.lookup(path, ctx); if (v === undefined) err(6, `VALUE ERROR: ${path}`); return v; }
-    const { cont, name } = this.resolvePath(path, ctx);
-    if (name.startsWith('⎕')) return this.sysValue(name, { frame: null, ns: cont });
-    const v = cont.vars.get(name); if (v === undefined) err(6, `VALUE ERROR: ${path}`); return v;
+    const parts = path.split('.');
+    let val = parts[0] === '#' ? A(scalar(this.root)) : this.lookup(parts[0], ctx);
+    if (val === undefined) err(6, `VALUE ERROR: ${parts[0]}`);
+    for (let k = 1; k < parts.length; k++) val = this.memberOf(this.wrapValue(val), parts[k], parts.slice(0, k + 1).join('.'));
+    return val;
+  }
+  /** The member `name` of a ref, or of each ref in an array of refs */
+  memberOf(val, name, shown) {
+    const a = val && val.k === 'A' ? asArr(val.v) : null;
+    if (!a || !a.data.length || !a.data.every(isNS)) err(6, `VALUE ERROR: ${shown} (not a namespace)`);
+    const one = ns => { const v = name.startsWith('⎕') ? this.sysValue(name, { frame: null, ns }) : ns.vars.get(name); if (v === undefined) err(6, `VALUE ERROR: ${shown}`); return v; };
+    if (a.shape.length === 0) return one(a.data[0]);
+    return A(new Arr(a.shape.slice(), a.data.map(ns => { const v = this.wrapValue(one(ns)); if (v.k !== 'A') err(11, 'DOMAIN ERROR: functions of several namespaces'); return asItem(asArr(v.v)); })));
   }
   setName(path, val, ctx, local = false) {
     if (path.includes('.')) { const { cont, name } = this.resolvePath(path, ctx); this.bind(cont.vars, name, val, cont); return; }
@@ -65,7 +75,6 @@ export class Interp {
   bind(map, name, val, ns) {
     if (val.k === 'F' && val.f && !val.f.fnName && (val.f.name === 'dfn')) val.f.fnName = name;
     // a namespace assigned to a name becomes a named child (for display of refs)
-    if (val.k === 'A') { const a = asArr(val.v); if (a.shape.length === 0 && isNS(a.data[0]) && !a.data[0].name && a.data[0] !== this.root) { a.data[0].name = name; if (!a.data[0].parent) a.data[0].parent = ns; } }
     map.set(name, val);
   }
 
@@ -154,12 +163,31 @@ export class Interp {
         case 'member': {
           const prevItem = out.pop();
           if (!prevItem || prevItem.k !== 'A' || !isNS(asArr(prevItem.v).data[0])) err(6, `VALUE ERROR: .${tk.v} needs a namespace on its left`);
-          const ns = asArr(prevItem.v).data[0];
+          const refsArr = asArr(prevItem.v);
+          if (refsArr.shape.length > 0 && !(next && next.t === '←')) {
+            // a vector of refs: the member of each
+            if (!refsArr.data.every(isNS)) err(6, 'VALUE ERROR: not all namespaces');
+            const vals = refsArr.data.map(r => { const v = tk.v.startsWith('⎕') ? this.sysValue(tk.v, { frame: null, ns: r }) : r.vars.get(tk.v); if (!v || v.k !== 'A') err(6, `VALUE ERROR: ${tk.v}`); return asItem(asArr(v.v)); });
+            out.push(A(new Arr(refsArr.shape.slice(), vals))); i++; break;
+          }
+          const ns = refsArr.data[0];
           if (next && next.t === '←') { out.push({ k: 'member', ns, name: tk.v }); i++; break; }
           if (tk.v === '⍎') { out.push(F(new Fn('⍎', w => asArr(this.executeText(toStr(w), { frame: null, ns }).v.v), null))); i++; break; }
           if (tk.v.startsWith('⎕')) { out.push(this.sysValue(tk.v, { frame: null, ns })); i++; break; }
           const v = ns.vars.get(tk.v); if (v === undefined) err(6, `VALUE ERROR: ${tk.v}`);
           out.push(this.wrapValue(v)); i++; break;
+        }
+        case 'memberParen': {
+          // ref.(expr): evaluate expr inside the namespace; a vector of refs gives a vector of results
+          const prevItem = out.pop();
+          const j = findClose(i + 1, '(', ')');
+          const inner = toks.slice(i + 2, j);
+          const refs = prevItem && prevItem.k === 'A' ? asArr(prevItem.v) : null;
+          if (!refs || !refs.data.length || !refs.data.every(isNS)) err(6, 'VALUE ERROR: .( needs namespaces on its left');
+          const evalIn = ns => { const r = this.evalExpr(inner, { frame: null, ns }); if (!r.v || r.v.k !== 'A') err(6); return asArr(r.v.v); };
+          if (refs.shape.length === 0) out.push(A(evalIn(refs.data[0])));
+          else out.push(A(new Arr(refs.shape.slice(), refs.data.map(ns => asItem(evalIn(ns))))));
+          i = j + 1; break;
         }
         case '⍺': { const v = ctx.alpha; if (next && next.t === '←') { out.push({ k: 'alphaDefault' }); i++; break; } if (!v) err(6, 'VALUE ERROR: ⍺'); out.push(v); i++; break; }
         case '⍵': if (!ctx.omega) err(6, 'VALUE ERROR: ⍵'); out.push(ctx.omega); i++; break;
@@ -178,6 +206,8 @@ export class Interp {
         case '(': {
           const j = findClose(i, '(', ')');
           const inner = toks.slice(i + 1, j);
+          if (!inner.length) { out.push(A(scalar(new NS(ctx.ns)))); out[out.length - 1].noStrand = false; i = j + 1; break; }   // () empty namespace
+          if (hasTopSeparator(inner)) { out.push(A(this.arrayNotation(inner, ctx, false))); i = j + 1; break; }
           if (toks[j + 1] && toks[j + 1].t === '←' && inner.length && inner.every(t => t.t === 'name')) { out.push({ k: 'names', names: inner.map(t => t.v) }); i = j + 1; break; }
           if (!inner.length) err(2, 'SYNTAX ERROR: empty parentheses');
           const r = this.evalExpr(inner, ctx);
@@ -187,6 +217,7 @@ export class Interp {
         case '[': {
           const j = findClose(i, '[', ']');
           const prevItem = out[out.length - 1];
+          if (!prevItem || !['A', 'F', 'M'].includes(prevItem.k) || hasTopSeparator(toks.slice(i + 1, j))) { out.push(A(this.arrayNotation(toks.slice(i + 1, j), ctx, true))); i = j + 1; break; }
           if (prevItem && prevItem.k === 'A') { out.pop(); out.push(A(indexArray(prevItem.v, this.indexFill(this.indexList(toks.slice(i + 1, j), ctx), asArr(prevItem.v))))); }
           else if (prevItem && (prevItem.k === 'F' || prevItem.k === 'M')) { const axv = this.evalExpr(toks.slice(i + 1, j), ctx).v.v; prevItem.axis = scalarNum(axv) - sys.IO; if (prevItem.k === 'F') { out.pop(); out.push(F(this.withAxis(prevItem.f, prevItem.axis))); } }
           else err(2, 'SYNTAX ERROR: misplaced [');
@@ -204,6 +235,19 @@ export class Interp {
       }
     }
     return out;
+  }
+  /** Dyalog 20 array notation: ( a ⋄ b ) vectors, [ a ⋄ b ] major cells, ( name: value ⋄ … ) namespaces */
+  arrayNotation(inner, ctx, cells) {
+    const parts = splitStatements(inner).filter(p => p.length);
+    const isMember = p => p.length >= 2 && p[0].t === 'name' && p[1].t === ':' && !p[0].v.includes('.');
+    if (!cells && parts.length && parts.every(isMember)) {
+      const ns = new NS(ctx.ns);
+      for (const p of parts) { const v = this.evalExpr(p.slice(2), ctx).v; if (!v) err(6); this.bind(ns.vars, p[0].v, v.k === 'A' ? A(v.v) : v, ns); }
+      return scalar(ns);
+    }
+    const vals = parts.map(p => { const r = this.evalExpr(p, ctx).v; if (!r || r.k !== 'A') err(2, 'SYNTAX ERROR in array notation'); return asArr(r.v); });
+    if (cells) return mixCells(vals);
+    return vec(vals.map(v => asItem(v)));
   }
   isFnName(name, ctx) { const v = this.lookup(name, ctx); return v && v.k === 'F'; }
   wrapValue(v) { if (v && v.k === 'F' && v.f.niladic) { const r = v.f.niladicCall(); return A(r); } return v; }
@@ -454,6 +498,22 @@ export class Interp {
   }
 }
 
+function hasTopSeparator(toks) { let d = 0; for (const t of toks) { if ('([{'.includes(t.t)) d++; else if (')]}'.includes(t.t)) d--; else if (t.t === '⋄' && d === 0) return true; } return false; }
+/** [ a ⋄ b ⋄ … ]: the items are major cells; scalars and lower-rank cells are extended as in ↑ */
+function mixCells(vals) {
+  if (!vals.length) return new Arr([0], []);
+  const r = Math.max(...vals.map(v => v.shape.length));
+  const shp = new Array(r).fill(0);
+  for (const v of vals) { const s = new Array(r - v.shape.length).fill(1).concat(v.shape); s.forEach((x, k) => { shp[k] = Math.max(shp[k], x); }); }
+  const d = [];
+  for (const v of vals) {
+    const s = new Array(r - v.shape.length).fill(1).concat(v.shape);
+    const src = new Arr(s, v.data); src.proto = prototype(v);
+    const t = PRIMS['↑'].dyad(new Arr([r], shp), src);
+    for (const x of t.data) d.push(x);
+  }
+  return new Arr([vals.length].concat(shp), d);
+}
 function depthAt(toks, idx) { let d = 0; for (let k = 0; k < idx; k++) { const t = toks[k].t; if ('([{'.includes(t)) d++; else if (')]}'.includes(t)) d--; } return d; }
 function topColon(toks) { let d = 0; for (let k = 0; k < toks.length; k++) { const t = toks[k].t; if ('([{'.includes(t)) d++; else if (')]}'.includes(t)) d--; else if (t === ':' && d === 0) return k; } return -1; }
 
