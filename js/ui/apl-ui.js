@@ -140,12 +140,12 @@ export function mountApl(root) {
     const t0 = performance.now(), failed = [];
     transcript.push({ kind: 'out', text: 'Loading the Sanskrit engine…' }); draw();
     try {
-      for (const f of ['Varna', 'Rules', 'Sandhi', 'Hal', 'Subanta']) {
+      for (const f of ['Varna', 'Rules', 'Sandhi', 'Hal', 'Subanta', 'Dhatu', 'Tinanta']) {
         const res = await fetch(new URL(`../../apl/sanskrit/${f}.apln`, import.meta.url));
         if (!res.ok) throw new Error(`${f}.apln: HTTP ${res.status}`);
         failed.push(...loadScript(I, '', await res.text()));
       }
-      transcript.push({ kind: failed.length ? 'err' : 'out', text: `Varna Rules Sandhi Hal Subanta loaded in ${Math.round(performance.now() - t0)} ms` + (failed.length ? `; failed: ${failed.join(' ')}` : '') + `.  Try:  'rAmaH' Hal.Show 'gacCati'   or   Subanta.Show 'rAjan' 'PUMS'` });
+      transcript.push({ kind: failed.length ? 'err' : 'out', text: `Varna Rules Sandhi Hal Subanta Dhatu Tinanta loaded in ${Math.round(performance.now() - t0)} ms` + (failed.length ? `; failed: ${failed.join(' ')}` : '') + `.  Try:  Subanta.Show 'rAjan' 'PUMS'   or   Tinanta.Show 'BU' 'law'` });
     } catch (e) { transcript.push({ kind: 'err', text: e.message || String(e) }); }
     draw();
   }

@@ -141,6 +141,7 @@ mp15/
 | 10d ✅ | Sanskrit engine, layer 2 (`Subanta.apln`): declension by the sūtras. The sup affixes (4.1.2), the saṃjñās of the stem (ghi, nadī, āp, sarvanāma, pūrvādi), 7.1 substitutions, 7.3/6.4 aṅga operations, sandhi through layer 1 and the tripādī, with a derivation for every form and the optional forms (1.4.6, 1.1.33–34, 7.1.16, 8.4.56). a/i/u/ṛ stems in all genders, ā/ī/ū feminines, sakhi, pati, the sarvādi pronouns, asmad, yuṣmad |
 | 10d′ ✅ | Sanskrit engine, layer 3 (`Hal.apln`): consonant and visarga sandhi, the tripādī 8.2–8.4 (with 6.1.73–76, 6.1.109–114, 6.1.132) as one ordered table, inside words and between words, with derivations. Consonant-stem declension in `Subanta`: pada and bha (1.4.17–18), an/in/mat/vat/at/as/is/us/vas stems, plain consonant stems, pathin, puṃs, anaḍuh, div, ap |
 | 10d″ ✅ | Declension, completed: the tyadādi pronouns (tad, etad, yad, kim, idam, adas: 7.2.102–113, 8.2.80–81), numerals (eka … daśan, aṣṭan, ṣaṣ), go/rai/nau, iyaṅ/uvaṅ stems (śrī, bhū, strī), śvan/yuvan/maghavan, ahan, ṛ-neuters (7.1.74), ā-roots (viśvapā), the optional substitutes of 6.1.63 and 7.2.101; 1.1.63 na lumatāṅgasya |
+| 10e ✅ | Sanskrit engine, layer 4 (`Tinanta.apln`, `Dhatu.apln`): conjugation by the sūtras. Eight lakāras (laṭ laṅ loṭ vidhiliṅ for gaṇas 1 4 6 10; lṛṭ lṛṅ luṭ āśīrliṅ for every root), both padas, with derivations; the 1,110 roots of the earlier workspace's Dhātupāṭha, and roots written out by hand |
 
 ## Credits
 

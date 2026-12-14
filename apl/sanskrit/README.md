@@ -2,7 +2,7 @@
 
 Layer 1 (Phase 10c): sounds and vowel sandhi. Layer 2 (Phase 10d): declension. Layer 3 (Phase 10d′): consonant and visarga sandhi, and consonant stems.
 
-Five Dyalog namespace scripts. They run in MP-15's APL tab and, unchanged, in Dyalog APL 20.
+Seven Dyalog namespace scripts. They run in MP-15's APL tab and, unchanged, in Dyalog APL 20.
 
 | File | Namespace | What it holds |
 |---|---|---|
@@ -10,9 +10,11 @@ Five Dyalog namespace scripts. They run in MP-15's APL tab and, unchanged, in Dy
 | `Rules.apln` | `#.Rules` | `RULES`: sūtras 6.1.77–6.1.130 as a table, one row per rule |
 | `Sandhi.apln` | `#.Sandhi` | the engine that applies the rules, with derivations |
 | `Hal.apln` | `#.Hal` | consonant and visarga sandhi: the tripādī (8.2–8.4) as `HALRULES`, inside words and between words |
+| `Dhatu.apln` | `#.Dhatu` | the Dhātupāṭha of the earlier workspace: 1,110 roots with upadeśa, gaṇa, pada, seṭ/aniṭ, meaning |
+| `Tinanta.apln` | `#.Tinanta` | conjugation: the tiṅ affixes, the lakāras, the vikaraṇas, the aṅga |
 | `Subanta.apln` | `#.Subanta` | declension: the sup affixes, the saṃjñās, `SUPRULES` (7.1, 7.3, 6.4, 6.1.68–69, 8.2.7) and the tripādī |
 
-Load them in this order: Varna, Rules, Sandhi, Hal, Subanta.
+Load them in this order: Varna, Rules, Sandhi, Hal, Subanta, Dhatu, Tinanta.
 
 ## Loading
 
@@ -22,7 +24,7 @@ Load them in this order: Varna, Rules, Sandhi, Hal, Subanta.
 
 ```apl
       dir←'C:\Users\taran\Documents\Projects\mp15\apl\sanskrit\'
-      {2 ⎕FIX 'file://',dir,⍵,'.apln'}¨'Varna' 'Rules' 'Sandhi' 'Hal' 'Subanta'
+      {2 ⎕FIX 'file://',dir,⍵,'.apln'}¨'Varna' 'Rules' 'Sandhi' 'Hal' 'Subanta' 'Dhatu' 'Tinanta'
 ```
 
 Both systems should print the same thing. Where they differ, the bug is in MP-15's interpreter.
@@ -250,3 +252,52 @@ The stem's form decides most of the class. A third item adds tags where the form
 **Checked against the earlier workspace.** Your stored *tad* tables (`DTadM`, `DTadF`, `DTadN`) agree with the new engine except in three places. The new engine has *teṣām* and *teṣu* (8.3.59) for *tesām* and *tesu*, and gives *tat/tad* (8.4.56) for the neuter *tad*. The 1,968-cell comparison is unchanged.
 
 Still to do: asmad and yuṣmad as a derivation rather than a table, the enclitics *me, te, naḥ, vaḥ* (8.1.20–22), *anvādeśa* (2.4.32–34), and compounds.
+
+# Layer 4: conjugation (Tinanta)
+
+```apl
+      Tinanta.Show 'BU' 'law'                   ⍝ bhavati bhavataḥ bhavanti / bhavasi … / bhavāmi …
+      Tinanta.Show 'eD' 'ASIrliN'               ⍝ edhiṣīṣṭa … edhiṣīḍhvam / edhiṣīdhvam …
+      Tinanta.Show '1.1151' 'law' 'A'           ⍝ by reference, in the ātmanepada: pacate
+      Tinanta.Show ('nI' 1 'U' 'A') 'law'       ⍝ a root not in the Dhātupāṭha: (root gaṇa pada iṭ)
+      'law' 'P' 0 0 Tinanta.Prakriya 'gam'
+→ gacCati   गच्छति
+     3.4.78   gam + tip → ti
+     3.1.68   gam + a + ti
+     7.3.77   gaC + a + ti
+     6.1.73   gatC + a + ti
+     8.4.40   gacCati
+```
+
+The lakāras are `law laN low viDiliN lfw lfN luw ASIrliN`. Rows of a paradigm are prathama, madhyama, uttama; columns eka, dvi, bahu. The pada comes from the Dhātupāṭha (a ubhayapadī root shows the parasmaipada unless you ask for `'A'`; curādi roots take the ātmanepada too by 1.3.74).
+
+## How a form is made
+
+1. **The tiṅ** by 3.4.78, for puruṣa and vacana (1.4.101–102).
+2. **The lakāra's changes to it.** ṭit lakāras: 3.4.79 ṭer e, 3.4.80. ṅit lakāras: 3.4.99–101. loṭ: 3.4.85–93 (*er uḥ, ser hy apic ca, mer niḥ, āmetaḥ, savābhyāṃ vāmau, āḍ uttamasya, eta ai*). liṅ: 3.4.102–108 (*yāsuṭ, sīyuṭ, suṭ, jher jus, jhasya ran, iṭo 't*). luṭ: 2.4.85 ḍā rau ras.
+3. **What stands between root and tiṅ.** śap, śyan, śa (3.1.68, 69, 77), ṇic for curādi (3.1.25); sya and tās (3.1.33); āṭ for the uttama of loṭ (3.4.92); iṭ by 7.2.35, with 7.2.10 (aniṭ roots from the Dhātupāṭha), 7.2.58 (*gamiṣyati*), 7.2.70 (*smariṣyati*) and veṭ roots giving both forms.
+4. **The aṅga.**
+   - Before śit affixes: 7.3.77–78 (*gacchati, yacchati, icchati, pibati, jighrati, tiṣṭhati, paśyati, sīdati, dhāvati*), 7.3.75–76 (*krāmati*).
+   - Guṇa: 7.3.84, 7.3.86. Curādi: 7.2.115–116.
+   - Divādi: 7.3.71 (*syati*), 7.3.74 (*śāmyati*), 8.2.77 (*dīvyati*).
+   - Tudādi: 6.1.16 (*pṛcchati, vidhyati, bhṛjjati*), 7.1.59 (*muñcati*), 7.1.100 (*kirati*), 7.4.28 with 6.4.77 (*mriyate*).
+   - 7.1.58 idito num (*skundate*), 6.1.45 (*śāsyati*), 6.1.58 (*drakṣyati*), 6.4.89 (*gūhati*).
+   - Āśīrliṅ: 6.1.15 (*udyāt*), 6.4.67 (*stheyāt*), 7.4.25 (*jīyāt*), 7.4.28–29 (*smaryāt*), 6.4.51 (*coryāt*).
+5. **The ending after an a-aṅga.** 7.1.3 jho 'ntaḥ, 7.2.79–80 (*bhavet*), 7.2.81 āto ṅitaḥ (*bhavete*), 7.3.101 ato dīrgho yañi (*bhavāmi*), 6.4.105 ato heḥ (*bhava*), 7.1.35 tātaṅ (*bhavatāt*), 6.1.66 lopo vyor vali; luṭ 6.4.143, 7.4.50–52.
+6. **aṭ** (6.4.71) or **āṭ** (6.4.72, *aidhata*).
+7. **Joining.** The pieces are joined by layer 1 (6.1.78, 6.1.87, 6.1.97 ato guṇe …). Then comes the tripādī of layer 3, which gained 8.2.25–26, 8.2.29, 8.2.37 before s, 8.2.40–41, 8.3.13, 8.3.78–79 for these forms (*bhūyāt, ghokṣyati, goḍhā, labdhā, drakṣyati, bhrakṣyati, edhiṣīḍhvam*).
+
+## Coverage and checks
+
+Your Dhātupāṭha has 1,110 roots: 40 bhvādi, 161 divādi, 173 tudādi, 489 curādi, and 247 in the athematic gaṇas.
+- Every root conjugates in lṛṭ, lṛṅ, luṭ and āśīrliṅ.
+- The 863 roots of gaṇas 1, 4, 6 and 10 also conjugate in laṭ, laṅ, loṭ and vidhiliṅ.
+- A sweep over every root and lakāra runs without error.
+- Your workspace has no conjugation code to compare against, so `tests/tinanta.test.js` checks 62 paradigms against the standard tables, along with key derivations.
+
+Still to come:
+- liṭ (reduplication) and the seven kinds of luṅ.
+- The athematic gaṇas 2, 3, 5, 7, 8 and 9.
+- 6.4.47 (*bharkṣyati*), 7.2.42–44, and the other optional iṭ rules.
+- Upasargas with ṇatva and ṣatva.
+- Many common bhvādi roots (*nī, ji, yaj, labh, sev, kram*) are not in the data. Write them out as `(root gaṇa pada iṭ)`.

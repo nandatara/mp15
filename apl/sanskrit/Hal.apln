@@ -44,7 +44,10 @@
      (id:'6.1.75'  ⋄ text:'dīrghāt'                              ⋄ left:'AIUFXeEoO'  ⋄ right:'C'      ⋄ bnd:'012'  ⋄ test:''          ⋄ op:'tuk'     ⋄ arg:'t' ⋄ opt:0 ⋄ blocks:'')
      (id:'6.1.76'  ⋄ text:'padāntād vā'                          ⋄ left:'AIUFXeEoO'  ⋄ right:'C'      ⋄ bnd:'3'    ⋄ test:''          ⋄ op:'tuk'     ⋄ arg:'t' ⋄ opt:1 ⋄ blocks:'')
      (id:'6.1.132' ⋄ text:'etattadoḥ sulopo ''kor anañsamāse hali' ⋄ left:'s'     ⋄ right:''       ⋄ bnd:'3'    ⋄ test:'sasHal'     ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.26'  ⋄ text:'jhalo jhali'                          ⋄ left:'s'          ⋄ right:JHAL     ⋄ bnd:'0123' ⋄ test:'afterJhal'  ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.29'  ⋄ text:'skoḥ saṃyogādyor ante ca'             ⋄ left:'sk'         ⋄ right:''       ⋄ bnd:'0123' ⋄ test:'skoh'       ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'8.2.23')
      (id:'8.2.24'  ⋄ text:'rāt sasya'                            ⋄ left:'s'          ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'afterR'     ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.25'  ⋄ text:'dhi ca'                               ⋄ left:'s'          ⋄ right:'D'      ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.23'  ⋄ text:'saṃyogāntasya lopaḥ'                  ⋄ left:''           ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'samyoganta' ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.32'  ⋄ text:'dāder dhātor ghaḥ'                    ⋄ left:'h'          ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'dadiDhatu'  ⋄ op:'sub'     ⋄ arg:'G' ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.32'  ⋄ text:'dāder dhātor ghaḥ'                    ⋄ left:'h'          ⋄ right:JHAL     ⋄ bnd:'0123' ⋄ test:'dadiDhatu'  ⋄ op:'sub'     ⋄ arg:'G' ⋄ opt:0 ⋄ blocks:'')
@@ -52,10 +55,15 @@
      (id:'8.2.31'  ⋄ text:'ho ḍhaḥ'                              ⋄ left:'h'          ⋄ right:JHAL     ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'Q' ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.36'  ⋄ text:'vraścabhrasjasṛjamṛjayajarājabhrājacchaśāṃ ṣaḥ' ⋄ left:'SC' ⋄ right:''  ⋄ bnd:'234'  ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'z' ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.36'  ⋄ text:'vraścabhrasjasṛjamṛjayajarājabhrājacchaśāṃ ṣaḥ' ⋄ left:'j' ⋄ right:''   ⋄ bnd:'234'  ⋄ test:'vrasca'     ⋄ op:'sub'     ⋄ arg:'z' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.36'  ⋄ text:'vraścabhrasjasṛjamṛjayajarājabhrājacchaśāṃ ṣaḥ' ⋄ left:'j' ⋄ right:JHAL ⋄ bnd:'0123' ⋄ test:'vrasca'     ⋄ op:'sub'     ⋄ arg:'z' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.36'  ⋄ text:'vraścabhrasjasṛjamṛjayajarājabhrājacchaśāṃ ṣaḥ' ⋄ left:'SC' ⋄ right:JHAL  ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'z' ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.30'  ⋄ text:'coḥ kuḥ'                              ⋄ left:'cCjJ'       ⋄ right:''       ⋄ bnd:'234'  ⋄ test:''          ⋄ op:'ku'      ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.30'  ⋄ text:'coḥ kuḥ'                              ⋄ left:'cCjJ'       ⋄ right:JHAL     ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'ku'      ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.37'  ⋄ text:'ekāco baśo bhaṣ jhaṣantasya sdhvoḥ'  ⋄ left:'JBGQDhG'    ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'ekacBas'    ⋄ op:'bhas'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.37'  ⋄ text:'ekāco baśo bhaṣ jhaṣantasya sdhvoḥ'  ⋄ left:'JBGQD'      ⋄ right:'s'      ⋄ bnd:'0123' ⋄ test:'ekacBas'    ⋄ op:'bhas'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.39'  ⋄ text:'jhalāṃ jaśo ''nte'                    ⋄ left:JHAL~'s1'    ⋄ right:''       ⋄ bnd:'234'  ⋄ test:''          ⋄ op:'jas'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.40'  ⋄ text:'jhaṣas tathor dho ''dhaḥ'              ⋄ left:'JBGQD'      ⋄ right:'tT'     ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'subR'    ⋄ arg:'D' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.41'  ⋄ text:'ṣaḍhoḥ kaḥ si'                        ⋄ left:'zQ'         ⋄ right:'s'      ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'k' ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.62'  ⋄ text:'kvinpratyayasya kuḥ'                  ⋄ left:''           ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'kvin'       ⋄ op:'ku'      ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.72'  ⋄ text:'vasusraṃsudhvaṃsvanaḍuhāṃ daḥ'        ⋄ left:'sh'         ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'vasu'       ⋄ op:'sub'     ⋄ arg:'d' ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.66'  ⋄ text:'sasajuṣo ruḥ'                         ⋄ left:'s'          ⋄ right:''       ⋄ bnd:'234'  ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'1' ⋄ opt:0 ⋄ blocks:'')
@@ -81,6 +89,7 @@
      (id:'8.4.41'  ⋄ text:'ṣṭunā ṣṭuḥ (8.4.43 toḥ ṣi)'           ⋄ left:STU          ⋄ right:'zwWqQR' ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'stu'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.4.41'  ⋄ text:'ṣṭunā ṣṭuḥ'                           ⋄ left:'z'          ⋄ right:STU      ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'stuR'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.4.41'  ⋄ text:'ṣṭunā ṣṭuḥ (8.4.42 na padāntāṭ ṭor anām)' ⋄ left:'wWqQR' ⋄ right:STU     ⋄ bnd:'01'   ⋄ test:''          ⋄ op:'stuR'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.13'  ⋄ text:'ḍho ḍhe lopaḥ (seeing the ḍh of 8.4.41; with 6.3.111 ḍhralope pūrvasya dīrgho ''ṇaḥ)' ⋄ left:'Q' ⋄ right:'Q' ⋄ bnd:'0123' ⋄ test:'' ⋄ op:'rori' ⋄ arg:'' ⋄ opt:0 ⋄ blocks:'')
      (id:'8.4.41'  ⋄ text:'ṣṭunā ṣṭuḥ (8.4.42 …anām: before nām it applies)' ⋄ left:'wWqQR' ⋄ right:'n' ⋄ bnd:'2' ⋄ test:'nAm' ⋄ op:'stuR' ⋄ arg:'' ⋄ opt:0 ⋄ blocks:'')
      (id:'8.4.45'  ⋄ text:'yaro ''nunāsike ''nunāsiko vā'        ⋄ left:YAR~NASALS   ⋄ right:NASALS   ⋄ bnd:'3'    ⋄ test:''          ⋄ op:'nasal'   ⋄ arg:''  ⋄ opt:1 ⋄ blocks:'')
      (id:'8.4.45'  ⋄ text:'yaro ''nunāsike ''nunāsiko vā (vārttika: pratyaye bhāṣāyāṃ nityam)' ⋄ left:YAR~NASALS ⋄ right:NASALS ⋄ bnd:'2' ⋄ test:'affixNasal' ⋄ op:'nasal' ⋄ arg:'' ⋄ opt:0 ⋄ blocks:'')
@@ -101,14 +110,17 @@
         (i S B F t)←⍵ ⋄ n←≢S
         prev←{i=0:' ' ⋄ S[i-1]}⍬ ⋄ next2←{(i+2)≥n:' ' ⋄ S[i+2]}⍬
         ws←(S(B≥3))WordAt i ⋄ ps←(S(B≥2))WordAt i                             ⍝ the word, and the pada inside it
+        pf←(F(B≥2))WordAt i ⋄ wf←(F(B≥3))WordAt i                              ⍝ which sounds belong to affixes
         ⍺≡'samyoganta':(prev∊HAL)∧(S[i]∊HAL)∧prev≠'r'                       ⍝ after r, 8.2.24 alone decides
         ⍺≡'afterR':prev='r'
+        ⍺≡'afterJhal':prev∊JHAL
+        ⍺≡'skoh':{(i+1)≥n:0 ⋄ (prev∊HAL)∨~S[i+1]∊HAL:0 ⋄ (B[i+1]≥2)∨((i+2)<n)∧S[(i+2)⌊n-1]∊JHAL}⍬   ⍝ first of a conjunct at a pada end or before a jhal
         ⍺≡'roSupi':~(S[i]='r')∧(B[i]=2)∧F[(i+1)⌊n-1]                          ⍝ r (not ru) stays before the su of the locative
         ⍺≡'nAm':'nAm'≡3↑(i+1)↓S
         ⍺≡'affixNasal':F[(i+1)⌊n-1]
         ⍺≡'dadiDhatu':((⊂'DHATU')∊t)∧'d'=⊃ws
-        ⍺≡'vrasca':∨/{⍵≡(-≢⍵)↑ws}¨VRASCA
-        ⍺≡'ekacBas':((⊂'DHATU')∊t)∧(1=+/ps∊AC)∧(⊃ps)∊'bgqd'
+        ⍺≡'vrasca':∨/{⍵≡(-≢⍵)↑(~wf)/ws}¨VRASCA,⊂'Braj'                         ⍝ the root, without its affixes
+        ⍺≡'ekacBas':((⊂'DHATU')∊t)∧(1=+/(ps∊AC)∧~pf)∧(⊃ps)∊'bgqd'         ⍝ one vowel in the root (not counting affixes)
         ⍺≡'kvin':((⊂'KVIN')∊t)∧S[i]∊HAL
         ⍺≡'vasu':((B[i]∊2 3)∨~F[i])∧(((⊂'VASU')∊t)∧S[i]='s')∨((⊂'ANADUH')∊t)∧S[i]='h'   ⍝ the stem's s, not the ending's
         ⍺≡'sasHal':((⊂ws)∊'sas' 'ezas')∧((i+1)<n)∧S[(i+1)⌊n-1]∊HAL
