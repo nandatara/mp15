@@ -1,17 +1,18 @@
 # The Sanskrit engine
 
-Layer 1 (Phase 10c): sounds and vowel sandhi. Layer 2 (Phase 10d): declension.
+Layer 1 (Phase 10c): sounds and vowel sandhi. Layer 2 (Phase 10d): declension. Layer 3 (Phase 10d′): consonant and visarga sandhi, and consonant stems.
 
-Four Dyalog namespace scripts. They run in MP-15's APL tab and, unchanged, in Dyalog APL 20.
+Five Dyalog namespace scripts. They run in MP-15's APL tab and, unchanged, in Dyalog APL 20.
 
 | File | Namespace | What it holds |
 |---|---|---|
 | `Varna.apln` | `#.Varna` | the 47 sounds and their features; pratyāhāras; savarṇa, guṇa, vṛddhi, antaratama; Devanagari and IAST |
 | `Rules.apln` | `#.Rules` | `RULES`: sūtras 6.1.77–6.1.130 as a table, one row per rule |
 | `Sandhi.apln` | `#.Sandhi` | the engine that applies the rules, with derivations |
+| `Hal.apln` | `#.Hal` | consonant and visarga sandhi: the tripādī (8.2–8.4) as `HALRULES`, inside words and between words |
 | `Subanta.apln` | `#.Subanta` | declension: the sup affixes, the saṃjñās, `SUPRULES` (7.1, 7.3, 6.4, 6.1.68–69, 8.2.7) and the tripādī |
 
-Load them in this order: Varna, then Rules, then Sandhi, then Subanta.
+Load them in this order: Varna, Rules, Sandhi, Hal, Subanta.
 
 ## Loading
 
@@ -21,7 +22,7 @@ Load them in this order: Varna, then Rules, then Sandhi, then Subanta.
 
 ```apl
       dir←'C:\Users\taran\Documents\Projects\mp15\apl\sanskrit\'
-      {2 ⎕FIX 'file://',dir,⍵,'.apln'}¨'Varna' 'Rules' 'Sandhi' 'Subanta'
+      {2 ⎕FIX 'file://',dir,⍵,'.apln'}¨'Varna' 'Rules' 'Sandhi' 'Hal' 'Subanta'
 ```
 
 Both systems should print the same thing. Where they differ, the bug is in MP-15's interpreter.
@@ -145,7 +146,7 @@ The genders are `'PUMS'`, `'STRI'` and `'NAPUMSAKA'`. `Prakriya` takes a case (`
    An i/u feminine is nadī only optionally before a ṅit affix (1.4.6), so both derivations are run.
 3. **`SUPRULES`**, applied in order. Each row is a sūtra that either replaces the affix (7.1.9–25, 7.1.52–54, 7.3.116–120) or changes the aṅga (7.3.102–114, 6.4.3, 6.4.8, 6.4.11, 7.1.72–73, 7.1.92–94, 7.2.115). An apavāda names the rules it blocks, and an optional row keeps both results. 6.1.68–69 and 8.2.7 close the list.
 4. **Sandhi.** The aṅga and affix are joined by layer 1. That is where 6.1.102–112 do their work: pūrvasavarṇa, *śaso naḥ*, *ami pūrvaḥ*, *ṅasiṅasoś ca*, *ṛta ut*, *khyatyāt parasya*.
-5. **The tripādī**: 8.2.24 rāt sasya; 8.2.39 with 8.4.56 (so *rāmāt* and *rāmād*); 8.2.66 with 8.3.15 for the visarga; 8.3.59 ṣatva; 8.4.1–2 ṇatva.
+5. **The tripādī**, by `#.Hal` (layer 3). The aṅga is a pada before a consonant affix that is not sarvanāmasthāna (1.4.17), and bha before a vowel or y (1.4.18).
 
 asmad and yuṣmad are a table, with the sūtras for each form (7.2.86–98, 7.1.27–33). A step-by-step derivation of them is left for later.
 
@@ -162,3 +163,59 @@ I declined 82 stems with both engines, 1,968 cells in all. These were every clas
 | 6 | vocatives of asmad and yuṣmad: the old engine returns rāma's vocative; these words have none |
 
 Your engine has no code for bhrātṛ, dātṛ or duhitṛ; the new one declines them (6.4.11 decides *dātāram* vs *bhrātaram*).
+
+# Layer 3: consonant and visarga sandhi (Hal)
+
+```apl
+      'rAmaH' Hal.Show 'atra'
+→ rAmo 'tra   रामो ऽत्र   rāmo 'tra
+     8.2.66   rAmar atra
+     6.1.113   rAmo atra
+     6.1.109   rAmo 'tra
+      'tat' Hal.Forms 'Siva'
+ tac Civa  tac Siva
+      Hal.Show (⊂'DHATU') Sandhi.W 'duh'          ⍝ one word at a pause
+→ Duk   धुक्   dhuk
+     8.2.32   duG
+     8.2.37   DuG
+     8.2.39   Dug
+     8.4.56   Duk
+ …
+```
+
+Write the words in their pausal forms. A final H is read as s (ru) and a final M as m; write r-final words with r (*punar*, *antar*). A pair of vowels goes to the vowel engine of layer 1. Tags on a word (`DHATU`, `KVIN`, `VASU`) switch on the sūtras that need them (8.2.32, 8.2.37, 8.2.62, 8.2.72).
+
+**Why a sequence.** 8.2.1 pūrvatrāsiddham means each rule of the tripādī sees only the result of the earlier ones. So `HALRULES` is applied once, top to bottom, in the order of the Aṣṭādhyāyī. There is no conflict resolution as in layer 1: a later rule simply cannot undo or anticipate an earlier one.
+
+**What the engine sees.** The engine works on a whole string of sounds, with a boundary after each sound: none, morpheme, pada inside a word (1.4.17), word, or the end (avasāna). It also flags the sounds that belong to an affix, because 8.3.59 needs that. The words that come in are finished, so a rule acts only at a boundary or on a sound next to one.
+
+**The rules.**
+- 6.1.73–76 che ca and tuk; 6.1.113–114 and 6.1.109 for ru after a; 6.1.132 *sa gacchati*.
+- 8.2.23–24 saṃyogānta-lopa; 8.2.30–32, 8.2.36–37 (coḥ kuḥ, ho ḍhaḥ, dāder dhātor ghaḥ, vraśca…, bhaṣ); 8.2.39 jaśtva; 8.2.62 kvin; 8.2.66 ru; 8.2.72 vasu and anaḍuh.
+- 8.3.7 naś chavy apraśān; 8.3.14 ro ri with 6.3.111; 8.3.15 visarga; 8.3.17–22 (bho…, y and its loss); 8.3.23–24 anusvāra; 8.3.32 ṅamuṭ; 8.3.34–36 visarga before khar and śar; 8.3.58–59 ṣatva.
+- 8.4.1–2 ṇatva; 8.4.40–44 ścutva and ṣṭutva; 8.4.45 anunāsika; 8.4.53, 8.4.55, 8.4.56 jaś and car; 8.4.58–59 parasavarṇa; 8.4.60 tor li; 8.4.62 jhayo ho; 8.4.63 śaś cho 'ṭi.
+
+Not yet covered: jihvāmūlīya and upadhmānīya (8.3.37), the nasal l of 8.4.60 after n, and the rarer options of 8.2.33.
+
+## Consonant stems
+
+```apl
+      Subanta.Show 'rAjan' 'PUMS'          ⍝ rājā rājānau … rājñaḥ … rājñi / rājani
+      Subanta.Show 'Bavat' 'PUMS'          ⍝ the pronoun: bhavān
+      Subanta.Show 'Bavat' 'PUMS' 'SATR'   ⍝ the participle: bhavan
+```
+
+| Class | Examples | Sūtras |
+|---|---|---|
+| an | rājan, ātman, nāman | 6.4.8, 6.4.134 allopo 'naḥ, 6.4.136 vibhāṣā ṅiśyoḥ, 6.4.137 na saṃyogād vamantāt, 8.2.7–8 |
+| in | balin | 6.4.12 inhan… śau, 6.4.13 sau ca |
+| mat/vat (atu) | bhagavat, bhavat | 7.1.70 ugidacāṃ…, 6.4.14 atvasantasya cādhātoḥ, 8.2.23 |
+| śatṛ | gacchat | 7.1.70, 7.1.81 śapśyanor nityam, 7.1.78 nābhyastāc chatuḥ |
+| as, is, us | manas, candramas, haviṣ, dhanuṣ | 7.1.72, 6.4.10, 6.4.14, 8.3.24, 8.3.58–59 |
+| vasu | vidvas | 6.4.131 vasoḥ samprasāraṇam, 8.2.72 |
+| plain | marut, vāc, diś, sraj, duh, jagat | 8.2.30, 8.2.32, 8.2.36–37, 8.2.39, 8.2.62 |
+| irregular | pathin, puṃs, anaḍuh, mahat, div, ap | 7.1.85–87, 6.4.144; 7.1.89; 7.1.82, 7.1.98–99; 6.4.10; 7.1.84, 6.1.131; 7.4.48, 6.4.11 |
+
+The stem's form decides most of the class. A third item adds tags where the form is ambiguous: `'SATR'` for a participle in *-vat/-mat*, `'ABHYASTA'` for *dadat*, `'DHATU'` for a root used as a stem.
+
+**Checking.** Your workspace has no consonant-sandhi pipeline: `VisargaSandhi` holds separate rules, and `VyanjanaSandhi` only what the vowel stems need. So layer 3 is checked against the textbook examples in `tests/hal.test.js`, and the consonant paradigms against the standard tables in `tests/subanta.test.js`. The 1,968-cell comparison with your `Declension` is unchanged after moving the tripādī into `Hal`.

@@ -139,6 +139,7 @@ mp15/
 | 10b ✅ | APL workspaces: Dyalog 20 array notation (`( ⋄ )`, `[ ⋄ ]`, `(name: value)`), `ref.(expr)` and member access over arrays of refs; Load workspace folder (functions .aplf/.aplo, arrays .apla), kept in the browser and restored on the next visit |
 | 10c ✅ | Sanskrit engine, layer 1 (`apl/sanskrit/`, Dyalog namespace scripts): the varṇa layer (sound features, pratyāhāras computed from the Māheśvara sūtras, savarṇa, guṇa, vṛddhi, antaratama) and vowel sandhi 6.1.77–6.1.130 as a table of rules run by one engine (apavāda, 1.4.2, optional rules, prohibitions), with derivations; `)load sanskrit` in the APL tab |
 | 10d ✅ | Sanskrit engine, layer 2 (`Subanta.apln`): declension by the sūtras. The sup affixes (4.1.2), the saṃjñās of the stem (ghi, nadī, āp, sarvanāma, pūrvādi), 7.1 substitutions, 7.3/6.4 aṅga operations, sandhi through layer 1 and the tripādī, with a derivation for every form and the optional forms (1.4.6, 1.1.33–34, 7.1.16, 8.4.56). a/i/u/ṛ stems in all genders, ā/ī/ū feminines, sakhi, pati, the sarvādi pronouns, asmad, yuṣmad |
+| 10d′ ✅ | Sanskrit engine, layer 3 (`Hal.apln`): consonant and visarga sandhi, the tripādī 8.2–8.4 (with 6.1.73–76, 6.1.109–114, 6.1.132) as one ordered table, inside words and between words, with derivations. Consonant-stem declension in `Subanta`: pada and bha (1.4.17–18), an/in/mat/vat/at/as/is/us/vas stems, plain consonant stems, pathin, puṃs, anaḍuh, div, ap |
 
 ## Credits
 

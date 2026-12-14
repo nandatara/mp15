@@ -95,11 +95,11 @@ export class Interp {
   print(v) { for (const line of format(asArr(v), true)) this.out.push(line); }
 
   /* ---------- executing text ---------- */
-  executeText(text, ctx) {
+  executeText(text, ctx, noResultOK = false) {
     const toks = tokenize(text);
     let last = { v: undefined, shy: true };
     for (const st of splitStatements(toks)) if (st.length) last = this.evalStatement(st, ctx);
-    if (last.v === undefined) err(6, 'VALUE ERROR: no result');
+    if (last.v === undefined && !noResultOK) err(6, 'VALUE ERROR: no result');
     return last;
   }
   /** Run one line in the session: returns output lines */

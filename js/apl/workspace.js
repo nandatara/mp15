@@ -78,7 +78,7 @@ export function loadScript(I, nsName, text) {
     while (d > 0 && i < lines.length) { chunk.push(lines[i]); d += depth(lines[i]); i++; }
     try {
       const src = chunk.join('\n'), m = /^\s*([A-Za-z_∆⍙][\w∆⍙¯]*)\s*←\s*\{/.exec(src);
-      I.executeText(src, { frame: null, ns });
+      I.executeText(src, { frame: null, ns }, true);
       if (m) { const v = ns.vars.get(m[1]); if (v && v.k === 'F') v.f.src = chunk; }
     } catch (e) { failed.push(`${nsName}: ${chunk[0].trim().slice(0, 60)}: ${e.message}${e.where ? ' — ' + e.where : ''}`); }
   }

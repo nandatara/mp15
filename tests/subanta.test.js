@@ -11,13 +11,35 @@ function workspace() {
   sys.IO = 0; sys.PP = 10;
   const I = new Interp(); I.debug = true;
   const failed = [];
-  for (const f of ['Varna', 'Rules', 'Sandhi', 'Subanta']) failed.push(...loadScript(I, '', readFileSync(new URL(`../apl/sanskrit/${f}.apln`, import.meta.url), 'utf8')));
+  for (const f of ['Varna', 'Rules', 'Sandhi', 'Hal', 'Subanta']) failed.push(...loadScript(I, '', readFileSync(new URL(`../apl/sanskrit/${f}.apln`, import.meta.url), 'utf8')));
   assert.deepEqual(failed, []);
   return I;
 }
 const paradigm = (I, s, g) => I.session(`⎕←⍕(⊂'|'),¨,{0=≢⍵:⊂'-' ⋄ ⊃{⍺,'/',⍵}/⍵}¨Subanta.Paradigm '${s}' '${g}'`).join(' ').split('|').slice(1).map(x => x.trim());
 
 const PARADIGMS = [
+    ['rAjan', 'PUMS', 'rAjA rAjAnO rAjAnaH | rAjAnam rAjAnO rAjYaH | rAjYA rAjaByAm rAjaBiH | rAjYe rAjaByAm rAjaByaH | rAjYaH rAjaByAm rAjaByaH | rAjYaH rAjYoH rAjYAm | rAjYi/rAjani rAjYoH rAjasu | rAjan rAjAnO rAjAnaH'],
+    ['Atman', 'PUMS', 'AtmA AtmAnO AtmAnaH | AtmAnam AtmAnO AtmanaH | AtmanA AtmaByAm AtmaBiH | Atmane AtmaByAm AtmaByaH | AtmanaH AtmaByAm AtmaByaH | AtmanaH AtmanoH AtmanAm | Atmani AtmanoH Atmasu | Atman AtmAnO AtmAnaH'],
+    ['nAman', 'NAPUMSAKA', 'nAma nAmnI/nAmanI nAmAni | nAma nAmnI/nAmanI nAmAni | nAmnA nAmaByAm nAmaBiH | nAmne nAmaByAm nAmaByaH | nAmnaH nAmaByAm nAmaByaH | nAmnaH nAmnoH nAmnAm | nAmni/nAmani nAmnoH nAmasu | nAma/nAman nAmnI/nAmanI nAmAni'],
+    ['balin', 'PUMS', 'balI balinO balinaH | balinam balinO balinaH | balinA baliByAm baliBiH | baline baliByAm baliByaH | balinaH baliByAm baliByaH | balinaH balinoH balinAm | balini balinoH balizu | balin balinO balinaH'],
+    ['Bagavat', 'PUMS', 'BagavAn BagavantO BagavantaH | Bagavantam BagavantO BagavataH | BagavatA BagavadByAm BagavadBiH | Bagavate BagavadByAm BagavadByaH | BagavataH BagavadByAm BagavadByaH | BagavataH BagavatoH BagavatAm | Bagavati BagavatoH Bagavatsu | Bagavan BagavantO BagavantaH'],
+    ['Bagavat', 'NAPUMSAKA', 'Bagavat/Bagavad BagavatI Bagavanti | Bagavat/Bagavad BagavatI Bagavanti | BagavatA BagavadByAm BagavadBiH | Bagavate BagavadByAm BagavadByaH | BagavataH BagavadByAm BagavadByaH | BagavataH BagavatoH BagavatAm | Bagavati BagavatoH Bagavatsu | Bagavat/Bagavad BagavatI Bagavanti'],
+    ['gacCat', 'PUMS', 'gacCan gacCantO gacCantaH | gacCantam gacCantO gacCataH | gacCatA gacCadByAm gacCadBiH | gacCate gacCadByAm gacCadByaH | gacCataH gacCadByAm gacCadByaH | gacCataH gacCatoH gacCatAm | gacCati gacCatoH gacCatsu | gacCan gacCantO gacCantaH'],
+    ['marut', 'PUMS', 'marut/marud marutO marutaH | marutam marutO marutaH | marutA marudByAm marudBiH | marute marudByAm marudByaH | marutaH marudByAm marudByaH | marutaH marutoH marutAm | maruti marutoH marutsu | marut/marud marutO marutaH'],
+    ['vAc', 'STRI', 'vAk/vAg vAcO vAcaH | vAcam vAcO vAcaH | vAcA vAgByAm vAgBiH | vAce vAgByAm vAgByaH | vAcaH vAgByAm vAgByaH | vAcaH vAcoH vAcAm | vAci vAcoH vAkzu | vAk/vAg vAcO vAcaH'],
+    ['diS', 'STRI', 'dik/dig diSO diSaH | diSam diSO diSaH | diSA digByAm digBiH | diSe digByAm digByaH | diSaH digByAm digByaH | diSaH diSoH diSAm | diSi diSoH dikzu | dik/dig diSO diSaH'],
+    ['manas', 'NAPUMSAKA', 'manaH manasI manAMsi | manaH manasI manAMsi | manasA manoByAm manoBiH | manase manoByAm manoByaH | manasaH manoByAm manoByaH | manasaH manasoH manasAm | manasi manasoH manassu/manaHsu | manaH manasI manAMsi'],
+    ['candramas', 'PUMS', 'candramAH candramasO candramasaH | candramasam candramasO candramasaH | candramasA candramoByAm candramoBiH | candramase candramoByAm candramoByaH | candramasaH candramoByAm candramoByaH | candramasaH candramasoH candramasAm | candramasi candramasoH candramassu/candramaHsu | candramaH candramasO candramasaH'],
+    ['havis', 'NAPUMSAKA', 'haviH havizI havIMzi | haviH havizI havIMzi | havizA havirByAm havirBiH | havize havirByAm havirByaH | havizaH havirByAm havirByaH | havizaH havizoH havizAm | havizi havizoH havizzu/haviHzu | haviH havizI havIMzi'],
+    ['vidvas', 'PUMS', 'vidvAn vidvAMsO vidvAMsaH | vidvAMsam vidvAMsO viduzaH | viduzA vidvadByAm vidvadBiH | viduze vidvadByAm vidvadByaH | viduzaH vidvadByAm vidvadByaH | viduzaH viduzoH viduzAm | viduzi viduzoH vidvatsu | vidvan vidvAMsO vidvAMsaH'],
+    ['paTin', 'PUMS', 'panTAH panTAnO panTAnaH | panTAnam panTAnO paTaH | paTA paTiByAm paTiBiH | paTe paTiByAm paTiByaH | paTaH paTiByAm paTiByaH | paTaH paToH paTAm | paTi paToH paTizu | panTAH panTAnO panTAnaH'],
+    ['pums', 'PUMS', 'pumAn pumAMsO pumAMsaH | pumAMsam pumAMsO puMsaH | puMsA pumByAm/puMByAm pumBiH/puMBiH | puMse pumByAm/puMByAm pumByaH/puMByaH | puMsaH pumByAm/puMByAm pumByaH/puMByaH | puMsaH puMsoH puMsAm | puMsi puMsoH puMsu | puman pumAMsO pumAMsaH'],
+    ['anaquh', 'PUMS', 'anaqvAn anaqvAhO anaqvAhaH | anaqvAham anaqvAhO anaquhaH | anaquhA anaquqByAm anaquqBiH | anaquhe anaquqByAm anaquqByaH | anaquhaH anaquqByAm anaquqByaH | anaquhaH anaquhoH anaquhAm | anaquhi anaquhoH anaquwsu | anaqvan anaqvAhO anaqvAhaH'],
+    ['div', 'STRI', 'dyOH divO divaH | divam divO divaH | divA dyuByAm dyuBiH | dive dyuByAm dyuByaH | divaH dyuByAm dyuByaH | divaH divoH divAm | divi divoH dyuzu | dyOH divO divaH'],
+    ['ap', 'STRI', '- - ApaH | - - apaH | - - adBiH | - - adByaH | - - adByaH | - - apAm | - - apsu | - - ApaH'],
+    ['mahat', 'PUMS', 'mahAn mahAntO mahAntaH | mahAntam mahAntO mahataH | mahatA mahadByAm mahadBiH | mahate mahadByAm mahadByaH | mahataH mahadByAm mahadByaH | mahataH mahatoH mahatAm | mahati mahatoH mahatsu | mahan mahAntO mahAntaH'],
+    ['duh', 'STRI', 'Duk/Dug duhO duhaH | duham duhO duhaH | duhA DugByAm DugBiH | duhe DugByAm DugByaH | duhaH DugByAm DugByaH | duhaH duhoH duhAm | duhi duhoH Dukzu | Duk/Dug duhO duhaH'],
+    // vowel stems
     ['rAma', 'PUMS', 'rAmaH rAmO rAmAH | rAmam rAmO rAmAn | rAmeRa rAmAByAm rAmEH | rAmAya rAmAByAm rAmeByaH | rAmAt/rAmAd rAmAByAm rAmeByaH | rAmasya rAmayoH rAmARAm | rAme rAmayoH rAmezu | rAma rAmO rAmAH'],
     ['Pala', 'NAPUMSAKA', 'Palam Pale PalAni | Palam Pale PalAni | Palena PalAByAm PalEH | PalAya PalAByAm PaleByaH | PalAt/PalAd PalAByAm PaleByaH | Palasya PalayoH PalAnAm | Pale PalayoH Palezu | Pala Pale PalAni'],
     ['mAlA', 'STRI', 'mAlA mAle mAlAH | mAlAm mAle mAlAH | mAlayA mAlAByAm mAlABiH | mAlAyE mAlAByAm mAlAByaH | mAlAyAH mAlAByAm mAlAByaH | mAlAyAH mAlayoH mAlAnAm | mAlAyAm mAlayoH mAlAsu | mAle mAle mAlAH'],
@@ -64,6 +86,10 @@ test('subanta: saṃjñās of the stem', () => {
   assert.deepEqual(tags('pUrva', 'PUMS'), ['PUMS', 'SARVANAMA', 'PURVADI', 'JASOPT']);
   assert.deepEqual(tags('kartf', 'PUMS'), ['PUMS', 'TRC']);
   assert.deepEqual(tags('pitf', 'PUMS'), ['PUMS']);
+  assert.deepEqual(tags('Bagavat', 'PUMS'), ['PUMS', 'ATU', 'UGIT']);
+  assert.deepEqual(I.session("Subanta.Samjna 'Bavat' 'PUMS' 'SATR'").join(' ').trim().split(/\s+/), ['PUMS', 'SATR', 'SAP', 'UGIT']);
+  assert.deepEqual(tags('vidvas', 'PUMS'), ['PUMS', 'VASU', 'UGIT']);
+  assert.deepEqual(tags('rAjan', 'PUMS'), ['PUMS', 'AN']);
 });
 
 test('subanta: derivations name each sūtra', () => {
@@ -74,7 +100,11 @@ test('subanta: derivations name each sūtra', () => {
   assert.deepEqual(ids('Ins', 'sg', 'rAma', 'PUMS'), ['4.1.2', '7.1.12', '6.1.87', '8.4.2']);
   assert.deepEqual(ids('Gen', 'pl', 'sarva', 'PUMS'), ['4.1.2', '7.1.52', '7.3.103', '8.3.59']);
   assert.deepEqual(ids('Dat', 'sg', 'mAlA', 'STRI'), ['4.1.2', '7.3.113', '6.1.88']);
-  assert.deepEqual(ids('Abl', 'sg', 'pitf', 'PUMS'), ['4.1.2', '6.1.111', '8.2.24', '8.2.66 8.3.15']);
+  assert.deepEqual(ids('Abl', 'sg', 'pitf', 'PUMS'), ['4.1.2', '6.1.111', '8.2.24', '8.3.15']);
+  assert.deepEqual(ids('Gen', 'sg', 'rAjan', 'PUMS'), ['4.1.2', '6.4.134', '8.2.66', '8.3.15', '8.4.40']);
+  assert.deepEqual(ids('Nom', 'sg', 'Bagavat', 'PUMS'), ['4.1.2', '7.1.70', '6.4.14', '6.1.68', '8.2.23']);
+  assert.deepEqual(ids('Nom', 'pl', 'manas', 'NAPUMSAKA'), ['4.1.2', '7.1.20', '7.1.72', '6.4.10', '8.3.24']);
+  assert.deepEqual(ids('Ins', 'du', 'duh', 'STRI'), ['4.1.2', '8.2.32', '8.2.37', '8.2.39']);
   const sk = I.session("'Nom' 'sg' Subanta.Prakriya 'saKi' 'PUMS'");
   assert.match(sk[0], /saKA +सखा/);
 });

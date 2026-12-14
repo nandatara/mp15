@@ -1,0 +1,214 @@
+:Namespace Hal
+    ⎕IO←0 ⋄ ⎕ML←1
+⍝ Hal — consonant and visarga sandhi: the tripādī (8.2–8.4) and the 6.1 rules around it.   (MP-15 Sanskrit workspace)
+⍝     'vAc' Show 'atra'          two words in sentence sandhi, with derivations (vowel pairs go to #.Sandhi)
+⍝     'tat' Forms 'Siva'         the forms alone
+⍝     Show 'vAc'                 one word at a pause (avasāna)
+⍝ A word ending in H is read as ending in s, M as m; write r-final words with r (punar, antar).
+⍝
+⍝ 8.2.1 pūrvatrāsiddham: the tripādī is applied in the order of the sūtras, each rule seeing the result of
+⍝ the earlier ones, so HALRULES is a sequence, not a set: one pass from top to bottom.
+⍝ The engine works on a whole string of sounds with a boundary after each sound:
+⍝     0 none   1 morpheme (+)   2 pada inside a word (|, 1.4.17)   3 between words   4 the end (avasāna)
+⍝ and a flag for each sound that belongs to an affix or a substitute (for 8.3.59).
+⍝ The words that come in are finished, so a rule acts only at a boundary or on a sound next to one.
+⍝ The ru of 8.2.66 is written '1' while it lasts; at the end it is r.
+
+⍝ ---------- sound classes ----------
+    P←{(#.Varna.Prat ⍵)/#.Varna.SYM}
+    JHAL←P'Jal' ⋄ JHAS←P'JaS' ⋄ KHAR←P'Kar' ⋄ SAR←P'Sar' ⋄ JHAY←P'Jay' ⋄ YAR←P'yar' ⋄ AS←P'aS' ⋄ HAS←P'haS'
+    AC←P'ac' ⋄ HRASVA←'aiufx' ⋄ DIRGHA←'AIUFXeEoO' ⋄ AT←P'aw' ⋄ IN←P'iR'
+    HAL←P'hal' ⋄ NASALS←'NYRnm' ⋄ SPARSA←'kKgGNcCjJYwWqQRtTdDnpPbBm'
+    CU←'cCjJY' ⋄ KU←'kKgGN' ⋄ TU←'wWqQR' ⋄ STU←'stTdDn' ⋄ SCU←'ScCjJY'
+⍝ substitutions by nearness (1.1.50 sthāne 'ntaratamaḥ), written out
+    JASOF←{('kKgGcCjJwWqQtTdDpPbBSzh'⍳⍵)⊃'ggggjjjjqqqqddddbbbbjqg',⍵}          ⍝ jhal → jaś
+    CAROF←{('kKgGcCjJwWqQtTdDpPbBSzsh'⍳⍵)⊃'kkkkccccwwwwttttppppSzsk',⍵}         ⍝ jhal → car
+    KUOF←{('cCjJYSzqwWQdhD'⍳⍵)⊃'kKgGNkkgkKGgGG',⍵}                            ⍝ cu (and the rest) → ku
+    SCUOF←{(STU⍳⍵)⊃SCU,⍵}                                                       ⍝ 8.4.40, yathāsaṅkhya (1.3.10)
+    STUOF←{(STU⍳⍵)⊃'zwWqQR',⍵}                                                  ⍝ 8.4.41
+    NASOF←{(SPARSA⍳⍵)⊃'NNNNNYYYYYRRRRRnnnnnmmmmm',⍵}                           ⍝ the nasal of the same place
+    BHAS←{('bgqd'⍳⍵)⊃'BGQD',⍵}                                                 ⍝ baś → bhaṣ
+    VOICEDASP←{('gjqdbkcwtp'⍳⍵)⊃'GJQDBGJQDB',⍵}                                ⍝ 8.4.62
+
+⍝ ---------- the rules, in the order of the Aṣṭādhyāyī ----------
+⍝   left, right   the sound at the position and the one after it: a list of sounds, or '' for any
+⍝   bnd           the boundaries allowed after the position (digits; see above)
+⍝   test          an extra condition by name (see Test)
+⍝   op arg        the operation (see Op); opt 1: optional, both results are kept
+⍝   blocks        rules this one overrides as an apavāda (rarely needed here: an apavāda has already
+⍝                 changed the sound, so the general rule no longer matches it)
+    HALRULES←(
+     (id:'6.1.73'  ⋄ text:'che ca'                               ⋄ left:'aiufx'      ⋄ right:'C'      ⋄ bnd:'012'  ⋄ test:''          ⋄ op:'tuk'     ⋄ arg:'t' ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.73'  ⋄ text:'che ca'                               ⋄ left:'aiufx'      ⋄ right:'C'      ⋄ bnd:'3'    ⋄ test:''          ⋄ op:'tuk'     ⋄ arg:'t' ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.75'  ⋄ text:'dīrghāt'                              ⋄ left:'AIUFXeEoO'  ⋄ right:'C'      ⋄ bnd:'012'  ⋄ test:''          ⋄ op:'tuk'     ⋄ arg:'t' ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.76'  ⋄ text:'padāntād vā'                          ⋄ left:'AIUFXeEoO'  ⋄ right:'C'      ⋄ bnd:'3'    ⋄ test:''          ⋄ op:'tuk'     ⋄ arg:'t' ⋄ opt:1 ⋄ blocks:'')
+     (id:'6.1.132' ⋄ text:'etattadoḥ sulopo ''kor anañsamāse hali' ⋄ left:'s'     ⋄ right:''       ⋄ bnd:'3'    ⋄ test:'sasHal'     ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.24'  ⋄ text:'rāt sasya'                            ⋄ left:'s'          ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'afterR'     ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.23'  ⋄ text:'saṃyogāntasya lopaḥ'                  ⋄ left:''           ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'samyoganta' ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.32'  ⋄ text:'dāder dhātor ghaḥ'                    ⋄ left:'h'          ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'dadiDhatu'  ⋄ op:'sub'     ⋄ arg:'G' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.32'  ⋄ text:'dāder dhātor ghaḥ'                    ⋄ left:'h'          ⋄ right:JHAL     ⋄ bnd:'0123' ⋄ test:'dadiDhatu'  ⋄ op:'sub'     ⋄ arg:'G' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.31'  ⋄ text:'ho ḍhaḥ'                              ⋄ left:'h'          ⋄ right:''       ⋄ bnd:'234'  ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'Q' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.31'  ⋄ text:'ho ḍhaḥ'                              ⋄ left:'h'          ⋄ right:JHAL     ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'Q' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.36'  ⋄ text:'vraścabhrasjasṛjamṛjayajarājabhrājacchaśāṃ ṣaḥ' ⋄ left:'SC' ⋄ right:''  ⋄ bnd:'234'  ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'z' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.36'  ⋄ text:'vraścabhrasjasṛjamṛjayajarājabhrājacchaśāṃ ṣaḥ' ⋄ left:'j' ⋄ right:''   ⋄ bnd:'234'  ⋄ test:'vrasca'     ⋄ op:'sub'     ⋄ arg:'z' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.30'  ⋄ text:'coḥ kuḥ'                              ⋄ left:'cCjJ'       ⋄ right:''       ⋄ bnd:'234'  ⋄ test:''          ⋄ op:'ku'      ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.30'  ⋄ text:'coḥ kuḥ'                              ⋄ left:'cCjJ'       ⋄ right:JHAL     ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'ku'      ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.37'  ⋄ text:'ekāco baśo bhaṣ jhaṣantasya sdhvoḥ'  ⋄ left:'JBGQDhG'    ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'ekacBas'    ⋄ op:'bhas'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.39'  ⋄ text:'jhalāṃ jaśo ''nte'                    ⋄ left:JHAL~'s1'    ⋄ right:''       ⋄ bnd:'234'  ⋄ test:''          ⋄ op:'jas'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.62'  ⋄ text:'kvinpratyayasya kuḥ'                  ⋄ left:''           ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'kvin'       ⋄ op:'ku'      ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.72'  ⋄ text:'vasusraṃsudhvaṃsvanaḍuhāṃ daḥ'        ⋄ left:'sh'         ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'vasu'       ⋄ op:'sub'     ⋄ arg:'d' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.66'  ⋄ text:'sasajuṣo ruḥ'                         ⋄ left:'s'          ⋄ right:''       ⋄ bnd:'234'  ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'1' ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.113' ⋄ text:'ato ror aplutād aplute'               ⋄ left:'1'          ⋄ right:'a'      ⋄ bnd:'3'    ⋄ test:'afterA'     ⋄ op:'ruu'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.114' ⋄ text:'haśi ca'                              ⋄ left:'1'          ⋄ right:HAS      ⋄ bnd:'23'   ⋄ test:'afterA'     ⋄ op:'ruu'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.1.109' ⋄ text:'eṅaḥ padāntād ati'                    ⋄ left:'eo'         ⋄ right:'a'      ⋄ bnd:'3'    ⋄ test:''           ⋄ op:'avagraha' ⋄ arg:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.7'   ⋄ text:'naś chavy apraśān'                    ⋄ left:'n'          ⋄ right:'cCwWtT' ⋄ bnd:'3'    ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'M1' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.14'  ⋄ text:'ro ri (with 6.3.111 ḍhralope pūrvasya dīrgho ''ṇaḥ)' ⋄ left:'r1' ⋄ right:'r' ⋄ bnd:'0123' ⋄ test:''     ⋄ op:'rori'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.15'  ⋄ text:'kharavasānayor visarjanīyaḥ'          ⋄ left:'r1'         ⋄ right:KHAR     ⋄ bnd:'23'   ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'H' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.15'  ⋄ text:'kharavasānayor visarjanīyaḥ'          ⋄ left:'r1'         ⋄ right:''       ⋄ bnd:'4'    ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'H' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.17'  ⋄ text:'bhobhagoaghoapūrvasya yo ''śi'        ⋄ left:'1'          ⋄ right:AS       ⋄ bnd:'3'    ⋄ test:'bhoA'       ⋄ op:'sub'     ⋄ arg:'y' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.19'  ⋄ text:'lopaḥ śākalyasya'                     ⋄ left:'yv'         ⋄ right:AC       ⋄ bnd:'3'    ⋄ test:'bhoA'       ⋄ op:'del'     ⋄ arg:''  ⋄ opt:1 ⋄ blocks:'')
+     (id:'8.3.22'  ⋄ text:'hali sarveṣām'                        ⋄ left:'y'          ⋄ right:HAL      ⋄ bnd:'3'    ⋄ test:'bhoA'       ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.23'  ⋄ text:'mo ''nusvāraḥ'                        ⋄ left:'m'          ⋄ right:HAL      ⋄ bnd:'23'   ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'M' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.24'  ⋄ text:'naś cāpadāntasya jhali'               ⋄ left:'nm'         ⋄ right:JHAL     ⋄ bnd:'01'   ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'M' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.32'  ⋄ text:'ṅamo hrasvād aci ṅamuṇ nityam'        ⋄ left:'NRn'        ⋄ right:AC       ⋄ bnd:'3'    ⋄ test:'afterHrasva' ⋄ op:'namut'  ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.34'  ⋄ text:'visarjanīyasya saḥ'                   ⋄ left:'H'          ⋄ right:KHAR~SAR ⋄ bnd:'23'   ⋄ test:'notSarpare' ⋄ op:'sub'     ⋄ arg:'s' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.3.36'  ⋄ text:'vā śari'                              ⋄ left:'H'          ⋄ right:SAR      ⋄ bnd:'23'   ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'s' ⋄ opt:1 ⋄ blocks:'')
+     (id:'8.3.59'  ⋄ text:'ādeśapratyayayoḥ (8.3.57 iṇkoḥ, 8.3.58 numvisarjanīyaśarvyavāye ''pi)' ⋄ left:'' ⋄ right:'s' ⋄ bnd:'012' ⋄ test:'satva' ⋄ op:'subR' ⋄ arg:'z' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.4.2'   ⋄ text:'aṭkupvāṅnumvyavāye ''pi (8.4.1 raṣābhyāṃ no ṇaḥ samānapade)' ⋄ left:'' ⋄ right:'' ⋄ bnd:'01234' ⋄ test:'' ⋄ op:'natva'   ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.4.40'  ⋄ text:'stoḥ ścunā ścuḥ'                      ⋄ left:STU          ⋄ right:SCU      ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'scu'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.4.40'  ⋄ text:'stoḥ ścunā ścuḥ (8.4.44 śāt: not after ś)' ⋄ left:'cCjJY' ⋄ right:STU      ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'scuR'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.4.41'  ⋄ text:'ṣṭunā ṣṭuḥ (8.4.43 toḥ ṣi)'           ⋄ left:STU          ⋄ right:'zwWqQR' ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'stu'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.4.41'  ⋄ text:'ṣṭunā ṣṭuḥ'                           ⋄ left:'z'          ⋄ right:STU      ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'stuR'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.4.41'  ⋄ text:'ṣṭunā ṣṭuḥ (8.4.42 na padāntāṭ ṭor anām)' ⋄ left:'wWqQR' ⋄ right:STU     ⋄ bnd:'01'   ⋄ test:''          ⋄ op:'stuR'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.4.45'  ⋄ text:'yaro ''nunāsike ''nunāsiko vā'        ⋄ left:YAR~NASALS   ⋄ right:NASALS   ⋄ bnd:'3'    ⋄ test:''          ⋄ op:'nasal'   ⋄ arg:''  ⋄ opt:1 ⋄ blocks:'')
+     (id:'8.4.53'  ⋄ text:'jhalāṃ jaś jhaśi'                     ⋄ left:JHAL         ⋄ right:JHAS     ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'jas'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.4.55'  ⋄ text:'khari ca'                             ⋄ left:JHAL         ⋄ right:KHAR     ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'car'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.4.56'  ⋄ text:'vāvasāne'                             ⋄ left:JHAL         ⋄ right:''       ⋄ bnd:'4'    ⋄ test:''          ⋄ op:'car'     ⋄ arg:''  ⋄ opt:1 ⋄ blocks:'')
+     (id:'8.4.58'  ⋄ text:'anusvārasya yayi parasavarṇaḥ'        ⋄ left:'M'          ⋄ right:SPARSA   ⋄ bnd:'01'   ⋄ test:''          ⋄ op:'parasav' ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.4.59'  ⋄ text:'vā padāntasya'                        ⋄ left:'M'          ⋄ right:SPARSA   ⋄ bnd:'23'   ⋄ test:''          ⋄ op:'parasav' ⋄ arg:''  ⋄ opt:1 ⋄ blocks:'')
+     (id:'8.4.60'  ⋄ text:'tor li'                               ⋄ left:'tTdD'       ⋄ right:'l'      ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'sub'     ⋄ arg:'l' ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.4.62'  ⋄ text:'jhayo ho ''nyatarasyām'               ⋄ left:JHAY         ⋄ right:'h'      ⋄ bnd:'3'    ⋄ test:''          ⋄ op:'hR'      ⋄ arg:''  ⋄ opt:1 ⋄ blocks:'')
+     (id:'8.4.63'  ⋄ text:'śaś cho ''ṭi'                         ⋄ left:JHAY         ⋄ right:'S'      ⋄ bnd:'3'    ⋄ test:'atAfter'    ⋄ op:'subR'    ⋄ arg:'C' ⋄ opt:1 ⋄ blocks:'')
+    )
+    VRASCA←'vraSc' 'Brasj' 'sfj' 'mfj' 'yaj' 'rAj' 'BrAj'
+
+⍝ ---------- the engine ----------
+⍝ a state is (S B F tags blocked steps): sounds, boundaries, affix flags, word tags
+    Test←{
+        (i S B F t)←⍵ ⋄ n←≢S
+        prev←{i=0:' ' ⋄ S[i-1]}⍬ ⋄ next2←{(i+2)≥n:' ' ⋄ S[i+2]}⍬
+        ws←(S(B≥3))WordAt i ⋄ ps←(S(B≥2))WordAt i                             ⍝ the word, and the pada inside it
+        ⍺≡'samyoganta':(prev∊HAL)∧(S[i]∊HAL)∧prev≠'r'                       ⍝ after r, 8.2.24 alone decides
+        ⍺≡'afterR':prev='r'
+        ⍺≡'dadiDhatu':((⊂'DHATU')∊t)∧'d'=⊃ws
+        ⍺≡'vrasca':∨/{⍵≡(-≢⍵)↑ws}¨VRASCA
+        ⍺≡'ekacBas':((⊂'DHATU')∊t)∧(1=+/ps∊AC)∧(⊃ps)∊'bgqd'
+        ⍺≡'kvin':((⊂'KVIN')∊t)∧S[i]∊HAL
+        ⍺≡'vasu':((B[i]∊2 3)∨~F[i])∧(((⊂'VASU')∊t)∧S[i]='s')∨((⊂'ANADUH')∊t)∧S[i]='h'   ⍝ the stem's s, not the ending's
+        ⍺≡'sasHal':((⊂ws)∊'sas' 'ezas')∧((i+1)<n)∧S[(i+1)⌊n-1]∊HAL
+        ⍺≡'afterA':prev='a'
+        ⍺≡'afterAA':prev∊'aA'
+        ⍺≡'bhoA':(prev∊'aA')∨(⊂¯1↓ws)∊'Bo' 'Bago' 'aGo'
+        ⍺≡'afterHrasva':prev∊HRASVA
+        ⍺≡'notSarpare':~next2∊SAR
+        ⍺≡'atAfter':next2∊AT
+        ⍺≡'satva':{(i+1)≥n:0 ⋄ ~F[i+1]:0 ⋄ c←S[i] ⋄ c∊IN,KU:1 ⋄ (c='M')∧B[i]>0:0 ⋄ ~c∊'MH',SAR:0 ⋄ prev∊IN,KU}⍬   ⍝ M only from num, inside the word
+        ⎕SIGNAL 11
+    }
+⍝ the word that contains position i, and where it starts
+⍝ ⍺ is (sounds, a mask of the boundaries that count)
+    WordStart←{(S m)←⍺ ⋄ b←⍸m ⋄ b←(b<⍵)/b ⋄ 0=≢b:0 ⋄ 1+⊃⌽b}
+    WordAt←{(S m)←⍺ ⋄ j←⍺ WordStart ⍵ ⋄ e←j+⊃⍸(j↓m),1 ⋄ j↓(e+1)↑S}
+    Matches←{
+        r←⍺ ⋄ (S B F t)←4↑⍵ ⋄ n←≢S ⋄ st←4↑⍵
+        {i←⍵
+            ~(⍕B[i])∊r.bnd:0
+            (B[i]=0)∧~∨/0<B[0⌈(i-1),(i+1)⌊n-1]:0                     ⍝ inside a finished morpheme: only next to a boundary
+            (0<≢r.left)∧~S[i]∊r.left:0
+            (0<≢r.right)∧i=n-1:0
+            (0<≢r.right)∧~S[(i+1)⌊n-1]∊r.right:0
+            0=≢r.test:1
+            r.test Test(⊂i),st}¨⍳n
+    }
+⍝ replace position i by the string x (x may be empty); boundaries and flags follow
+    Put←{
+        (S B F)←⍺ ⋄ (i x)←⍵ ⋄ x←,x ⋄ k←≢x
+        b←{k=0:⍬ ⋄ ((k-1)⍴0),B[i]}⍬ ⋄ f←k⍴F[i]
+        B2←(i↑B),b,(i+1)↓B
+        B2←{(k=0)∧i>0:{b←⍵ ⋄ b[i-1]←b[i-1]⌈B[i] ⋄ b}⍵ ⋄ ⍵}B2                    ⍝ a deleted sound leaves its boundary behind
+        ((i↑S),x,(i+1)↓S)B2((i↑F),f,(i+1)↓F)
+    }
+⍝ insert x after position i: before the boundary (an āgama of the left) or after it (of the right)
+    Ins←{
+        (S B F)←⍺ ⋄ (i x before)←⍵ ⋄ x←,x ⋄ k←≢x
+        S2←((i+1)↑S),x,(i+1)↓S ⋄ F2←((i+1)↑F),(k⍴0),(i+1)↓F
+        before:S2((i↑B),0,((k-1)⍴0),B[i],(i+1)↓B)F2
+        S2(((i+1)↑B),(k⍴0),(i+1)↓B)F2
+    }
+    OpAt←{
+        (op arg)←⍺⍺ ⋄ X←⍺ ⋄ (S B F)←⍺ ⋄ i←⍵ ⋄ c←S[i] ⋄ d←S[(i+1)⌊¯1+≢S]
+        op≡'sub':X Put i arg
+        op≡'del':X Put i''
+        op≡'subR':X Put(i+1)arg
+        op≡'jas':X Put i(JASOF c)
+        op≡'car':X Put i(CAROF c)
+        op≡'ku':X Put i(KUOF c)
+        op≡'scu':X Put i(SCUOF c)
+        (op≡'scuR')∧c='S':X                                                    ⍝ 8.4.44 śāt
+        op≡'scuR':X Put(i+1)(SCUOF d)
+        (op≡'stu')∧(d='z')∧c∊'tTdDn':X                                         ⍝ 8.4.43 toḥ ṣi
+        op≡'stu':X Put i(STUOF c)
+        op≡'stuR':X Put(i+1)(STUOF d)
+        op≡'nasal':X Put i(NASOF c)
+        op≡'parasav':X Put i(NASOF d)
+        op≡'hR':X Put(i+1)(VOICEDASP c)
+        op≡'tuk':X Ins i arg 1                                                 ⍝ tuk joins the left
+        op≡'namut':X Ins i c 0                                                 ⍝ ṅamuṭ joins the right
+        op≡'avagraha':X Put(i+1)''''
+        op≡'ruu':(X Put i'')Put(i-1)'o'                                         ⍝ a + ru → a + u → o (6.1.87)
+        (op≡'rori')∧~S[0⌈i-1]∊'aiu':X Put i''
+        op≡'rori':(X Put i'')Put(i-1)(#.Varna.Dirgha S[i-1])
+        j←(S(B≥3))WordStart i
+        op≡'bhas':X Put j(BHAS S[j])
+        ⎕SIGNAL 11
+    }
+⍝ 8.4.1–2 for each word: n after r, ṛ, ṝ or ṣ in the same word, with only aṭ, ku, pu, āṅ, num between,
+⍝ and not at the end of a pada (8.4.37)
+    Natva←{
+        (S B F)←⍵ ⋄ ok←'aAiIuUfFxXeEoOhyvkKgGNpPbBmM' ⋄ n←≢S
+        go←{(w a i)←⍵ ⋄ i≥n:w ⋄ c←i⊃w
+            c∊'rzfF':∇ w 1(i+1)
+            (c='n')∧a∧B[i]<2:∇((i↑w),'R',(i+1)↓w)0(i+1)
+            a2←a∧(c∊ok)∧B[i]<3
+            ∇ w a2(i+1)}
+        (go S 0 0)B F
+    }
+    Render←{(S B F)←⍵ ⋄ s←S ⋄ s[⍸s='1']←'r' ⋄ ∊s{⍺,(⍵=3)/' '}¨B}
+    StepOne←{
+        r←⍺ ⋄ (S B F t bl st)←⍵
+        (⊂r.id)∊bl:,⊂⍵
+        X←{r.op≡'natva':Natva S B F ⋄ m←r Matches S B F t ⋄ ~∨/m:⍬ ⋄ ⊃{⍵((r.op r.arg)OpAt)⍺}/(⍸m),⊂S B F}⍬
+        0=≢X:,⊂⍵
+        X≡S B F:,⊂⍵
+        new←X,t(bl,' '#.Sandhi.Split r.blocks)(st,⊂r.id(Render X))
+        r.opt:new ⍵
+        ,⊂new
+    }
+    Run←{⊃{⊃,/(⍺⊃HALRULES)∘StepOne¨⍵}/(⌽⍳≢HALRULES),⊂⍵}
+⍝ ⍺ tags, ⍵ (S B F): every result as (form steps)
+    Apply←{⍺←⍬ ⋄ (S B F)←⍵ ⋄ {(S B F t bl st)←⍵ ⋄ (Render S B F)st}¨Run,⊂S B F(,⍺)⍬ ⍬}
+
+⍝ ---------- words ----------
+    Pausal←{0=≢⍵:⍵ ⋄ 'H'=⊃⌽⍵:(¯1↓⍵),'s' ⋄ 'M'=⊃⌽⍵:(¯1↓⍵),'m' ⋄ ⍵}
+    Word←{W←#.Sandhi.Word ⍵ ⋄ w←Pausal #.Sandhi.Form W ⋄ (#.Sandhi.Tags W)Apply w(((¯1+≢w)⍴0),4)((≢w)⍴0)}
+    Join←{
+        ⍺←'' ⋄ 0=≢⍺:Word ⍵                                                 ⍝ one word: at a pause
+        L←#.Sandhi.Word ⍺ ⋄ R←#.Sandhi.Word ⍵
+        l←Pausal #.Sandhi.Form L ⋄ r←#.Sandhi.Form R
+        ((⊃⌽l)∊AC)∧(⊃r)∊AC:L #.Sandhi.Join R
+        S←l,r ⋄ B←(((¯1+≢l)⍴0),3,((¯1+≢r)⍴0)),4 ⋄ F←(≢S)⍴0
+        (#.Sandhi.Tags L)Apply S B F
+    }
+    Forms←{⍺←'' ⋄ ∪⊃¨⍺ Join ⍵}
+    Show←{⍺←'' ⋄ ↑⊃,/{f s←⍵ ⋄ (⊂'→ ',f,'   ',(#.Varna.Deva f),'   ',#.Varna.IAST f),{'     ',(⊃⍵),'   ',1⊃⍵}¨s}¨⍺ Join ⍵}
+:EndNamespace
