@@ -138,6 +138,7 @@ mp15/
 | 10a ✅ | APL tab: a Dyalog-compatible APL interpreter (`js/apl/`): nested arrays, the primitive functions and operators (¨ ⍨ / \ ∘ . ⍣ ⍤ ⍥ @ ⌸), dfns with guards and error guards, traditional functions with :If/:For/:While/:Repeat/:Select/:Trap and labels, namespaces with dot syntax, ⎕IO ⎕NS ⎕NL ⎕NC ⎕EX ⎕SIGNAL ⎕JSON ⎕R ⎕S ⎕UCS ⎕C; session with language bar and backtick keyboard |
 | 10b ✅ | APL workspaces: Dyalog 20 array notation (`( ⋄ )`, `[ ⋄ ]`, `(name: value)`), `ref.(expr)` and member access over arrays of refs; Load workspace folder (functions .aplf/.aplo, arrays .apla), kept in the browser and restored on the next visit |
 | 10c ✅ | Sanskrit engine, layer 1 (`apl/sanskrit/`, Dyalog namespace scripts): the varṇa layer (sound features, pratyāhāras computed from the Māheśvara sūtras, savarṇa, guṇa, vṛddhi, antaratama) and vowel sandhi 6.1.77–6.1.130 as a table of rules run by one engine (apavāda, 1.4.2, optional rules, prohibitions), with derivations; `)load sanskrit` in the APL tab |
+| 10d ✅ | Sanskrit engine, layer 2 (`Subanta.apln`): declension by the sūtras. The sup affixes (4.1.2), the saṃjñās of the stem (ghi, nadī, āp, sarvanāma, pūrvādi), 7.1 substitutions, 7.3/6.4 aṅga operations, sandhi through layer 1 and the tripādī, with a derivation for every form and the optional forms (1.4.6, 1.1.33–34, 7.1.16, 8.4.56). a/i/u/ṛ stems in all genders, ā/ī/ū feminines, sakhi, pati, the sarvādi pronouns, asmad, yuṣmad |
 
 ## Credits
 

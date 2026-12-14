@@ -140,12 +140,12 @@ export function mountApl(root) {
     const t0 = performance.now(), failed = [];
     transcript.push({ kind: 'out', text: 'Loading the Sanskrit engine…' }); draw();
     try {
-      for (const f of ['Varna', 'Rules', 'Sandhi']) {
+      for (const f of ['Varna', 'Rules', 'Sandhi', 'Subanta']) {
         const res = await fetch(new URL(`../../apl/sanskrit/${f}.apln`, import.meta.url));
         if (!res.ok) throw new Error(`${f}.apln: HTTP ${res.status}`);
         failed.push(...loadScript(I, '', await res.text()));
       }
-      transcript.push({ kind: failed.length ? 'err' : 'out', text: `Varna Rules Sandhi loaded in ${Math.round(performance.now() - t0)} ms` + (failed.length ? `; failed: ${failed.join(' ')}` : '') + `.  Try:  'deva' Sandhi.Show 'indra'` });
+      transcript.push({ kind: failed.length ? 'err' : 'out', text: `Varna Rules Sandhi Subanta loaded in ${Math.round(performance.now() - t0)} ms` + (failed.length ? `; failed: ${failed.join(' ')}` : '') + `.  Try:  'deva' Sandhi.Show 'indra'   or   Subanta.Show 'rAma' 'PUMS'` });
     } catch (e) { transcript.push({ kind: 'err', text: e.message || String(e) }); }
     draw();
   }

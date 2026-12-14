@@ -1,14 +1,17 @@
-# The Sanskrit engine — layer 1: sounds and vowel sandhi (Phase 10c)
+# The Sanskrit engine
 
-Three Dyalog namespace scripts. They run in MP-15's APL tab and, unchanged, in Dyalog APL 20.
+Layer 1 (Phase 10c): sounds and vowel sandhi. Layer 2 (Phase 10d): declension.
+
+Four Dyalog namespace scripts. They run in MP-15's APL tab and, unchanged, in Dyalog APL 20.
 
 | File | Namespace | What it holds |
 |---|---|---|
 | `Varna.apln` | `#.Varna` | the 47 sounds and their features; pratyāhāras; savarṇa, guṇa, vṛddhi, antaratama; Devanagari and IAST |
 | `Rules.apln` | `#.Rules` | `RULES`: sūtras 6.1.77–6.1.130 as a table, one row per rule |
 | `Sandhi.apln` | `#.Sandhi` | the engine that applies the rules, with derivations |
+| `Subanta.apln` | `#.Subanta` | declension: the sup affixes, the saṃjñās, `SUPRULES` (7.1, 7.3, 6.4, 6.1.68–69, 8.2.7) and the tripādī |
 
-Load them in this order: Varna, then Rules, then Sandhi.
+Load them in this order: Varna, then Rules, then Sandhi, then Subanta.
 
 ## Loading
 
@@ -18,7 +21,7 @@ Load them in this order: Varna, then Rules, then Sandhi.
 
 ```apl
       dir←'C:\Users\taran\Documents\Projects\mp15\apl\sanskrit\'
-      {2 ⎕FIX 'file://',dir,⍵,'.apln'}¨'Varna' 'Rules' 'Sandhi'
+      {2 ⎕FIX 'file://',dir,⍵,'.apln'}¨'Varna' 'Rules' 'Sandhi' 'Subanta'
 ```
 
 Both systems should print the same thing. Where they differ, the bug is in MP-15's interpreter.
@@ -107,3 +110,55 @@ I ran every pair of the earlier workspace's test words through both engines: 5,4
 The old workspace has two problems that the export showed:
 - The root `SYM` and `ENC` are an older 36-sound version. `SandhiCore` has the full 47.
 - The root `N`, which should be 128, is a namespace.
+
+# Layer 2: declension (Subanta)
+
+```apl
+      Subanta.Show 'saKi' 'PUMS'
+ Nom  सखा     सखायौ      सखायः
+ Acc  सखायम्  सखायौ      सखीन्
+ …
+      'Nom' 'sg' Subanta.Prakriya 'saKi' 'PUMS'
+→ saKA   सखा
+     4.1.2   saKi + su → s
+     7.1.93   saKan + s
+     6.4.8   saKAn + s
+     6.1.68   saKAn
+     8.2.7   saKA
+      P←Subanta.Paradigm 'mati' 'STRI'      ⍝ 8×3, each cell a list of SLP1 forms
+      (⊂3 0)⊃P                               ⍝ dative singular
+ mataye  matyE
+```
+
+The genders are `'PUMS'`, `'STRI'` and `'NAPUMSAKA'`. `Prakriya` takes a case (`'Nom' 'Acc' 'Ins' 'Dat' 'Abl' 'Gen' 'Loc' 'Voc'`) and a number (`'sg' 'du' 'pl'`).
+
+## How a form is made
+
+1. **4.1.2** svaujasamauṭ… gives the affix for the case and number. Its it-letters are already removed (1.3.2–8), but its name is kept as a tag (`JAS`, `NGE` and so on). The vocative uses the prathamā affixes, with `SAMBUDDHI` on the singular (2.3.49). Su, au, jas, am and auṭ are sarvanāmasthāna outside the neuter (1.1.43).
+2. **The saṃjñās of the stem** (`Samjna`):
+   - āp for the feminine ā, and ṅīp
+   - nadī (1.4.3)
+   - ghi (1.4.7 śeṣo ghy asakhi, 1.4.8 patiḥ samāsa eva)
+   - sarvanāma (1.1.27), plus the pūrvādi of 1.1.34 and 7.1.16, and the ḍatarādi of 7.1.25
+   - agent nouns in tṛc (6.4.11)
+
+   An i/u feminine is nadī only optionally before a ṅit affix (1.4.6), so both derivations are run.
+3. **`SUPRULES`**, applied in order. Each row is a sūtra that either replaces the affix (7.1.9–25, 7.1.52–54, 7.3.116–120) or changes the aṅga (7.3.102–114, 6.4.3, 6.4.8, 6.4.11, 7.1.72–73, 7.1.92–94, 7.2.115). An apavāda names the rules it blocks, and an optional row keeps both results. 6.1.68–69 and 8.2.7 close the list.
+4. **Sandhi.** The aṅga and affix are joined by layer 1. That is where 6.1.102–112 do their work: pūrvasavarṇa, *śaso naḥ*, *ami pūrvaḥ*, *ṅasiṅasoś ca*, *ṛta ut*, *khyatyāt parasya*.
+5. **The tripādī**: 8.2.24 rāt sasya; 8.2.39 with 8.4.56 (so *rāmāt* and *rāmād*); 8.2.66 with 8.3.15 for the visarga; 8.3.59 ṣatva; 8.4.1–2 ṇatva.
+
+asmad and yuṣmad are a table, with the sūtras for each form (7.2.86–98, 7.1.27–33). A step-by-step derivation of them is left for later.
+
+## Checked against the earlier workspace
+
+I declined 82 stems with both engines, 1,968 cells in all. These were every class your `Declension` supports: a, i, u in all genders; ā, ī, ū feminines; pitṛ, mātṛ, kartṛ; all 18 sarvādi pronouns in each gender; asmad and yuṣmad. The old engine gives one form per cell.
+
+| Cells | Result |
+|---|---|
+| 1,830 | identical |
+| 114 | the old form, plus the optional forms the sūtras allow: 64 ×  *-āt/-ād* (8.4.56), 18 × *pūrve/pūrvāḥ* (1.1.33–34), 16 × *pūrvasmin/pūrve* (7.1.16), 12 × *mataye/matyai* (1.4.6), 4 × neuter vocative *vāre/vāri* |
+| 17 | sakhi and pati. The old engine declines them like hari; the new one follows 7.1.92–93 and 1.4.8 (*sakhā, sakhāyau, sakhyuḥ; patyā, patyuḥ*). |
+| 1 | *gaurīṇām*: the old engine misses ṇatva (8.4.2) after *r ī* |
+| 6 | vocatives of asmad and yuṣmad: the old engine returns rāma's vocative; these words have none |
+
+Your engine has no code for bhrātṛ, dātṛ or duhitṛ; the new one declines them (6.4.11 decides *dātāram* vs *bhrātaram*).
