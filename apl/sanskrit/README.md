@@ -219,3 +219,34 @@ Not yet covered: jihvāmūlīya and upadhmānīya (8.3.37), the nasal l of 8.4.6
 The stem's form decides most of the class. A third item adds tags where the form is ambiguous: `'SATR'` for a participle in *-vat/-mat*, `'ABHYASTA'` for *dadat*, `'DHATU'` for a root used as a stem.
 
 **Checking.** Your workspace has no consonant-sandhi pipeline: `VisargaSandhi` holds separate rules, and `VyanjanaSandhi` only what the vowel stems need. So layer 3 is checked against the textbook examples in `tests/hal.test.js`, and the consonant paradigms against the standard tables in `tests/subanta.test.js`. The 1,968-cell comparison with your `Declension` is unchanged after moving the tripādī into `Hal`.
+
+## Completing declension (10d″)
+
+```apl
+      Subanta.Show 'adas' 'PUMS'           ⍝ asau amū amī … amuṣmai … amīṣām
+      Subanta.Show 'catur' 'STRI'          ⍝ catasraḥ … catasṛṇām
+      Subanta.Show 'pAda' 'PUMS'           ⍝ with the optional pad- forms of 6.1.63
+```
+
+| Group | Stems | Sūtras |
+|---|---|---|
+| tyadādi | tad, tyad, etad, yad, eka, dvi | 7.2.102 tyadādīnām aḥ with 6.1.97, 4.1.4 for the feminine, 7.2.106 tadoḥ saḥ sāv anantyayoḥ (*saḥ, sā, eṣaḥ*) |
+| kim | kim | 7.2.103 kimaḥ kaḥ |
+| idam | idam | 7.2.108–113 (*ayam, iyam, imau, anena, ābhyām, asmai, asyai*), 7.1.11 nedamadasor akoḥ (*ebhiḥ*) |
+| adas | adas | 7.2.107 (*asau*), 8.2.80 adaso 'ser dād u do maḥ, 8.2.81 eta īd bahuvacane, 8.2.3 (*amunā*) |
+| numerals | tri/tisṛ, catur/catasṛ, pañcan…daśan, aṣṭan, ṣaṣ | 7.2.99–100, 7.1.53, 7.1.98, 7.1.55, 6.4.4, 6.4.7, 7.1.21–22, 7.2.84, 8.3.16 roḥ supi, 8.4.45 (with the vārttika for affixes), 8.4.42 anām |
+| o, ai, au | go, rai, nau | 7.1.90 goto ṇit, 6.1.93, 7.2.85 rāyo hali |
+| iyaṅ/uvaṅ | śrī, dhī, bhī, hrī, bhū, bhrū, strī | 6.4.77, 6.4.79–80, 1.4.4–6 |
+| an-stems with samprasāraṇa | śvan, yuvan, maghavan | 6.4.133 |
+| ahan | ahan | 8.2.68 |
+| ṛ-neuters | kartṛ (n.) | 7.1.73–74 |
+| ā-roots | viśvapā, gopā | 6.4.140 āto dhātoḥ |
+| optional stems | pāda, danta, nāsikā, māsa, hṛdaya, niśā, asṛj, yūṣa, yakṛt, śakṛt, udaka, āsya; jarā | 6.1.63, 7.2.101 |
+
+**1.1.63 na lumatāṅgasya.** After a luk, the aṅga operations of 6.4 and 7.x no longer see the lost affix. This gives *pañca* rather than *pañcā*, and keeps the neuter *-at*, *-as* stems short. The one exception is the vārttika that makes the neuter vocative guṇa optional (*vāre / vāri*).
+
+**Number.** eka is declined in the singular, dvi in the dual, and the rest of the numerals and ap in the plural. Pronouns have no vocative.
+
+**Checked against the earlier workspace.** Your stored *tad* tables (`DTadM`, `DTadF`, `DTadN`) agree with the new engine except in three places. The new engine has *teṣām* and *teṣu* (8.3.59) for *tesām* and *tesu*, and gives *tat/tad* (8.4.56) for the neuter *tad*. The 1,968-cell comparison is unchanged.
+
+Still to do: asmad and yuṣmad as a derivation rather than a table, the enclitics *me, te, naḥ, vaḥ* (8.1.20–22), *anvādeśa* (2.4.32–34), and compounds.

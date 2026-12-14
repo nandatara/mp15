@@ -33,6 +33,11 @@
     NOTNGI←'lakSmI' 'tarI' 'tantrI' 'avI' 'SrI' 'DI' 'hrI' 'BI'                            ⍝ ī-stems without the affix ṅī: they keep su
     VASUS←'vidvas' 'cakfvas' 'jagmivas' 'tasTivas' 'SuSruvas' 'dadfSvas'                 ⍝ perfect participles in vasu
     KVINS←'diS' 'dfS' 'spfS'                                                             ⍝ in kvin (8.2.62)
+    TYADADI←'tyad' 'tad' 'yad' 'etad' 'idam' 'adas' 'eka' 'dvi'                           ⍝ 1.1.27, the tyadādi within sarvādi
+    SATS←'paYcan' 'saptan' 'azwan' 'navan' 'daSan' 'zaz' 'ekAdaSan' 'dvAdaSan' 'trayodaSan' 'caturdaSan' 'paYcadaSan' ⍝ 1.1.24 ṣṇāntā ṣaṭ
+    IYANS←'SrI' 'DI' 'BI' 'hrI' 'BU' 'BrU'                                                ⍝ iyaṅ/uvaṅ-sthāna (6.4.77), not nadī (1.4.4)
+    SVANS←'Svan' 'yuvan' 'maGavan'                                                        ⍝ 6.4.133
+    PADADI←('pAda' 'pad')('danta' 'dat')('nAsikA' 'nas')('mAsa' 'mAs')('hfdaya' 'hfd')('niSA' 'niS')('asfj' 'asan')('yUza' 'yUzan')('yakft' 'yakan')('Sakft' 'Sakan')('udaka' 'udan')('Asya' 'Asan')   ⍝ 6.1.63
     JHALAC←'=aAiIuUfFxXeEoOkKgGcCjJwWqQtTdDpPbBSzsh'                                   ⍝ jhal or ac, for 7.1.72
     DHATUS←'duh' 'lih' 'buD' 'Bid' 'Cid' 'yuj' 'guh' 'druh' 'muh' 'snih'                  ⍝ roots used as stems (kvip)
 
@@ -41,15 +46,29 @@
         (s g)←2↑⍵ ⋄ x←⊃,/{' '#.Sandhi.Split ⍵}¨2↓⍵ ⋄ f←⊃⌽s
         base←{('A'=⊃⌽⍵)∧g≡'STRI':(¯1↓⍵),'a' ⋄ ⍵}s ⋄ e2←¯2↑s ⋄ e3←¯3↑s
         t←,⊂g
+        (⊂s)∊TYADADI,⊂'kim':∪t,'SARVANAMA' 'NOVOC',(((⊂s)∊'tyad' 'tad' 'etad')/⊂'TADADI'),((s≡'etad')/⊂'SADESA'),((s≡'idam')/⊂'IDAM'),((s≡'adas')/⊂'ADAS'),((s≡'eka')/⊂'SGONLY'),((s≡'dvi')/⊂'DUONLY'),((s≡'kim')/⊂'KIM'),((s≢'kim')/⊂'TYAD'),x
         t,←((f='A')∧g≡'STRI')/⊂'AP'                                  ⍝ ṭāp, the feminine ā
         t,←((f='I')∧(g≡'STRI')∧~(⊂s)∊NOTNGI)/⊂'NGIP'                  ⍝ ṅīp
-        t,←((f∊'IU')∧g≡'STRI')/⊂'NADI'                                ⍝ 1.4.3 yū stryākhyau nadī
+        t,←((f∊'IU')∧(g≡'STRI')∧~(⊂s)∊IYANS)/⊂'NADI'                  ⍝ 1.4.3 yū stryākhyau nadī; 1.4.4 neyaṅuvaṅsthānāv astrī
+        t,←((⊂s)∊IYANS)/⊂'IYAN'
+        t,←(s≡'strI')/⊂'STRIYAH'
+        t,←((f='A')∧g≡'PUMS')/⊂'ADHATU'                               ⍝ viśvapā, gopā: ā-final roots
         t,←((f∊'iu')∧~(⊂s)∊'saKi' 'pati')/⊂'GHI'                     ⍝ 1.4.7 śeṣo ghy asakhi, 1.4.8 patiḥ samāsa eva
         t,←((⊂base)∊SARVADI)/⊂'SARVANAMA'
         t,←((⊂base)∊PURVADI)/⊂'PURVADI'
         t,←((⊂base)∊JASOPT)/⊂'JASOPT'
         t,←((⊂base)∊DATARADI)/⊂'DATARADI'
-        t,←((f='f')∧~(⊂s)∊KIN)/⊂'TRC'
+        tis←(⊂s)∊'tisf' 'catasf'
+        t,←((f='f')∧(~tis)∧~(⊂s)∊KIN)/⊂'TRC'
+        t,←tis/'TISR' 'PLONLY'
+        t,←(s≡'tri')/'TRI' 'PLONLY'
+        t,←(s≡'catur')/'CATUR' 'PLONLY'
+        t,←((⊂s)∊SATS)/'SAT' 'PLONLY'
+        t,←(s≡'azwan')/⊂'AZWAN'
+        t,←(s≡'go')/⊂'GO'
+        t,←(s≡'rE')/⊂'RAI'
+        t,←((⊂s)∊SVANS)/⊂'SVAN'
+        t,←(s≡'ahan')/⊂'AHAN'
         t,←(s≡'saKi')/⊂'SAKHI'
         ⍝ consonant stems
         sp←(⊂s)∊'paTin' 'pums' 'anaquh' 'div' 'ap' 'mahat'
@@ -91,9 +110,16 @@
 ⍝   op arg        the operation (see Op); etag is a tag the affix gets (e.g. śi is sarvanāmasthāna, 1.1.42)
 ⍝   opt, blocks   as in Rules.RULES
     SUPRULES←(
+     (id:'7.2.111' ⋄ text:'ido ''y puṃsi (7.2.108 idamo maḥ)' ⋄ etags:'SU' ⋄ atags:'IDAM PUMS' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'set' ⋄ arg:'ayam' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.2.110' ⋄ text:'yaḥ sau (7.2.108 idamo maḥ)' ⋄ etags:'SU' ⋄ atags:'IDAM STRI' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'set' ⋄ arg:'iyam' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.2.107' ⋄ text:'adasa au sulopaś ca (7.2.106 tadoḥ saḥ…)' ⋄ etags:'SU' ⋄ atags:'ADAS !NAPUMSAKA' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'asau' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.2.106' ⋄ text:'tadoḥ saḥ sāv anantyayoḥ' ⋄ etags:'SU' ⋄ atags:'TADADI !NAPUMSAKA' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'tadsa' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.2.84' ⋄ text:'aṣṭana ā vibhaktau' ⋄ etags:'' ⋄ atags:'AZWAN' ⋄ aend:'=n' ⋄ ecls:'' ⋄ test:'' ⋄ op:'anA' ⋄ arg:'' ⋄ etag:'' ⋄ opt:1 ⋄ blocks:'')
+     (id:'7.1.21' ⋄ text:'aṣṭābhya auś' ⋄ etags:'JAS|SHAS' ⋄ atags:'AZWAN' ⋄ aend:'=A' ⋄ ecls:'' ⋄ test:'' ⋄ op:'end' ⋄ arg:'O' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'7.1.22 7.1.20')
+     (id:'7.1.22' ⋄ text:'ṣaḍbhyo luk jaśśasoḥ' ⋄ etags:'JAS|SHAS' ⋄ atags:'SAT' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'luk' ⋄ arg:'' ⋄ etag:'LUK' ⋄ opt:0 ⋄ blocks:'7.1.20')
      (id:'7.1.25'  ⋄ text:'adḍ ḍatarādibhyaḥ pañcabhyaḥ'   ⋄ etags:'SU|AM'          ⋄ atags:'NAPUMSAKA DATARADI' ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'adD'     ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.1.24 7.1.23')
      (id:'7.1.24'  ⋄ text:'ato ''m'                        ⋄ etags:'SU|AM'          ⋄ atags:'NAPUMSAKA'         ⋄ aend:'=a'    ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'am'   ⋄ etag:'AM'   ⋄ opt:0 ⋄ blocks:'7.1.23')
-     (id:'7.1.23'  ⋄ text:'svamor napuṃsakāt'              ⋄ etags:'SU|AM'          ⋄ atags:'NAPUMSAKA'         ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'luk'     ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.1.23'  ⋄ text:'svamor napuṃsakāt'              ⋄ etags:'SU|AM'          ⋄ atags:'NAPUMSAKA'         ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'luk'     ⋄ arg:''     ⋄ etag:'LUK'  ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.19'  ⋄ text:'napuṃsakāc ca'                  ⋄ etags:'AU|AUT'         ⋄ atags:'NAPUMSAKA'         ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'I'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.18'  ⋄ text:'auṅ āpaḥ'                       ⋄ etags:'AU|AUT'         ⋄ atags:'AP'                ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'I'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.20'  ⋄ text:'jaśśasoḥ śiḥ'                   ⋄ etags:'JAS|SHAS'       ⋄ atags:'NAPUMSAKA'         ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'i'    ⋄ etag:'SNS'  ⋄ opt:0 ⋄ blocks:'')
@@ -108,13 +134,18 @@
      (id:'7.1.12'  ⋄ text:'ṭāṅasiṅasām inātsyāḥ'           ⋄ etags:'NGASI'          ⋄ atags:''                  ⋄ aend:'=a'    ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'At'   ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.12'  ⋄ text:'ṭāṅasiṅasām inātsyāḥ'           ⋄ etags:'NGAS'           ⋄ atags:''                  ⋄ aend:'=a'    ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'sya'  ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.13'  ⋄ text:'ṅer yaḥ'                        ⋄ etags:'NGE'            ⋄ atags:''                  ⋄ aend:'=a'    ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'ya'   ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.1.11' ⋄ text:'nedamadasor akoḥ' ⋄ etags:'BHIS' ⋄ atags:'IDAM|ADAS' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'none' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'7.1.9')
      (id:'7.1.9'   ⋄ text:'ato bhisa ais'                  ⋄ etags:'BHIS'           ⋄ atags:''                  ⋄ aend:'=a'    ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'Es'   ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.52'  ⋄ text:'āmi sarvanāmnaḥ suṭ'            ⋄ etags:'AAM'            ⋄ atags:'SARVANAMA'         ⋄ aend:'=aA'   ⋄ ecls:''    ⋄ test:''         ⋄ op:'aug'     ⋄ arg:'s'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.1.54')
+     (id:'7.1.53' ⋄ text:'tres trayaḥ' ⋄ etags:'AAM' ⋄ atags:'TRI' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'set' ⋄ arg:'traya' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.1.55' ⋄ text:'ṣaṭcaturbhyaś ca' ⋄ etags:'AAM' ⋄ atags:'SAT|CATUR' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'aug' ⋄ arg:'n' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'7.1.54')
      (id:'7.1.54'  ⋄ text:'hrasvanadyāpo nuṭ'              ⋄ etags:'AAM'            ⋄ atags:''                  ⋄ aend:'=aiufx' ⋄ ecls:''   ⋄ test:''         ⋄ op:'aug'     ⋄ arg:'n'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.54'  ⋄ text:'hrasvanadyāpo nuṭ'              ⋄ etags:'AAM'            ⋄ atags:'NADI|AP'           ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'aug'     ⋄ arg:'n'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.1.90' ⋄ text:'goto ṇit' ⋄ etags:'SNS !AM' ⋄ atags:'GO' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'tag' ⋄ arg:'' ⋄ etag:'NIT' ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.93'  ⋄ text:'anaṅ sau'                       ⋄ etags:'SU !SAMBUDDHI'  ⋄ atags:'SAKHI'             ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'anan'    ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.1.92')
      (id:'7.1.92'  ⋄ text:'sakhyur asambuddhau'            ⋄ etags:'SNS !SAMBUDDHI' ⋄ atags:'SAKHI'             ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'tag'     ⋄ arg:''     ⋄ etag:'NIT'  ⋄ opt:0 ⋄ blocks:'')
      (id:'7.2.115' ⋄ text:'aco ñṇiti'                      ⋄ etags:'NIT'            ⋄ atags:''                  ⋄ aend:'ac'    ⋄ ecls:''    ⋄ test:''         ⋄ op:'vrddhi'  ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.2.85' ⋄ text:'rāyo hali' ⋄ etags:'' ⋄ atags:'RAI' ⋄ aend:'' ⋄ ecls:'hal' ⋄ test:'' ⋄ op:'final' ⋄ arg:'A' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.94'  ⋄ text:'ṛduśanaspurudaṃso ''nehasāṃ ca' ⋄ etags:'SU !SAMBUDDHI'  ⋄ atags:''                  ⋄ aend:'=f'    ⋄ ecls:''    ⋄ test:''         ⋄ op:'anan'    ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.84'  ⋄ text:'diva aut'                       ⋄ etags:'SU'             ⋄ atags:'DIV'               ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'finalyan' ⋄ arg:'O'   ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.85'  ⋄ text:'pathimathyṛbhukṣām āt'          ⋄ etags:'SU'             ⋄ atags:'PATHIN'            ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'final'   ⋄ arg:'A'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
@@ -123,7 +154,7 @@
      (id:'6.1.101' ⋄ text:'akaḥ savarṇe dīrghaḥ'           ⋄ etags:''               ⋄ atags:'PATHIN'            ⋄ aend:'=A'    ⋄ ecls:''    ⋄ test:'aA'       ⋄ op:'mergeaA' ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.89'  ⋄ text:'puṃso ''suṅ'                    ⋄ etags:'SNS'            ⋄ atags:'PUMSU'             ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'asun'    ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.99'  ⋄ text:'am sambuddhau'                  ⋄ etags:'SAMBUDDHI'      ⋄ atags:'ANADUH'            ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'amagama' ⋄ arg:'a'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.1.98')
-     (id:'7.1.98'  ⋄ text:'caturanaḍuhor ām udāttaḥ'       ⋄ etags:'SNS'            ⋄ atags:'ANADUH'            ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'amagama' ⋄ arg:'A'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.1.98'  ⋄ text:'caturanaḍuhor ām udāttaḥ'       ⋄ etags:'SNS'            ⋄ atags:'ANADUH|CATUR'      ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'amagama' ⋄ arg:'A'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.82'  ⋄ text:'sāv anaḍuhaḥ'                   ⋄ etags:'SU'             ⋄ atags:'ANADUH'            ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'num'     ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.78'  ⋄ text:'nābhyastāc chatuḥ'              ⋄ etags:'SNS'            ⋄ atags:'ABHYASTA'          ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'none'    ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.1.70')
      (id:'7.1.70'  ⋄ text:'ugidacāṃ sarvanāmasthāne ''dhātoḥ' ⋄ etags:'SNS'          ⋄ atags:'UGIT'              ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'num'     ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.1.72')
@@ -131,18 +162,22 @@
      (id:'7.4.48'  ⋄ text:'apo bhi'                        ⋄ etags:''               ⋄ atags:'APSTEM'            ⋄ aend:'=p'    ⋄ ecls:'=B'  ⋄ test:''         ⋄ op:'final'   ⋄ arg:'t'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'6.1.131' ⋄ text:'diva ut'                        ⋄ etags:''               ⋄ atags:'DIV'               ⋄ aend:'=v'    ⋄ ecls:''    ⋄ test:'pada'     ⋄ op:'finalyan' ⋄ arg:'u'   ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'6.4.131' ⋄ text:'vasoḥ samprasāraṇam'            ⋄ etags:''               ⋄ atags:'VASU'              ⋄ aend:''      ⋄ ecls:''    ⋄ test:'bha'      ⋄ op:'vasu'    ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.4.133' ⋄ text:'śvayuvamaghonām ataddhite' ⋄ etags:'' ⋄ atags:'SVAN' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'bha' ⋄ op:'svan' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.4.140' ⋄ text:'āto dhātoḥ' ⋄ etags:'' ⋄ atags:'ADHATU' ⋄ aend:'=A' ⋄ ecls:'' ⋄ test:'bha' ⋄ op:'drop1' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
      (id:'6.4.137' ⋄ text:'na saṃyogād vamantāt'           ⋄ etags:''               ⋄ atags:'AN'                ⋄ aend:''      ⋄ ecls:''    ⋄ test:'bhaVam'   ⋄ op:'none'    ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'6.4.134 6.4.136')
-     (id:'6.4.136' ⋄ text:'vibhāṣā ṅiśyoḥ'                 ⋄ etags:'NGI'            ⋄ atags:'AN'                ⋄ aend:''      ⋄ ecls:''    ⋄ test:'bha'      ⋄ op:'allopa'  ⋄ arg:''     ⋄ etag:''     ⋄ opt:1 ⋄ blocks:'')
-     (id:'6.4.136' ⋄ text:'vibhāṣā ṅiśyoḥ'                 ⋄ etags:'AU|AUT'         ⋄ atags:'AN NAPUMSAKA'      ⋄ aend:''      ⋄ ecls:''    ⋄ test:'bha'      ⋄ op:'allopa'  ⋄ arg:''     ⋄ etag:''     ⋄ opt:1 ⋄ blocks:'')
-     (id:'6.4.134' ⋄ text:'allopo ''naḥ'                   ⋄ etags:'!NGI !AU !AUT'  ⋄ atags:'AN'                ⋄ aend:''      ⋄ ecls:''    ⋄ test:'bha'      ⋄ op:'allopa'  ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.4.136' ⋄ text:'vibhāṣā ṅiśyoḥ'                 ⋄ etags:'NGI'            ⋄ atags:'AN'                ⋄ aend:''      ⋄ ecls:''    ⋄ test:'bhaAn'    ⋄ op:'allopa'  ⋄ arg:''     ⋄ etag:''     ⋄ opt:1 ⋄ blocks:'')
+     (id:'6.4.136' ⋄ text:'vibhāṣā ṅiśyoḥ'                 ⋄ etags:'AU|AUT'         ⋄ atags:'AN NAPUMSAKA'      ⋄ aend:''      ⋄ ecls:''    ⋄ test:'bhaAn'    ⋄ op:'allopa'  ⋄ arg:''     ⋄ etag:''     ⋄ opt:1 ⋄ blocks:'')
+     (id:'6.4.134' ⋄ text:'allopo ''naḥ'                   ⋄ etags:'!NGI !AU !AUT'  ⋄ atags:'AN'                ⋄ aend:''      ⋄ ecls:''    ⋄ test:'bhaAn'    ⋄ op:'allopa'  ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'6.4.144' ⋄ text:'bhasya ṭer lopaḥ'               ⋄ etags:''               ⋄ atags:'PATHIN'            ⋄ aend:''      ⋄ ecls:''    ⋄ test:'bha'      ⋄ op:'tilopa'  ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.3.120' ⋄ text:'āṅo nāstriyām'                  ⋄ etags:'TA'             ⋄ atags:'GHI !STRI'         ⋄ aend:'=iu'   ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'nA'   ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.1.74' ⋄ text:'tṛtīyādiṣu bhāṣitapuṃskaṃ puṃvad gālavasya' ⋄ etags:'TRITIYA|CATURTHI|PANCAMI|SASTHI|SAPTAMI' ⋄ atags:'TRC NAPUMSAKA' ⋄ aend:'' ⋄ ecls:'ac' ⋄ test:'' ⋄ op:'none' ⋄ arg:'' ⋄ etag:'' ⋄ opt:1 ⋄ blocks:'7.1.73')
      (id:'7.1.72'  ⋄ text:'napuṃsakasya jhalacaḥ'          ⋄ etags:'SNS'            ⋄ atags:'NAPUMSAKA'         ⋄ aend:JHALAC  ⋄ ecls:''    ⋄ test:'ending'   ⋄ op:'num'     ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.1.73')
      (id:'7.1.73'  ⋄ text:'iko ''ci vibhaktau'             ⋄ etags:''               ⋄ atags:'NAPUMSAKA'         ⋄ aend:'ik'    ⋄ ecls:'ac'  ⋄ test:''         ⋄ op:'num'     ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.3.111 7.3.118 7.3.119')
      (id:'7.3.117' ⋄ text:'idudbhyām'                      ⋄ etags:'NGI'            ⋄ atags:'NADI'              ⋄ aend:'=iu'   ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'Am'   ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.3.116')
      (id:'7.3.116' ⋄ text:'ṅer ām nadyāmnībhyaḥ'           ⋄ etags:'NGI'            ⋄ atags:'NADI|AP'           ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'Am'   ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.3.118' ⋄ text:'aut'                            ⋄ etags:'NGI'            ⋄ atags:'!NADI'             ⋄ aend:'=iu'   ⋄ ecls:''    ⋄ test:''         ⋄ op:'end'     ⋄ arg:'O'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.3.119' ⋄ text:'acca gheḥ'                      ⋄ etags:'NGI'            ⋄ atags:'GHI'               ⋄ aend:'=iu'   ⋄ ecls:''    ⋄ test:''         ⋄ op:'final'   ⋄ arg:'a'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.2.100' ⋄ text:'aci ra ṛtaḥ' ⋄ etags:'' ⋄ atags:'TISR' ⋄ aend:'=f' ⋄ ecls:'ac' ⋄ test:'' ⋄ op:'final' ⋄ arg:'r' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'7.3.110')
      (id:'7.3.110' ⋄ text:'ṛto ṅisarvanāmasthānayoḥ'       ⋄ etags:'NGI|SNS'        ⋄ atags:''                  ⋄ aend:'=f'    ⋄ ecls:''    ⋄ test:''         ⋄ op:'guna'    ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.3.108 7.3.109')
      (id:'6.4.10'  ⋄ text:'sāntamahataḥ saṃyogasya'        ⋄ etags:'SNS !SAMBUDDHI' ⋄ atags:''                  ⋄ aend:''      ⋄ ecls:''    ⋄ test:'santa'    ⋄ op:'lastvowel' ⋄ arg:''   ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'6.4.12'  ⋄ text:'inhanpūṣāryamṇāṃ śau'           ⋄ etags:'SNS'            ⋄ atags:'IN NAPUMSAKA'      ⋄ aend:'=n'    ⋄ ecls:''    ⋄ test:''         ⋄ op:'upadha'  ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
@@ -160,6 +195,14 @@
      (id:'7.3.114' ⋄ text:'sarvanāmnaḥ syāḍ ḍhrasvaś ca'   ⋄ etags:'NGIT'           ⋄ atags:'AP SARVANAMA'      ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'syA'     ⋄ arg:'syA'  ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.3.113')
      (id:'7.3.113' ⋄ text:'yāḍ āpaḥ'                       ⋄ etags:'NGIT'           ⋄ atags:'AP'                ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'aug'     ⋄ arg:'yA'   ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.3.105' ⋄ text:'āṅi cāpaḥ'                      ⋄ etags:'TA|OS'          ⋄ atags:'AP'                ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'final'   ⋄ arg:'e'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.2.113' ⋄ text:'hali lopaḥ' ⋄ etags:'TA|BHYAM|BHIS|NGE|BHYAS|NGASI|NGAS|OS|AAM|NGI|SUP' ⋄ atags:'IDAM' ⋄ aend:'' ⋄ ecls:'hal' ⋄ test:'startsId' ⋄ op:'idam' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.2.112' ⋄ text:'anāpy akaḥ' ⋄ etags:'TA|BHYAM|BHIS|NGE|BHYAS|NGASI|NGAS|OS|AAM|NGI|SUP' ⋄ atags:'IDAM' ⋄ aend:'' ⋄ ecls:'ac' ⋄ test:'startsId' ⋄ op:'idam' ⋄ arg:'an' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.2.109' ⋄ text:'dakṣa' ⋄ etags:'' ⋄ atags:'IDAM' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'startsId' ⋄ op:'idam' ⋄ arg:'im' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.4.77' ⋄ text:'aci śnudhātubhruvāṃ yvor iyaṅuvaṅau' ⋄ etags:'' ⋄ atags:'IYAN' ⋄ aend:'' ⋄ ecls:'ac' ⋄ test:'' ⋄ op:'iyan' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.4.79' ⋄ text:'striyāḥ' ⋄ etags:'!AM !SHAS' ⋄ atags:'STRIYAH' ⋄ aend:'' ⋄ ecls:'ac' ⋄ test:'' ⋄ op:'iyan' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'6.4.80' ⋄ text:'vām-śasoḥ' ⋄ etags:'AM|SHAS' ⋄ atags:'STRIYAH' ⋄ aend:'' ⋄ ecls:'ac' ⋄ test:'' ⋄ op:'iyan' ⋄ arg:'' ⋄ etag:'' ⋄ opt:1 ⋄ blocks:'')
+     (id:'6.4.4' ⋄ text:'na tisṛcatasṛ' ⋄ etags:'AAM' ⋄ atags:'TISR' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'none' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'6.4.3')
+     (id:'6.4.7' ⋄ text:'nopadhāyāḥ' ⋄ etags:'AAM' ⋄ atags:'' ⋄ aend:'=n' ⋄ ecls:'=n' ⋄ test:'' ⋄ op:'upadha' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
      (id:'6.4.3'   ⋄ text:'nāmi'                           ⋄ etags:'AAM'            ⋄ atags:''                  ⋄ aend:'ac'    ⋄ ecls:'=n'  ⋄ test:''         ⋄ op:'dirgha'  ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.3.102')
      (id:'7.3.103' ⋄ text:'bahuvacane jhaly et'            ⋄ etags:'BAHU'           ⋄ atags:''                  ⋄ aend:'=a'    ⋄ ecls:'Jal' ⋄ test:''         ⋄ op:'final'   ⋄ arg:'e'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.3.102')
      (id:'7.3.102' ⋄ text:'supi ca'                        ⋄ etags:''               ⋄ atags:''                  ⋄ aend:'=a'    ⋄ ecls:'yaY' ⋄ test:''         ⋄ op:'dirgha'  ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
@@ -167,6 +210,7 @@
      (id:'6.1.69'  ⋄ text:'eṅhrasvāt sambuddheḥ'           ⋄ etags:'SAMBUDDHI'      ⋄ atags:''                  ⋄ aend:'=eoaiufx' ⋄ ecls:''  ⋄ test:'endsHal'  ⋄ op:'drophal' ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'6.1.68'  ⋄ text:'halṅyābbhyo dīrghāt sutisyapṛktaṃ hal' ⋄ etags:'SU'      ⋄ atags:''                  ⋄ aend:'hal'   ⋄ ecls:''    ⋄ test:'aprkta'   ⋄ op:'drop'    ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'6.1.68'  ⋄ text:'halṅyābbhyo dīrghāt sutisyapṛktaṃ hal' ⋄ etags:'SU'      ⋄ atags:'AP|NGIP'           ⋄ aend:'=AI'   ⋄ ecls:''    ⋄ test:'aprkta'   ⋄ op:'drop'    ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.68' ⋄ text:'ahan' ⋄ etags:'' ⋄ atags:'AHAN' ⋄ aend:'=n' ⋄ ecls:'' ⋄ test:'padaEnd' ⋄ op:'final' ⋄ arg:'1' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'8.2.7')
      (id:'8.2.7'   ⋄ text:'nalopaḥ prātipadikāntasya (8.2.8 na ṅisambuddhyoḥ)' ⋄ etags:'!SAMBUDDHI' ⋄ atags:''          ⋄ aend:'=n'    ⋄ ecls:''    ⋄ test:'padaEnd'  ⋄ op:'nlopa'   ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.7'   ⋄ text:'nalopaḥ prātipadikāntasya (neuter vocative: optional)' ⋄ etags:'SAMBUDDHI' ⋄ atags:'NAPUMSAKA' ⋄ aend:'=n' ⋄ ecls:''   ⋄ test:'padaEnd'  ⋄ op:'nlopa'   ⋄ arg:''     ⋄ etag:''     ⋄ opt:1 ⋄ blocks:'')
     )
@@ -199,6 +243,8 @@
         ⍺≡'bhaVam':bha∧('an'≡¯2↑af)∧(3<≢af)∧((¯3↑af)[0]∊'vm')∧(¯4↑af)[0]∊HAL
         ⍺≡'santa':('ns'≡¯2↑af)∨((⊂'MAHAT')∊1⊃A)∧'nt'≡¯2↑af
         ⍺≡'aA':'aA'≡¯2↑af
+        ⍺≡'bhaAn':bha∧'an'≡¯2↑af
+        ⍺≡'startsId':'id'≡2↑af
         ⎕SIGNAL 11
     }
 ⍝ a state is (aṅga affix blocked steps); aṅga and affix are words (form tags)
@@ -207,6 +253,7 @@
         (⊂r.id)∊bl:0
         ~r.atags TagsOK A:0
         ~r.etags TagsOK E:0
+        ((⊂'LUK')∊1⊃E)∧(r.id≢'7.3.108')∧∨/'6.4.' '7.'{⍺≡(≢⍺)↑⍵}¨⊂r.id:0     ⍝ 1.1.63 na lumatāṅgasya
         (0<≢r.aend)∧0=≢af:0
         (0<≢r.aend)∧~r.aend Class⊃⌽af:0
         (0<≢r.ecls)∧0=≢ef:0
@@ -246,6 +293,14 @@
         op≡'allopa':((¯2↓af),'n')set ef
         op≡'vasu':((¯3↓af),'us')set ef
         op≡'tilopa':(lv↑af)set ef
+        op≡'set':arg set ef
+        op≡'asau':'asO' set''
+        op≡'tadsa':(af{a←⍺ ⋄ a[⍵]←'s' ⋄ a}⊃⍸(af∊'td')∧(⍳≢af)<¯1+≢af)set ef        ⍝ t or d, not the last
+        op≡'idam':(arg,2↓af)set ef
+        op≡'anA':((¯2↓af),'A')set ef
+        op≡'iyan':((¯1↓af),(('IU'⍳l)⊃'iy' 'uv'),⍬)set ef
+        op≡'svan':({b←¯3↓af ⋄ (⊃⌽'k',b)∊Vowels:⊃(#.Sandhi.W b)#.Sandhi.Forms #.Sandhi.W'un' ⋄ b,'un'}⍬)set ef
+        op≡'drop1':(¯1↓af)set ef
         op≡'lastvowel':(af{a←⍺ ⋄ a[⍵]←#.Varna.Dirgha a[⍵] ⋄ a}lv)set ef
         ⎕SIGNAL 11
     }
@@ -276,34 +331,61 @@
 ⍝ joining aṅga and affix (vowels by #.Sandhi), then the tripādī by #.Hal
     Join←{
         (A E bl st)←⍵ ⋄ af←Form A ⋄ ef←Form E ⋄ t←1⊃A
-        isus←(⊂'ISUS')∊t
         sns←(⊂'SNS')∊1⊃E
-        fa←(isus∨(⊂'VASU')∊t)∧af∊'s'                                 ⍝ the s of is, us, vasu belongs to an affix
+        fa←((⊂'ISUS')∊t)∨((⊂'VASU')∊t)∨(⊂'SADESA')∊t
+        fa←fa∧af∊'s'                                                  ⍝ the s of is, us, vasu, and of 7.2.106, is an affix or ādeśa
         vv←(0<≢af)∧(0<≢ef)∧((⊃⌽af)∊Vowels)∧(⊃ef)∊Vowels
+        hal←{(S B F st2)←⍵ ⋄ (S st2)←(t(1⊃E))Adas S st2 ⋄ {(g s2)←⍵ ⋄ g(st2,s2)}¨t #.Hal.Apply S B F}
         vv:⊃,/{(f d)←⍵ ⋄ n←≢f ⋄ k←0⌈(≢af)-1
-            {(g s2)←⍵ ⋄ g(st,d,s2)}¨t #.Hal.Apply f(((n-1)⍴0),4)((k⍴0),(n-k)⍴1)}¨A #.Sandhi.Join ef(1⊃E)
-        0=≢ef:{(g s2)←⍵ ⋄ g(st,s2)}¨t #.Hal.Apply af(((¯1+≢af)⍴0),4)fa
+            hal f(((n-1)⍴0),4)((k⍴0),(n-k)⍴1)(st,d)}¨A #.Sandhi.Join ef(1⊃E)
+        0=≢ef:hal af(((¯1+≢af)⍴0),4)fa st
         b←1+(~(⊃ef)∊Vowels,'y')∧~sns                                 ⍝ 2: the aṅga is a pada (1.4.17)
-        S←af,ef ⋄ B←((¯1+≢af)⍴0),b,((¯1+≢ef)⍴0),4 ⋄ F←fa,(≢ef)⍴1
-        {(g s2)←⍵ ⋄ g(st,s2)}¨t #.Hal.Apply S B F
+        hal(af,ef)(((¯1+≢af)⍴0),b,((¯1+≢ef)⍴0),4)(fa,(≢ef)⍴1)st
+    }
+⍝ 8.2.80 adaso 'ser dād u do maḥ, 8.2.81 eta īd bahuvacane (with 8.2.3 na mu ne for the instrumental)
+    Adas←{
+        (t et)←⍺ ⋄ (S st)←⍵
+        ~(⊂'ADAS')∊t:S st
+        ('ad'≢2↑S)∨S≡'adas':S st                                    ⍝ aseḥ: not the neuter adas itself
+        ((⊂'TA')∊et)∧~(⊂'STRI')∊t:'amunA'(st,('8.2.80' 'amuna')('8.2.3 7.3.120' 'amunA'))
+        v←⊃2↓S
+        ((⊂'BAHU')∊et)∧v='e':{S2←'amI',3↓S ⋄ S2(st,⊂'8.2.81'S2)}⍬
+        S2←'am',((v∊'aiu')⊃'U' 'u'),3↓S ⋄ S2(st,⊂'8.2.80'S2)
     }
 
-⍝ every derivation of one cell: ⍵ is stem gender case number
+⍝ every derivation of one cell: ⍵ is stem gender case number [tags]
     Derive←{
         (s g c n)←4↑⍵ ⋄ x←4↓⍵
         ((⊂s)∊'asmad' 'yuzmad')∧c=7:⍬                                     ⍝ no vocative
         (⊂s)∊'asmad' 'yuzmad':{f←(⊂(c⌊6),n)⊃(s≡'asmad')⊃YUSMAD ASMAD ⋄ {(g d)←⍵ ⋄ g((⊂((⊂(c⌊6),n)⊃PRONSUTRA)f),d)}¨#.Hal.Word f}⍬
         (name E)←Sup c n g
+        s0←s ⋄ s←{(g≡'STRI')∧(⊂⍵)∊'tri' 'catur':(('tri' 'catur')⍳⊂⍵)⊃'tisf' 'catasf' ⋄ ⍵}s   ⍝ 7.2.99
         t←Samjna(s g),x
         ((⊂'APSTEM')∊t)∧n<2:⍬                                             ⍝ ap is only plural
-        A←t #.Sandhi.W s
-        st←,⊂('4.1.2'(s,' + ',name,' → ',Form E))
-        ⍝ 1.4.6 ṅiti hrasvaś ca: an i/u feminine is optionally nadī before a ṅit affix
-        alt←((⊂'STRI')∊t)∧((⊃⌽s)∊'iu')∧(⊂'NGIT')∊1⊃E
+        ((⊂'SGONLY')∊t)∧n≠0:⍬ ⋄ ((⊂'DUONLY')∊t)∧n≠1:⍬ ⋄ ((⊂'PLONLY')∊t)∧n≠2:⍬
+        ((⊂'NOVOC')∊t)∧c=7:⍬                                              ⍝ pronouns: no vocative
+        st←,⊂('4.1.2'(s0,' + ',name,' → ',Form E))
+        st,←(s≢s0)/⊂'7.2.99's
+        ⍝ 7.2.102 tyadādīnām aḥ, 7.2.103 kimaḥ kaḥ: not where the affix is lost (1.1.63)
+        kim←(⊂'KIM')∊t ⋄ pr←kim∨(⊂'TYAD')∊t
+        luk←(g≡'NAPUMSAKA')∧(n=0)∧c∊0 1 7
+        a←s
+        (a st)←{~pr∧~luk:a st ⋄ kim:'ka'(st,⊂'7.2.103' 'ka') ⋄ b←(¯1↓s),'a' ⋄ x←st,⊂'7.2.102'(b)
+            'aa'≢¯2↑b:b x ⋄ (¯1↓b)(x,⊂'6.1.97'(¯1↓b))}⍬
+        (a t st)←{~pr∧(~luk)∧g≡'STRI':a t st ⋄ b←(¯1↓a),'A' ⋄ b(t,⊂'AP')(st,⊂'4.1.4'b)}⍬
+        A←t #.Sandhi.W a
+        ⍝ the optional nadī: 1.4.6 ṅiti hrasvaś ca (i/u feminines, and iyaṅ/uvaṅ stems), 1.4.5 vāmi (these before ām)
+        iy←(⊂'IYAN')∊t ⋄ ng←(⊂'NGIT')∊1⊃E ⋄ am←(⊂'AAM')∊1⊃E
+        alt←(((⊂'STRI')∊t)∧((⊃⌽s)∊'iu')∧ng)∨iy∧ng∨am
         S←,⊂A E ⍬ st
-        S,←alt/⊂((⊂s),⊂(t~⊂'GHI'),⊂'NADI')E ⍬(st,⊂'1.4.6'(s,' nadī'))
-        S←Run S
-        ⊃,/Join¨S
+        S,←alt/⊂((⊂a),⊂(t~⊂'GHI'),⊂'NADI')E ⍬(st,⊂((iy∧am)⊃'1.4.6' '1.4.5')(a,' nadī'))
+        R←⊃,/Join¨Run S
+        ⍝ optional substitute stems: 6.1.63 padannomās… (from śas on), 7.2.101 jarāyā jaras anyatarasyām (before a vowel)
+        k←(3×c×c<7)+n
+        sub←{(k≥5)∧(⊂s)∊⊃¨PADADI:(⊃⌽⊃PADADI[(⊃¨PADADI)⍳⊂s])'6.1.63' ⋄ (s≡'jarA')∧(⊃k⊃PRATYAYA)∊Vowels:'jaras' '7.2.101' ⋄ ⍬}⍬
+        0=≢sub:R
+        (s2 id)←sub
+        R,{(f d)←⍵ ⋄ f((⊂id(s,' → ',s2)),d)}¨Derive(s2 g c n),x
     }
     Dedupe←{f←⊃¨⍵ ⋄ ⍵/⍨(⍳≢f)=f⍳f}
     Cell←{Dedupe Derive ⍵}
