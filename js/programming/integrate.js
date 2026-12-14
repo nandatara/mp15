@@ -9,7 +9,7 @@ import { finalize } from '../core/stack.js';
 import { callFn } from './runner.js';
 
 /** Largest u worth sampling: where the weight falls below 10^−(P+10). Plain doubles suffice. */
-function uMax(P) {
+export function uMax(P) {
   for (let u = 0.05; ; u += 0.05) {
     const z = Math.PI / 2 * Math.sinh(u);
     const lc = z > 30 ? z / Math.LN10 - Math.log10(2) : Math.log10(Math.cosh(z));

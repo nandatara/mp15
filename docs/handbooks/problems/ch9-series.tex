@@ -1,0 +1,69 @@
+\chapter{Orthogonal Series}
+
+\begin{problem}[Wilbraham 1848, Gibbs 1899]{The Gibbs phenomenon}
+Expand the square wave $\operatorname{sgn}x$ on $[-\pi, \pi]$ and find the height of the first peak of the
+partial sum $\Sigma_N$, at $x = \pi/(N+1)$, for $N = 9, 19, 49$. Compare with the limit
+$\frac{2}{\pi}\operatorname{Si}(\pi)$.
+\end{problem}
+\solution
+\textsf{LBL A}: \hKey{SGN}, \gKey{RTN}. Expand once with $N = 49$; \PadKey{Σₙ(x)} gives the shorter sums.
+
+\example{p-gibbs}
+
+\discussion
+The overshoot does not shrink as terms are added: it only moves closer to the jump. Its height tends to
+$\frac{2}{\pi}\operatorname{Si}(\pi) = 1.17898$, an excess of $8.95\%$ of the jump of 2. Henry Wilbraham
+found this in 1848; it was forgotten until Michelson’s harmonic analyser drew the peaks in 1898 and
+Gibbs explained them. Pointwise the series converges to $\operatorname{sgn}x$ for every $x \ne 0$, but not
+uniformly: there is always a point near the jump where the error is 9\%.
+
+\begin{problem}[Euler 1734, Fourier 1822]{The Basel problem from a Fourier series}
+Find the Fourier series of $x^2$ on $[-\pi, \pi]$ and deduce $\sum 1/n^2 = \pi^2/6$.
+\end{problem}
+\solution
+On the \tab{Symbolic} tab, type \texttt{x\textasciicircum2}, set \textsf{m} to 4 and press \PadKey{FOURIER}:
+
+\example{p-basel}
+
+\discussion
+The pattern is $x^2 = \frac{\pi^2}{3} + 4\sum (-1)^n \cos(nx)/n^2$. The periodic extension of $x^2$ is
+continuous, so the series converges at $x = \pi$, where $\cos n\pi = (-1)^n$:
+$\pi^2 = \frac{\pi^2}{3} + 4\sum 1/n^2$, hence $\sum 1/n^2 = \pi^2/6$. The \tab{Special functions} tab’s
+\PadKey{ζ(s)} at 2 confirms it to 50 digits.
+
+\begin{problem}[Lanczos 1938]{Chebyshev economization}
+Approximate $e^x$ on $[-1, 1]$ by a polynomial of degree 5 in two ways, the Taylor polynomial and the
+truncated Chebyshev series, and compare the errors at the ends of the interval.
+\end{problem}
+\solution
+\textsf{LBL A}: \Key{eˣ}, \gKey{RTN}.
+
+\example{p-cheb-econ}
+
+\discussion
+The Chebyshev coefficients of $e^x$ are $2I_n(1)$, and they fall like $1/(2^{n-1}n!)$, so dropping the tail
+after degree 5 costs about $2I_6(1) = 4.5\times10^{-5}$, spread evenly over the interval. The Taylor
+polynomial is excellent near 0 and poor at the ends: 33 times worse at $x = 1$. Lanczos called this
+\emph{economization}: the truncated Chebyshev series is close to the best polynomial approximation in the
+maximum norm, and it is how library functions are designed.
+
+\begin{problem}[A\&S 22]{Hermite and Laguerre series}
+Expand $\cos x$ in Hermite polynomials and $e^{-x}$ in Laguerre polynomials. Verify
+$c_{2k} = (-1)^k e^{-1/4}/(4^k (2k)!)$ for the first, and $c_n = 2^{-n-1}$ for the second.
+\end{problem}
+\solution
+\textsf{LBL A}: \gKey{RAD}, \Key{COS}, \gKey{RTN}.
+
+\example{p-hermite}
+
+Then \textsf{LBL A}: \Key{CHS}, \Key{eˣ}, \gKey{RTN}.
+
+\example{p-laguerre}
+
+\discussion
+Both follow from generating functions: $e^{2xt - t^2} = \sum H_n(x)t^n/n!$ with $t = i/2$ gives the
+Hermite coefficients, and $\int_0^\infty e^{-2x}L_n(x)\,dx = 2^{-n-1}$ the Laguerre ones. The Hermite
+series converges fast, because $\cos x$ is entire and grows slowly; the Laguerre series only
+geometrically, with ratio $\frac12$, so 20 terms leave an error near $2^{-21}$. These are the expansions of
+quantum mechanics: the harmonic oscillator’s states are Hermite functions and the hydrogen atom’s radial
+states Laguerre functions.

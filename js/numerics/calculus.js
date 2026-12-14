@@ -41,7 +41,7 @@ export function romberg(f, a, b) {
 }
 /** Gauss–Legendre nodes and weights for n points, by Newton's method on Pₙ (cached per precision). */
 const glCache = new Map();
-function gaussNodes(n) {
+export function gaussNodes(n) {
   const key = n + '|' + D.precision;
   if (glCache.has(key)) return glCache.get(key);
   const N = new D(n), pts = [], e = new D(10).pow(-(D.precision - 2));

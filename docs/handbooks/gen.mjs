@@ -20,6 +20,7 @@ import { parse } from '../../js/symbolic/parse.js';
 import { simplify, expand, collect } from '../../js/symbolic/simplify.js';
 import { toTeX } from '../../js/symbolic/print.js';
 import { diff, taylor } from '../../js/symbolic/diff.js';
+import { fourierSeries, legendreSeries } from '../../js/symbolic/series.js';
 import { factor, cancel, apart } from '../../js/symbolic/poly.js';
 import { solve, solveLinear } from '../../js/symbolic/solve.js';
 import { integrate, definite } from '../../js/symbolic/integrate.js';
@@ -107,6 +108,8 @@ const OPS = {
   diff: (e, o) => toTeX(diff(e, o.v || 'x', o.n || 1)), taylor: (e, o) => toTeX(taylor(e, o.v || 'x', parse(o.a || '0'), o.m ?? 6)),
   integrate: (e, o) => { const r = integrate(e, o.v || 'x'); return `${toTeX(r.F)} + C`; },
   definite: (e, o) => { const r = definite(e, 'x', parse(o.from), parse(o.to)); if (!r.agree) throw new Error('definite integral did not check'); return toTeX(r.exact); },
+  fourier: (e, o) => toTeX(fourierSeries(e, o.v || 'x', parse(o.L || 'pi'), o.m)),
+  legendre: (e, o) => toTeX(legendreSeries(e, o.v || 'x', o.m)),
   solve: (e) => { const r = solve(e); return r.roots.map(z => (z.root ? toTeX(z.root) : `\\approx ${z.value.re.toSD(10)}${z.value.im.isZero() ? '' : `${z.value.im.isNeg() ? '-' : '+'}${z.value.im.abs().toSD(10)}\\,i`}`)).join(',\\quad '); },
 };
 function runSym(id, rows) {

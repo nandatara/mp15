@@ -9,7 +9,8 @@ import { erf } from '../functions/special/erf.js';
 import { E1, Ei, Si, Ci, erfc, fresnel } from '../functions/special/expint.js';
 import { besselJ, besselY, besselI, besselK, sphJ, sphY, airy } from '../functions/special/bessel.js';
 import { agm, ellipK, ellipE } from '../functions/special/elliptic.js';
-import { legendreP, chebyshevT, hermiteH, laguerreL } from '../functions/special/orthopoly.js';
+import { legendreP, chebyshevT, hermiteH, laguerreL, assocLegendre } from '../functions/special/orthopoly.js';
+import { besselZero } from '../numerics/series.js';
 import { zeta, bernoulli, eulerNum } from '../functions/special/zeta.js';
 import { hyp2f1, hyp1f1 } from '../functions/special/hypergeometric.js';
 import * as CS from '../functions/special/complex-special.js';
@@ -71,6 +72,11 @@ export const SPECIAL = {
     { name: 'Hypergeometric (A&S 13, 15)', keys: [
       { id: 'f21', label: '₂F₁', hint: 'a, b, c, x (T, Z, Y, X)', op: quaternary(hyp2f1) },
       { id: 'f11', label: '₁F₁', hint: 'a, b, x → Kummer M', op: ternary(hyp1f1) },
+    ] },
+    { name: 'Bessel zeros & associated Legendre (A&S 9.5, 8.6)', keys: [
+      { id: 'jz', label: 'jν,k', hint: 'ν, k → k-th zero of Jν', op: b((nu, k) => besselZero(nu, k)) },
+      { id: 'jdz', label: 'j′ν,k', hint: 'ν, k → k-th zero of J′ν', op: b((nu, k) => besselZero(nu, k, true)) },
+      { id: 'plm', label: 'Pₗᵐ(x)', hint: 'l, m, x → associated Legendre', op: ternary(assocLegendre) },
     ] },
   ],
 };

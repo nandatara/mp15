@@ -13,6 +13,7 @@ import { evaluate } from '../symbolic/evaluate.js';
 import { install } from '../symbolic/compile.js';
 import { freeVars, sym, num, add, mul, isNum } from '../symbolic/expr.js';
 import { diff, taylor } from '../symbolic/diff.js';
+import { fourierSeries, legendreSeries } from '../symbolic/series.js';
 import { factor, cancel, apart } from '../symbolic/poly.js';
 import { solve, solveLinear, evalC } from '../symbolic/solve.js';
 import { integrate, definite } from '../symbolic/integrate.js';
@@ -54,6 +55,8 @@ const OPS = {
   diff: { label: 'd/dx', hint: 'derivative of order n', run: (e, o) => diff(e, o.v, o.n), name: o => (o.n === 1 ? `d/d${o.v}` : `d${SUP(o.n)}/d${o.v}${SUP(o.n)}`) },
   taylor: { label: 'TAYLOR', hint: 'series about a, order m', run: (e, o) => taylor(e, o.v, o.a, o.m), name: o => `taylor in ${o.v} about ${toText(o.a)}, order ${o.m}`,
     tex: (e, o) => { const h = isNum(o.a, 0) ? sym(o.v) : simplify(add(sym(o.v), mul(num(-1), o.a))); return `${toTeX(e)} + \\mathcal{O}\\left(${h.k === 'sym' ? toTeX(h) : `\\left(${toTeX(h)}\\right)`}^{${o.m + 1}}\\right)`; } },
+  fourier: { label: 'FOURIER', hint: 'on [−L, L], m harmonics', run: (e, o) => fourierSeries(e, o.v, o.L, o.m), name: o => `fourier series on [−${toText(o.L)}, ${toText(o.L)}], ${o.m} harmonics` },
+  legendre: { label: 'LEGENDRE', hint: 'Σ cₙPₙ, degree ≤ m', run: (e, o) => legendreSeries(e, o.v, o.m), name: o => `legendre series to degree ${o.m}` },
 };
 
 export function mountSymbolic(root, after) {
@@ -68,7 +71,8 @@ export function mountSymbolic(root, after) {
         <label class="symvar">in <input id="symvar" value="x" aria-label="Variable for COLLECT, d/dx and TAYLOR" maxlength="12"></label>
         <label class="symvar">n <input id="symn" value="1" aria-label="Order of the derivative" inputmode="numeric" maxlength="2"></label>
         <label class="symvar">a <input id="syma" value="0" aria-label="Point for the Taylor series" maxlength="24"></label>
-        <label class="symvar">m <input id="symm" value="6" aria-label="Order of the Taylor series" inputmode="numeric" maxlength="2"></label>
+        <label class="symvar">m <input id="symm" value="6" aria-label="Order of the Taylor series; harmonics or degree of FOURIER and LEGENDRE" inputmode="numeric" maxlength="2"></label>
+        <label class="symvar">L <input id="symL" value="pi" aria-label="Half period for FOURIER" maxlength="24"></label>
         <button class="pk" data-act="int" title="Antiderivative; with limits, the definite integral checked by tanh–sinh quadrature"><b>∫ dx</b><small>indefinite or a…b</small></button>
         <label class="symvar">from <input id="symlo" aria-label="Lower limit (empty for indefinite)" maxlength="24"></label>
         <label class="symvar">to <input id="symhi" aria-label="Upper limit (empty for indefinite)" maxlength="24"></label>
@@ -77,7 +81,7 @@ export function mountSymbolic(root, after) {
         <button class="pk" data-act="prog" title="LBL · RAD if trig · STO .0 · … · RTN"><b>→ PROGRAM</b><small>for SOLVE, ∫, Roots</small></button>
         <label class="symvar">LBL <select id="symlab" aria-label="Program label">${'ABCDE0123456789'.split('').map(l => `<option>${l}</option>`).join('')}</select></label>
       </div>
-      <p class="padnote" id="symmsg">Functions: sin cos tan asin … sinh … exp ln log sqrt cbrt abs gamma lngamma psi erf erfc zeta Ei Si Ci besselj(ν,x) legendrep(n,x) …; constants pi, e; n! = Γ(n+1). Trig is in radians. d/dx uses the variable and n; TAYLOR uses the variable, the point a and the order m.</p>
+      <p class="padnote" id="symmsg">Functions: sin cos tan asin … sinh … exp ln log sqrt cbrt abs gamma lngamma psi erf erfc zeta Ei Si Ci besselj(ν,x) legendrep(n,x) …; constants pi, e; n! = Γ(n+1). Trig is in radians. d/dx uses the variable and n; TAYLOR uses the variable, the point a and the order m; FOURIER uses L and m harmonics (abs(x) and sign(x) allowed); LEGENDRE goes to degree m on [−1, 1].</p>
       <ol class="symhist" id="symhist"></ol>
     </div>`;
   const $ = s => root.querySelector(s), inp = $('#symin'), msg = $('#symmsg');
@@ -99,10 +103,10 @@ export function mountSymbolic(root, after) {
   function run(id) {
     try {
       const text = inp.value.trim() || (hist[0] && hist[0].out) || '';
-      const o = { v: $('#symvar').value.trim() || 'x', n: parseInt($('#symn').value, 10), m: parseInt($('#symm').value, 10), a: parse($('#syma').value.trim() || '0') };
+      const o = { v: $('#symvar').value.trim() || 'x', n: parseInt($('#symn').value, 10), m: parseInt($('#symm').value, 10), a: parse($('#syma').value.trim() || '0'), L: parse($('#symL').value.trim() || 'pi') };
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(o.v)) return say('The variable must be a name such as x or t.', true);
       if (id === 'diff' && !(o.n >= 0)) return say('n, the order of the derivative, must be a whole number.', true);
-      if (id === 'taylor' && !(o.m >= 0)) return say('m, the order of the series, must be a whole number.', true);
+      if ((id === 'taylor' || id === 'fourier' || id === 'legendre') && !(o.m >= 0)) return say('m, the order of the series, must be a whole number.', true);
       const op = OPS[id], e = op.run(parse(text, lastExpr()), o);
       hist.unshift({ op: op.name(o), input: text, out: toText(e), tex: op.tex ? op.tex(e, o) : toTeX(e) });
       keep(); draw(); inp.value = ''; say('');

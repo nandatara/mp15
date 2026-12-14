@@ -9,6 +9,7 @@ import { INTERP } from './interp.js';
 import { LINALG } from './linalg.js';
 import { ROOTS } from './roots.js';
 import { NUMTHEORY } from './numtheory.js';
+import { SERIES } from './series.js';
 
 /** Tabs in order. A tab with `soon` is a placeholder for a later phase. */
 export const PADS = [
@@ -20,6 +21,7 @@ export const PADS = [
   LINALG,
   ROOTS,
   NUMTHEORY,
+  SERIES,
   { id: 'sym', code: 57, title: 'Symbolic', ui: 'symbolic' },   // text entry, drawn by js/ui/symbolic-ui.js
   { id: 'graph', code: 60, title: 'Graph', ui: 'graph' },        // drawn by js/ui/graph-ui.js
   { id: 'lib', code: 61, title: 'Library', ui: 'library' },      // drawn by js/ui/library-ui.js

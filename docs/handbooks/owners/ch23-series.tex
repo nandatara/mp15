@@ -1,0 +1,89 @@
+\chapter{The Series Tab}
+The \tab{Series} tab expands a function in a series of orthogonal functions: sines and cosines, the
+classical orthogonal polynomials, or Bessel functions. As with \fKey{SOLVE}, the function is a program,
+and its label follows the key: \PadKey{FOURIER}\,\Key{A} expands the program at \textsf{LBL A}.
+
+\begin{center}\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lp{0.62\linewidth}@{}}\toprule
+Fourier ($L$, $N$, label) & \PadKey{FOURIER} \PadKey{COS SER} \PadKey{SIN SER} \\
+Polynomials ($N$, label) & \PadKey{LEGENDRE} \PadKey{CHEBYSHEV} \PadKey{HERMITE} \PadKey{LAGUERRE} \\
+Bessel ($a$, $\nu$, $N$, label) & \PadKey{F-BESSEL} \\
+Summing & \PadKey{Σ(x)} \PadKey{Σₙ(x)} \\\bottomrule
+\end{tabular}\end{center}
+
+Each expansion key puts the coefficients in the result matrix (normally C), leaves its descriptor in
+\reg{X} and an error estimate in \reg{Y}. Row $n+1$ of C holds the coefficient of order $n$. Read one with
+\Key{RCL}\,\gKey{C}, as for any matrix element. \PadKey{Σ(x)} then sums the most recent series at any $x$,
+and \PadKey{Σₙ(x)} sums it only through order $n$, which is how you watch a series converge.
+
+\section{Fourier series}
+\PadKey{FOURIER} expands $f$ on $[-L, L]$, with $L$ in \reg{Y} and $N$ in \reg{X}:
+\[ f(x) \sim \frac{a_0}{2} + \sum_{n=1}^{N} \Bigl(a_n\cos\frac{n\pi x}{L} + b_n \sin\frac{n\pi x}{L}\Bigr),
+   \qquad a_n = \frac1L\int_{-L}^{L} f(x)\cos\frac{n\pi x}{L}\,dx . \]
+C is $(N+1)\times2$, with $a_n$ in column 1 and $b_n$ in column 2. \PadKey{COS SER} and \PadKey{SIN SER}
+expand on the half range $[0, L]$: the series of the even and of the odd extension of $f$.
+
+\example{ser-fourier}
+
+The partial sums of a square wave overshoot by about 9\% of the jump next to it, however many terms you
+take. This is the Gibbs phenomenon; the \emph{Problem-Solving Handbook} measures it.
+
+\example{ser-half}
+
+\begin{note}[How the coefficients are computed]
+All the coefficients come from one set of function values: $f$ is evaluated once at each quadrature node,
+and every $a_n$ and $b_n$ is accumulated from the same values. The rule is tanh–sinh quadrature, with the
+interval split at its midpoint, so a jump at the middle or at the ends of the interval costs nothing. A jump
+anywhere else slows convergence, and the error estimate in \reg{Y} shows it.
+\end{note}
+
+\section{Orthogonal polynomials}
+With $N$ in \reg{X}, the four polynomial keys expand $f$ to degree $N$:
+\begin{center}\small\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}llll@{}}\toprule
+Key & Series & Interval, weight & Coefficient \\\midrule
+\PadKey{LEGENDRE} & $\sum c_n P_n(x)$ & $[-1,1]$, $1$ & $c_n = \frac{2n+1}{2}\int f P_n\,dx$ \\
+\PadKey{CHEBYSHEV} & $\frac{c_0}{2} + \sum c_n T_n(x)$ & $[-1,1]$, $(1-x^2)^{-1/2}$ & $c_n = \frac2\pi\int_0^\pi f(\cos\theta)\cos n\theta\,d\theta$ \\
+\PadKey{HERMITE} & $\sum c_n H_n(x)$ & $(-\infty,\infty)$, $e^{-x^2}$ & $c_n = \frac{1}{\sqrt\pi\,2^n n!}\int f H_n e^{-x^2}dx$ \\
+\PadKey{LAGUERRE} & $\sum c_n L_n(x)$ & $[0,\infty)$, $e^{-x}$ & $c_n = \int f L_n e^{-x}\,dx$ \\\bottomrule
+\end{tabular}\end{center}
+
+\example{ser-ortho}
+\example{ser-cheb}
+
+For \PadKey{HERMITE} the program must give $f(x)$ for large $|x|$ (to about $\pm20$ at 50 digits), and for
+\PadKey{LAGUERRE} up to $x \approx 200$; the weight makes those values matter little, but they must exist.
+Remember that a program using trigonometric functions needs \textsf{RAD}.
+
+\example{ser-hl}
+
+\section{Fourier–Bessel series}
+\PadKey{F-BESSEL} takes $a$ in \reg{Z}, $\nu$ in \reg{Y} and $N$ in \reg{X}, and expands $f$ on $[0, a]$ in
+the functions $J_\nu(j_{\nu,k}r/a)$, which vanish at $r = a$:
+\[ f(r) \sim \sum_{k=1}^{N} c_k J_\nu\Bigl(\frac{j_{\nu,k}\,r}{a}\Bigr), \qquad
+   c_k = \frac{2}{a^2 J_{\nu+1}(j_{\nu,k})^2}\int_0^a r f(r) J_\nu\Bigl(\frac{j_{\nu,k}\,r}{a}\Bigr)dr . \]
+C is $N\times2$: the coefficients in column 1 and the zeros $j_{\nu,k}$ in column 2. This is the series of
+heat conduction and vibration in a disk, and of potentials in a cylinder.
+
+\example{ser-fb}
+
+\section{Bessel zeros and associated Legendre functions}
+Three keys at the end of the \tab{Special functions} tab go with these series. \PadKey{jν,k} gives the
+$k$-th positive zero of $J_\nu$ and \PadKey{j′ν,k} the $k$-th positive zero of $J_\nu'$ ($\nu$ in \reg{Y}, $k$ in
+\reg{X}); these are the numbers behind waveguide cutoffs and drum frequencies. \PadKey{Pₗᵐ(x)} is the
+associated Legendre function with the Condon–Shortley phase $(-1)^m$, as in Jackson and A\&S 8.6:
+$l$ in \reg{Z}, $m$ in \reg{Y} (negative $m$ allowed), $x$ in \reg{X}.
+
+\example{ser-zeros}
+
+\section{Exact series on the Symbolic tab}
+The \tab{Symbolic} tab has two series buttons. \PadKey{FOURIER} gives the Fourier series on $[-L, L]$ with
+exact coefficients, using the box \textsf{L} (default \texttt{pi}) and \textsf{m} harmonics; the function may
+contain \texttt{abs(x)} and \texttt{sign(x)}. \PadKey{LEGENDRE} gives the Legendre series on $[-1, 1]$ to
+degree \textsf{m}. Each coefficient is an exact integral, checked by quadrature whenever the antiderivative
+could jump.
+
+\example{ser-sym}
+
+When no exact coefficient can be found, the tab says so; the \tab{Series} tab still computes the
+coefficients numerically.

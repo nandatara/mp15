@@ -1,0 +1,121 @@
+\chapter{Electrodynamics}
+These problems follow J.~D.~Jackson, \emph{Classical Electrodynamics} (3rd edition, 1999), in its
+Gaussian units. Each one solves a boundary-value or radiation problem with the special functions of the
+\tab{Special functions} and \tab{Series} tabs, and checks the answer against a closed form or a limit.
+
+\begin{problem}[Jackson §2.7, §3.3]{A sphere with hemispheres at opposite potentials}
+A conducting sphere of radius $a$ is made of two hemispheres at potentials $+V$ and $-V$. Expand the
+potential in Legendre polynomials, and find it on the axis at $z = a/2$ and $z = 2a$.
+\end{problem}
+\solution
+The potential is $\Phi = V\sum_l c_l (r/a)^l P_l(\cos\theta)$ inside and $V\sum_l c_l (a/r)^{l+1}P_l(\cos\theta)$
+outside, where $c_l$ are the Legendre coefficients of the boundary values $\operatorname{sgn}(\cos\theta)$.
+The \tab{Symbolic} tab gives them exactly:
+
+\example{j-hemis-sym}
+
+On the axis $P_l(1) = 1$, so the potentials are polynomials in $r/a$ or $a/r$, and \PadKey{POLYVAL} on the
+\tab{Numerical analysis} tab sums them. With \textsf{LBL A}: \hKey{SGN}, \gKey{RTN}:
+
+\example{j-hemis}
+
+\discussion
+The coefficients alternate and fall slowly, like $l^{-1/2}$, because the boundary values jump at the
+equator; but on the axis the powers $(1/2)^l$ make 40 terms ample. The outside value is half the inside
+value at the inverse point $a^2/r$, an instance of Kelvin’s inversion $\Phi_{\text{out}}(r) =
+(a/r)\Phi_{\text{in}}(a^2/r)$. Jackson’s closed form (§2.7) holds only on the axis; off the axis, the series is
+the answer.
+
+\begin{problem}[after Jackson §3.3]{The potential of a charged ring}
+A ring of radius $a$ carries charge $q$. Find the potential at $\rho = z = a/2$ from
+\[ \Phi = \frac{2q}{\pi}\,\frac{K(m)}{\sqrt{(a+\rho)^2+z^2}}, \qquad m = \frac{4a\rho}{(a+\rho)^2+z^2}, \]
+and check it on the axis, where $\Phi = q/\sqrt{a^2+z^2}$. Take $a = q = 1$.
+\end{problem}
+\solution
+\PadKey{K(m)} on the \tab{Special functions} tab takes the parameter $m = k^2$.
+
+\example{j-ring}
+
+\discussion
+Summing the Coulomb potentials of the ring’s elements gives a complete elliptic integral; on the axis
+every element is at the same distance and $K(0) = \pi/2$ reduces it to the obvious answer. Near the ring
+$m \to 1$ and $K$ grows like $\frac12\ln\frac{16}{1-m}$, the logarithmic potential of a line charge.
+
+\begin{problem}[Jackson §5.5]{The vector potential of a current loop}
+A circular loop of radius $a$ carries current $I$. In the plane of the loop, at $\rho = 10a$, compare
+\[ A_\phi = \frac{4Ia}{c\sqrt{(a+\rho)^2+z^2}}\left[\frac{(2-k^2)K(k) - 2E(k)}{k^2}\right],\qquad
+   k^2 = \frac{4a\rho}{(a+\rho)^2+z^2} \]
+(Jackson 5.37) with the field of a magnetic dipole, $A_\phi = \pi a^2 I\rho/(c\,r^3)$. Take $a = 1$, $I/c = 1$.
+\end{problem}
+\solution
+Store $k^2$ in \reg{R1}; \PadKey{K(m)} and \PadKey{E(m)} both take $m = k^2$.
+
+\example{j-loop}
+
+\discussion
+At ten radii the loop is already a dipole to $0.4\%$; the correction is the next term of the multipole
+series, of relative size $\frac38(a/\rho)^2$ in the plane of the loop. The bracket is a small difference of two
+numbers near $2.9$, which is why the elliptic form loses digits far from the loop at low precision, and
+why the multipole series is preferred there. At 50 digits both are fine.
+
+\begin{problem}[Jackson §3.8]{A cylinder with a charged lid}
+A grounded cylinder of radius $a$ and height $L = a$ has its top at potential $V$. Find the potential at the
+centre from the Fourier–Bessel series
+\[ \Phi(\rho, z) = V\sum_{k} c_k\,J_0\Bigl(\frac{j_{0,k}\rho}{a}\Bigr)\frac{\sinh(j_{0,k}z/a)}{\sinh(j_{0,k}L/a)},
+   \qquad c_k = \frac{2}{j_{0,k}J_1(j_{0,k})}. \]
+\end{problem}
+\solution
+\textsf{LBL A}: \Digits{1}, \gKey{RTN} (the lid’s value) for \PadKey{F-BESSEL}, which puts $c_k$ and
+$j_{0,k}$ in C. At the centre each term is $c_k/(2\cosh(j_{0,k}/2))$; \textsf{LBL B} computes it from $k$:
+\Key{STO}\,\Digits{0}, \Digits{1}, \Key{RCL}\,\gKey{C}, \Key{RCL}\,\Digits{0}, \Digits{2}, \Key{RCL}\,\gKey{C},
+\Digits{2}, \Key{÷}, \fKey{HYP}\,\Key{COS}, \Digits{2}, \Key{×}, \Key{÷}, \gKey{RTN}.
+
+\example{j-cyl}
+
+\discussion
+The terms fall like $e^{-j_{0,k}/2}$, roughly a factor 5 each, so six terms give four digits. The
+coefficients $c_k$ are those of the constant 1, a series that converges badly at $\rho = a$ (where the
+lid meets the grounded wall, the potential jumps); but the factor $\sinh$ damps every term away from the
+lid. Note that \textsf{LBL B} is written to need only three stack levels, so the running sum in \reg{T}
+survives each call.
+
+\begin{problem}[Jackson §8.7]{Circular waveguide modes}
+Find the cutoff values $x_{mn}$ (TM, zeros of $J_m$) and $x'_{mn}$ (TE, zeros of $J'_m$) of the lowest modes
+of a circular guide, the ratio that limits single-mode operation, and the TE$_{11}$ cutoff frequency
+$\nu_c = c\,x'_{11}/(2\pi a)$ for $a = 1$~cm.
+\end{problem}
+\solution
+\example{j-guide}
+
+\discussion
+The dominant mode is TE$_{11}$ ($x'_{11} = 1.8412$), and the next is TM$_{01}$ ($x_{01} = 2.4048$), so a
+guide carries one mode over a band of only $1.31{:}1$, narrower than a rectangular guide’s $2{:}1$. The
+TE$_{01}$ mode, at $x'_{01} = 3.8317$, has the remarkable property that its wall losses fall as the
+frequency rises, which once made it the hope of long-distance millimetre-wave telephony.
+
+\begin{problem}[Jackson §10.5, Airy 1835]{The Airy pattern}
+Light diffracted by a circular aperture of diameter $D$ has intensity proportional to
+$[2J_1(x)/x]^2$, $x = \frac12 kD\sin\theta$. Find the angle of the first dark ring and the fraction of the power
+inside it, $1 - J_0^2(x_1) - J_1^2(x_1)$.
+\end{problem}
+\solution
+\example{j-airy}
+
+\discussion
+The first dark ring is at $\sin\theta = 1.2197\,\lambda/D$, Rayleigh’s criterion for resolving two stars;
+it contains $83.8\%$ of the power. Since $J_1(x_1) = 0$ the second term drops out.
+
+\begin{problem}[Jackson §3.5]{Associated Legendre functions}
+Verify $\int_{-1}^1 [P_l^m(x)]^2\,dx = \frac{2}{2l+1}\frac{(l+m)!}{(l-m)!}$ for $l = 2$, $m = 1$, and the
+orthogonality of $P_2^1$ and $P_3^1$.
+\end{problem}
+\solution
+\textsf{LBL A}: \Key{STO}\,\Digits{1}, \Digits{2}, \Key{ENTER}, \Digits{1}, \Key{RCL}\,\Digits{1},
+\PadKey{Pₗᵐ(x)}, \gKey{x²}, \gKey{RTN}; \textsf{LBL B} the same with
+$P_2^1 \cdot P_3^1$ in place of the square.
+
+\example{j-plm}
+
+\discussion
+The formula gives $\frac25\cdot\frac{3!}{1!} = 2.4$. These functions, times $e^{im\phi}$ and normalized, are
+the spherical harmonics $Y_{lm}$ of every problem with spherical boundaries in Jackson’s Chapters 3 and 9.
