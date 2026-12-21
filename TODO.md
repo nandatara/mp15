@@ -1,0 +1,48 @@
+# Calculator+ — TODO for next time
+
+Status on 21 December 2026: phases 1–11a done, 166 tests passing. New: the MATLAB tab (phase 11a).
+The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātupāṭha browser, and the Aṣṭādhyāyī with page images and commentaries.
+
+## Waiting for your input
+- [ ] Your further input on the Sanskrit tab and on Calculator+ as a whole.
+- [ ] **The name.** MP-15 is now Calculator+. Decide whether the title, header, README and artifact title all change, and whether "MP-15" stays as the name of the keyboard/model.
+- [ ] **Dhātupāṭha data.**
+  - Finish class 1 (bhvādi). Only the test roots are in so far.
+  - Finish auditing the numbering and karma. 670 of the 699 roots in the JSON are still `?`.
+  - Add the 411 curādi roots (10.79 onwards) to `dhatu-699-full.json`.
+  - Fill in the SK serials (all 0 now).
+  - Then run `python tools/make-dhatu.py <aplan folder> data\dhatu-699-full.json`.
+- [ ] Check that the "Explore Commentaries" link over the page images sits on the words on several pages.
+
+## MATLAB tab (phase 11)
+- [ ] Run your Chapra 5th-edition M-files against the book's worked examples; report anything that fails or prints differently.
+- [ ] 11b, as needed by those files: complex `\` and `inv`, eigenvectors of complex eigenvalues, `spline` pp-form and `ppval`, `quiver`/`subplot`/`bar` drawn properly, `meshgrid` and 3-D plots, `fminsearch`, `ode23s`/`ode15s`.
+- [ ] Optional multiprecision mode (`digits(50)`) using the calculator's decimal arithmetic, to show round-off.
+- [ ] Dhātupāṭha: the full JSON (now 1,396 entries, ~600 to go) — build `Dhatu.apln` from the JSON alone.
+
+## Sanskrit engine
+- [ ] **Conjugation gaps:**
+  - 6.4.116–118 (*jahāti / jahīhi*), 8.2.75 (*aruṇaḥ*), 6.1.59 (*atrāpsīt*).
+  - Gaṇa-2 specials: vid (*veda*), mṛj (7.2.114), śās, cakṣ, jāgṛ, daridrā, dīdhī, vevī.
+- [ ] leṭ for the athematic gaṇas; the sip of 3.1.34 (*bhaviṣati*).
+- [ ] 6.4.47 (*bharkṣyati*); the optional iṭ rules 7.2.42–44.
+- [ ] Upasargas, with ṇatva and ṣatva (*praṇayati, niṣīdati*).
+- [ ] Derived roots: ṇic causative, san desiderative, yaṅ intensive (sanādyantā dhātavaḥ 3.1.32).
+- [ ] asmad/yuṣmad by derivation, and their enclitics (*mā, me, naḥ, vaḥ* …). The prototype's `encliticForms` slot is waiting for them.
+- [ ] Compounds (samāsa, 2.1.3–2.2.38), useful for the Hitopadeśa samāsa project.
+- [ ] Kṛdanta and taddhita forms, step by step (later).
+
+## Sanskrit tab
+- [ ] Sandhi pad: type two words and see the joined form with its derivation. This was in the original 10f plan and is not built yet.
+- [ ] Aṣṭādhyāyī view:
+  - For each sūtra, list the engine rules that apply it and example forms that use it.
+  - Possibly padaccheda and meaning as text, if that data is available.
+- [ ] Check the layout on a phone.
+- [ ] Once the full sūtra texts are in derivations, decide whether `js/sanskrit/sutras.js` (short IAST names) is still needed.
+
+## Calculator+ in general
+- [ ] Offline use: put `decimal.mjs` in `vendor/` and point the import map at it.
+- [ ] Review the other tabs after the Sanskrit work (no regressions are known; the tests pass).
+
+## How a delivery ends
+Unzip over `C:\Users\taran\Documents\Projects\mp15`, run `npm test`, then `git add -A`, `git commit -m "…"` and `git push`.

@@ -1,0 +1,30 @@
+/* The MATLAB tab */
+.ml { display: flex; flex-direction: column; gap: 10px; }
+.mlbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mlload { cursor: pointer; }
+.mlfiles { display: flex; flex-wrap: wrap; gap: 6px; }
+.mlnone { font: 14px 'Archivo Narrow', sans-serif; color: var(--mute); }
+.mlchip { display: inline-flex; border: 1px solid #4a443c; border-radius: 14px; overflow: hidden; background: #2a2622; }
+.mlchip.on { border-color: var(--gold); }
+.mlchip button { background: none; border: 0; color: var(--ink); font: 13px 'DejaVu Sans Mono', 'Noto Sans Mono', monospace; padding: 4px 6px 4px 10px; cursor: pointer; }
+.mlchip button + button { padding: 4px 9px 4px 4px; color: var(--mute); }
+.mlchip button:hover { color: var(--gold); }
+.mlmain { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.mlmain:has(.mlright > :not([hidden])) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+@media (max-width: 900px) { .mlmain:has(.mlright > :not([hidden])) { grid-template-columns: minmax(0, 1fr); } }
+.mlleft, .mlright { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mlsess { min-height: 300px; max-height: 520px; overflow: auto; padding: 12px 14px; background: #141311; border: 1px solid var(--line); border-radius: 10px; font: 14px/1.35 'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace; white-space: pre-wrap; color: #e8e2d6; }
+.ml-in { color: #9db8d9; }
+.ml-out { color: #e8e2d6; }
+.ml-err { color: #ff8a6a; }
+.mlin { display: flex; gap: 8px; align-items: flex-start; }
+.mlprompt { font: 15px 'DejaVu Sans Mono', monospace; color: var(--mute); padding-top: 12px; min-width: 20px; }
+.mlin textarea { flex: 1; box-sizing: border-box; min-height: 44px; padding: 10px 14px; resize: none; font: 15px/1.35 'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace; color: var(--ink); background: #1d1b19; border: 1px solid #4a443c; border-radius: 8px; }
+.mlin textarea:focus, .mledit textarea:focus, .mledithead input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.mlfig { background: #fff; border-radius: 10px; padding: 6px; border: 1px solid var(--line); }
+.mlfig canvas { width: 100%; display: block; }
+.mlfig[hidden], .mledit[hidden] { display: none; }
+.mledit { display: flex; flex-direction: column; gap: 6px; }
+.mledithead { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; color: var(--mute); font: 14px 'DejaVu Sans Mono', monospace; }
+.mledithead input { width: 160px; padding: 6px 8px; font: 14px 'DejaVu Sans Mono', monospace; color: var(--ink); background: #1d1b19; border: 1px solid #4a443c; border-radius: 6px; }
+.mledit textarea { min-height: 320px; padding: 10px 12px; resize: vertical; tab-size: 4; font: 14px/1.4 'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace; color: var(--ink); background: #1d1b19; border: 1px solid #4a443c; border-radius: 8px; white-space: pre; }

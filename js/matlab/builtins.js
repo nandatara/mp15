@@ -1,0 +1,923 @@
+// MATLAB built-in functions. Each is async (args, nargout, ctx) → value | [values] | undefined.
+import { Mat, Cell, Handle, Struct, MError, num, bool, str, empty, cplx, rowVec, colVec, isStr, toStr, rowsOfStr, scalar, copyMat, dropIm, displayLines, handleText, className, fmt, scalarText } from './value.js';
+import * as O from './ops.js';
+
+const B = {};
+export const BUILTINS = B;
+
+/* ---------- helpers ---------- */
+const N = (v, name) => { if (!v || v.type !== 'num') throw new MError(`${name}: expected a numeric argument.`); return v; };
+const S = (v, name) => { const x = N(v, name); if (!x.n) throw new MError(`${name}: expected a value.`); return x.re[0]; };
+const opt = (args, k, d) => (k < args.length ? S(args[k], 'argument') : d);
+function map1(f, fc) {             // elementwise function of one argument; fc for complex input → [re,im]
+  return args => {
+    const A = N(args[0], 'function'); const R = new Mat(A.r, A.c);
+    if (A.im && fc) { R.im = new Float64Array(A.n); for (let k = 0; k < A.n; k++) { const [u, v] = fc(A.re[k], A.im[k]); R.re[k] = u; R.im[k] = v; } return dropIm(R); }
+    for (let k = 0; k < A.n; k++) R.re[k] = f(A.re[k]);
+    return R;
+  };
+}
+/** real-valued unless the input leaves the real domain (sqrt(-1), log(-1), asin(2)) */
+function mapDomain(f, ok, fc) {
+  return args => {
+    const A = N(args[0], 'function');
+    let cx = !!A.im; if (!cx) for (let k = 0; k < A.n; k++) if (!ok(A.re[k])) { cx = true; break; }
+    if (!cx) { const R = new Mat(A.r, A.c); for (let k = 0; k < A.n; k++) R.re[k] = f(A.re[k]); return R; }
+    const R = new Mat(A.r, A.c); R.im = new Float64Array(A.n);
+    for (let k = 0; k < A.n; k++) { const [u, v] = fc(A.re[k], A.im ? A.im[k] : 0); R.re[k] = u; R.im[k] = v; }
+    return dropIm(R);
+  };
+}
+const csqrt = (a, b) => { const m = Math.hypot(a, b); let u = Math.sqrt((m + a) / 2), v = Math.sqrt((m - a) / 2); if (b < 0) v = -v; return [u, v]; };
+const clog = (a, b) => [Math.log(Math.hypot(a, b)), Math.atan2(b, a)];
+const cexp = (a, b) => { const m = Math.exp(a); return [m * Math.cos(b), m * Math.sin(b)]; };
+
+const vecOrCols = (A, dim) => dim || (A.r === 1 ? 2 : 1);
+/** reduce along a dimension: f(list) → number */
+function reduce(A, dim, f, cplxF) {
+  dim = vecOrCols(A, dim);
+  if (A.r === 0 && A.c === 0) { const R = new Mat(1, 1); R.re[0] = f([]); return R; }
+  if (dim === 1) {
+    const R = new Mat(1, A.c); if (A.im && cplxF) R.im = new Float64Array(A.c);
+    for (let j = 0; j < A.c; j++) { const xs = [], ys = []; for (let i = 0; i < A.r; i++) { xs.push(A.re[i + j * A.r]); if (A.im) ys.push(A.im[i + j * A.r]); } if (A.im && cplxF) { const [u, v] = cplxF(xs, ys); R.re[j] = u; R.im[j] = v; } else R.re[j] = f(xs); }
+    return R.im ? dropIm(R) : R;
+  }
+  const R = new Mat(A.r, 1); if (A.im && cplxF) R.im = new Float64Array(A.r);
+  for (let i = 0; i < A.r; i++) { const xs = [], ys = []; for (let j = 0; j < A.c; j++) { xs.push(A.re[i + j * A.r]); if (A.im) ys.push(A.im[i + j * A.r]); } if (A.im && cplxF) { const [u, v] = cplxF(xs, ys); R.re[i] = u; R.im[i] = v; } else R.re[i] = f(xs); }
+  return R.im ? dropIm(R) : R;
+}
+const dimArg = (args, k) => (args.length > k ? S(args[k], 'dim') : 0);
+
+/* ---------- constants ---------- */
+B.pi = () => num(Math.PI);
+B.e = () => num(Math.E);
+B.Inf = B.inf = args => fill(args, Infinity);
+B.NaN = B.nan = args => fill(args, NaN);
+B.eps = args => { if (args.length && !isStr(args[0])) { const x = Math.abs(S(args[0], 'eps')); if (!x) return num(2 ** -1074); const e = Math.floor(Math.log2(x)); return num(2 ** (e - 52)); } return num(2 ** -52); };
+B.realmax = () => num(Number.MAX_VALUE);
+B.realmin = () => num(2.2250738585072014e-308);
+B.intmax = () => num(2147483647);
+B.i = B.j = B.I = B.J = () => cplx(0, 1);
+B.true = args => { const R = fill(args, 1); R.logical = true; return R; };
+B.false = args => { const R = fill(args, 0); R.logical = true; return R; };
+function dims(args) {
+  const a = args.filter(x => !isStr(x));
+  if (!a.length) return [1, 1];
+  if (a.length === 1) { const v = N(a[0], 'size'); return v.n === 1 ? [v.re[0], v.re[0]] : [v.re[0], v.re[1]]; }
+  return [S(a[0], 'size'), S(a[1], 'size')];
+}
+function fill(args, x) { const [r, c] = dims(args); const R = new Mat(Math.max(0, r), Math.max(0, c)); R.re.fill(x); return R; }
+B.zeros = args => fill(args, 0);
+B.ones = args => fill(args, 1);
+B.eye = args => { const [r, c] = dims(args); return O.identity(r, c); };
+let seed = 42;
+const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.random(); };
+B.rand = args => { if (args.length && isStr(args[0])) return; const [r, c] = dims(args); const R = new Mat(r, c); for (let k = 0; k < R.n; k++) R.re[k] = rnd(); return R; };
+B.randn = args => { const [r, c] = dims(args); const R = new Mat(r, c); for (let k = 0; k < R.n; k++) { const u = 1 - Math.random(), v = Math.random(); R.re[k] = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); } return R; };
+B.randi = args => { const lim = N(args[0], 'randi'); const lo = lim.n > 1 ? lim.re[0] : 1, hi = lim.n > 1 ? lim.re[1] : lim.re[0]; const [r, c] = dims(args.slice(1)); const R = new Mat(r, c); for (let k = 0; k < R.n; k++) R.re[k] = lo + Math.floor(Math.random() * (hi - lo + 1)); return R; };
+B.linspace = args => { const a = S(args[0], 'linspace'), b = S(args[1], 'linspace'), n = Math.floor(opt(args, 2, 100)); const R = new Mat(1, Math.max(n, 0)); for (let k = 0; k < n; k++) R.re[k] = n === 1 ? b : a + (b - a) * k / (n - 1); if (n > 1) { R.re[0] = a; R.re[n - 1] = b; } return R; };
+B.logspace = args => { const a = S(args[0], 'logspace'), b = S(args[1], 'logspace'), n = Math.floor(opt(args, 2, 50)); const R = new Mat(1, n); for (let k = 0; k < n; k++) R.re[k] = 10 ** (n === 1 ? b : a + (b - a) * k / (n - 1)); return R; };
+B.colon = args => O.colonRange(S(args[0], 'colon'), args.length > 2 ? S(args[1], 'colon') : 1, S(args[args.length - 1], 'colon'));
+
+/* ---------- size and shape ---------- */
+const anyN = v => v.n !== undefined ? v.n : 1;
+B.size = (args, nout) => {
+  const v = args[0], r = v.r ?? 1, c = v.c ?? 1;
+  if (args.length > 1) { const d = S(args[1], 'size'); return num(d === 1 ? r : d === 2 ? c : 1); }
+  if (nout <= 1) return rowVec([r, c]);
+  const out = [num(r), num(c)]; for (let k = 2; k < nout; k++) out.push(num(1)); return out;
+};
+B.numel = args => num(anyN(args[0]));
+B.length = args => { const v = args[0]; return num(anyN(v) === 0 ? 0 : Math.max(v.r ?? 1, v.c ?? 1)); };
+B.ndims = () => num(2);
+B.isempty = args => bool(anyN(args[0]) === 0);
+B.isscalar = args => bool(anyN(args[0]) === 1);
+B.isvector = args => bool((args[0].r === 1 || args[0].c === 1) && anyN(args[0]) >= 1);
+B.isrow = args => bool(args[0].r === 1);
+B.iscolumn = args => bool(args[0].c === 1);
+B.issquare = args => bool(args[0].r === args[0].c);
+B.reshape = args => {
+  const A = args[0]; let r, c;
+  if (args.length === 2) { const d = N(args[1], 'reshape'); r = d.re[0]; c = d.re[1]; }
+  else { r = args[1].n === 0 ? null : S(args[1], 'reshape'); c = args[2].n === 0 ? null : S(args[2], 'reshape'); if (r === null) r = A.n / c; if (c === null) c = A.n / r; }
+  if (r * c !== A.n) throw new MError('Number of elements must not change. Use [] as one of the size inputs to automatically calculate the appropriate size for that dimension.');
+  if (A.type === 'cell') return new Cell(r, c, A.d.slice());
+  const R = copyMat(A); R.r = r; R.c = c; return R;
+};
+B.repmat = args => {
+  const A = args[0]; let m, n;
+  if (args.length === 2) { const d = N(args[1], 'repmat'); m = d.re[0]; n = d.n > 1 ? d.re[1] : m; } else { m = S(args[1], 'repmat'); n = S(args[2], 'repmat'); }
+  const row = O.hcat(Array(n).fill(A)); return O.vcat(Array(m).fill(row));
+};
+B.cat = args => { const d = S(args[0], 'cat'); return d === 1 ? O.vcat(args.slice(1)) : O.hcat(args.slice(1)); };
+B.horzcat = args => O.hcat(args);
+B.vertcat = args => O.vcat(args);
+B.fliplr = args => { const A = args[0]; return O.indexGet(A, [':', O.colonRange(A.c, -1, 1)]); };
+B.flipud = args => { const A = args[0]; return O.indexGet(A, [O.colonRange(A.r, -1, 1), ':']); };
+B.flip = args => (args[0].r === 1 ? B.fliplr(args) : B.flipud(args));
+B.transpose = args => O.transpose(args[0], false);
+B.ctranspose = args => O.transpose(args[0], true);
+B.diag = args => {
+  const A = N(args[0], 'diag'), k = opt(args, 1, 0);
+  if (A.r === 1 || A.c === 1) { const n = A.n + Math.abs(k), R = new Mat(n, n); for (let i = 0; i < A.n; i++) { const r = k >= 0 ? i : i - k, c = k >= 0 ? i + k : i; R.re[r + c * n] = A.re[i]; } return R; }
+  const d = []; for (let i = 0; i < A.r; i++) { const j = i + k; if (j >= 0 && j < A.c) d.push(A.re[i + j * A.r]); } return colVec(d);
+};
+B.triu = args => { const A = copyMat(N(args[0], 'triu')), k = opt(args, 1, 0); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) if (j - i < k) A.re[i + j * A.r] = 0; return A; };
+B.tril = args => { const A = copyMat(N(args[0], 'tril')), k = opt(args, 1, 0); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) if (j - i > k) A.re[i + j * A.r] = 0; return A; };
+B.trace = args => { const A = N(args[0], 'trace'); let s = 0; for (let i = 0; i < Math.min(A.r, A.c); i++) s += A.re[i + i * A.r]; return num(s); };
+
+/* ---------- elementary math ---------- */
+B.abs = args => { const A = N(args[0], 'abs'); const R = new Mat(A.r, A.c); for (let k = 0; k < A.n; k++) R.re[k] = A.im ? Math.hypot(A.re[k], A.im[k]) : Math.abs(A.re[k]); return R; };
+B.sqrt = mapDomain(Math.sqrt, x => x >= 0 || Number.isNaN(x), csqrt);
+B.exp = map1(Math.exp, cexp);
+B.log = mapDomain(Math.log, x => x >= 0 || Number.isNaN(x), clog);
+B.log10 = mapDomain(Math.log10, x => x >= 0 || Number.isNaN(x), (a, b) => { const [u, v] = clog(a, b); return [u / Math.LN10, v / Math.LN10]; });
+B.log2 = mapDomain(Math.log2, x => x >= 0 || Number.isNaN(x), (a, b) => { const [u, v] = clog(a, b); return [u / Math.LN2, v / Math.LN2]; });
+B.log1p = map1(Math.log1p); B.expm1 = map1(Math.expm1);
+B.sin = map1(Math.sin, (a, b) => [Math.sin(a) * Math.cosh(b), Math.cos(a) * Math.sinh(b)]);
+B.cos = map1(Math.cos, (a, b) => [Math.cos(a) * Math.cosh(b), -Math.sin(a) * Math.sinh(b)]);
+B.tan = map1(Math.tan);
+B.asin = mapDomain(Math.asin, x => Math.abs(x) <= 1, (a, b) => { const [s1, s2] = csqrt(1 - a * a + b * b, -2 * a * b); const [l1, l2] = clog(-b + s1, a + s2); return [l2, -l1]; });
+B.acos = mapDomain(Math.acos, x => Math.abs(x) <= 1, (a, b) => { const [s1, s2] = csqrt(1 - a * a + b * b, -2 * a * b); const [l1, l2] = clog(a - s2, b + s1); return [l2, -l1]; });
+B.atan = map1(Math.atan);
+B.sinh = map1(Math.sinh); B.cosh = map1(Math.cosh); B.tanh = map1(Math.tanh);
+B.asinh = map1(Math.asinh); B.acosh = map1(Math.acosh); B.atanh = map1(Math.atanh);
+B.sec = map1(x => 1 / Math.cos(x)); B.csc = map1(x => 1 / Math.sin(x)); B.cot = map1(x => 1 / Math.tan(x));
+const deg = Math.PI / 180;
+B.sind = map1(x => Math.sin(x * deg)); B.cosd = map1(x => Math.cos(x * deg)); B.tand = map1(x => Math.tan(x * deg));
+B.asind = map1(x => Math.asin(x) / deg); B.acosd = map1(x => Math.acos(x) / deg); B.atand = map1(x => Math.atan(x) / deg);
+B.deg2rad = map1(x => x * deg); B.rad2deg = map1(x => x / deg);
+B.atan2 = args => O.elementwise(args[0], args[1], 'atan2', Math.atan2);
+B.hypot = args => O.elementwise(args[0], args[1], 'hypot', Math.hypot);
+B.floor = map1(Math.floor, (a, b) => [Math.floor(a), Math.floor(b)]);
+B.ceil = map1(Math.ceil, (a, b) => [Math.ceil(a), Math.ceil(b)]);
+const rnd0 = x => Math.sign(x) * Math.round(Math.abs(x));
+B.round = args => { if (args.length > 1) { const d = S(args[1], 'round'), f = 10 ** d; return map1(x => rnd0(x * f) / f)([args[0]]); } return map1(rnd0, (a, b) => [rnd0(a), rnd0(b)])(args); };
+B.fix = map1(Math.trunc, (a, b) => [Math.trunc(a), Math.trunc(b)]);
+B.sign = map1(Math.sign);
+B.mod = args => O.elementwise(args[0], args[1], 'mod', (a, b) => (b === 0 ? a : a - Math.floor(a / b) * b));
+B.rem = args => O.elementwise(args[0], args[1], 'rem', (a, b) => (b === 0 ? a : a - Math.trunc(a / b) * b));
+B.real = args => { const A = N(args[0], 'real'); return new Mat(A.r, A.c, A.re.slice()); };
+B.imag = args => { const A = N(args[0], 'imag'); return new Mat(A.r, A.c, A.im ? A.im.slice() : new Float64Array(A.n)); };
+B.conj = args => { const A = N(args[0], 'conj'); return new Mat(A.r, A.c, A.re.slice(), A.im ? A.im.map(x => -x) : null); };
+B.angle = B.arg = args => { const A = N(args[0], 'angle'); return new Mat(A.r, A.c, A.re.map((x, k) => Math.atan2(A.im ? A.im[k] : 0, x))); };
+B.complex = args => { const a = N(args[0], 'complex'), b = args.length > 1 ? N(args[1], 'complex') : num(0); const R = O.plus(a, O.times(b, cplx(0, 1))); if (!R.im) R.im = new Float64Array(R.n); return R; };
+B.isreal = args => bool(args[0].type === 'num' && !args[0].im);
+B.isnan = args => { const R = map1(x => +Number.isNaN(x))(args); R.logical = true; return R; };
+B.isinf = args => { const R = map1(x => +(x === Infinity || x === -Infinity))(args); R.logical = true; return R; };
+B.isfinite = args => { const R = map1(x => +Number.isFinite(x))(args); R.logical = true; return R; };
+const fact = n => { if (n < 0 || !Number.isInteger(n)) return NaN; let p = 1; for (let k = 2; k <= n; k++) p *= k; return p; };
+B.factorial = map1(fact);
+B.nchoosek = args => { const n = S(args[0], 'nchoosek'), k = S(args[1], 'nchoosek'); let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return num(Math.round(r)); };
+function lanczos(x) {
+  if (x < 0.5) return Math.PI / (Math.sin(Math.PI * x) * lanczos(1 - x));
+  const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61503916999185, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  x -= 1; let a = c[0]; const t = x + g + 0.5; for (let i = 1; i < 9; i++) a += c[i] / (x + i);
+  return Math.sqrt(2 * Math.PI) * t ** (x + 0.5) * Math.exp(-t) * a;
+}
+B.gamma = map1(x => (Number.isInteger(x) && x > 0 && x < 171 ? fact(x - 1) : x <= 0 && Number.isInteger(x) ? Infinity : lanczos(x)));
+B.erf = map1(x => { const t = 1 / (1 + 0.5 * Math.abs(x)); const y = 1 - t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return x >= 0 ? y : -y; });
+B.gcd = args => O.elementwise(args[0], args[1], 'gcd', (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; });
+B.lcm = args => O.elementwise(args[0], args[1], 'lcm', (a, b) => { let x = Math.abs(a), y = Math.abs(b); while (y) [x, y] = [y, x % y]; return x ? Math.abs(a * b) / x : 0; });
+B.isprime = args => { const R = map1(n => { if (n < 2 || !Number.isInteger(n)) return 0; for (let d = 2; d * d <= n; d++) if (n % d === 0) return 0; return 1; })(args); R.logical = true; return R; };
+B.power = args => O.epower(args[0], args[1]);
+B.plus = args => O.plus(args[0], args[1]); B.minus = args => O.minus(args[0], args[1]);
+B.times = args => O.times(args[0], args[1]); B.rdivide = args => O.rdivide(args[0], args[1]);
+B.mtimes = args => O.mtimes(args[0], args[1]);
+
+/* ---------- reductions ---------- */
+const sumF = xs => xs.reduce((s, x) => s + x, 0);
+B.sum = args => reduce(N(args[0], 'sum'), dimArg(args, 1), sumF, (xs, ys) => [sumF(xs), sumF(ys)]);
+B.prod = args => reduce(N(args[0], 'prod'), dimArg(args, 1), xs => xs.reduce((s, x) => s * x, 1));
+B.mean = args => reduce(N(args[0], 'mean'), dimArg(args, 1), xs => sumF(xs) / xs.length, (xs, ys) => [sumF(xs) / xs.length, sumF(ys) / ys.length]);
+B.median = args => reduce(N(args[0], 'median'), dimArg(args, 1), xs => { const s = xs.slice().sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; });
+const variance = (xs, w) => { const n = xs.length, m = sumF(xs) / n; return n === 1 ? 0 : xs.reduce((s, x) => s + (x - m) ** 2, 0) / (w ? n : n - 1); };
+B.var = args => reduce(N(args[0], 'var'), dimArg(args, 2), xs => variance(xs, args.length > 1 && args[1].n && S(args[1], 'var') === 1));
+B.std = args => reduce(N(args[0], 'std'), dimArg(args, 2), xs => Math.sqrt(variance(xs, args.length > 1 && args[1].n && S(args[1], 'std') === 1)));
+B.mode = args => reduce(N(args[0], 'mode'), dimArg(args, 1), xs => { const c = new Map(); let best = NaN, bc = 0; for (const x of xs.slice().sort((a, b) => a - b)) { const k = (c.get(x) || 0) + 1; c.set(x, k); if (k > bc) { bc = k; best = x; } } return best; });
+B.any = args => { const R = reduce(N(args[0], 'any'), dimArg(args, 1), xs => +xs.some(x => x !== 0 && !Number.isNaN(x))); if (args[0].n === 0) R.re[0] = 0; R.logical = true; return R; };
+B.all = args => { const R = reduce(N(args[0], 'all'), dimArg(args, 1), xs => +xs.every(x => x !== 0)); R.logical = true; return R; };
+function cumulative(A, dim, f, z) {
+  A = N(A, 'cumulative'); dim = vecOrCols(A, dim); const R = new Mat(A.r, A.c);
+  if (dim === 1) for (let j = 0; j < A.c; j++) { let s = z; for (let i = 0; i < A.r; i++) { s = f(s, A.re[i + j * A.r]); R.re[i + j * A.r] = s; } }
+  else for (let i = 0; i < A.r; i++) { let s = z; for (let j = 0; j < A.c; j++) { s = f(s, A.re[i + j * A.r]); R.re[i + j * A.r] = s; } }
+  return R;
+}
+B.cumsum = args => cumulative(args[0], dimArg(args, 1), (s, x) => s + x, 0);
+B.cumprod = args => cumulative(args[0], dimArg(args, 1), (s, x) => s * x, 1);
+function minmax(args, nout, better, name) {
+  const A = N(args[0], name);
+  if (args.length >= 2 && args[1].n) return O.elementwise(A, args[1], name, (a, b) => (Number.isNaN(a) ? b : Number.isNaN(b) ? a : better(a, b) ? a : b));
+  const dim = dimArg(args, 2) || vecOrCols(A, 0);
+  if (!A.n) return nout > 1 ? [empty(), empty()] : empty();
+  const val = A.im ? (k => Math.hypot(A.re[k], A.im[k])) : (k => A.re[k]);
+  const pick = ks => { let b = -1; for (const k of ks) { if (Number.isNaN(val(k))) continue; if (b < 0 || better(val(k), val(b))) b = k; } return b < 0 ? ks[0] : b; };
+  const outer = dim === 1 ? A.c : A.r, inner = dim === 1 ? A.r : A.c;
+  const M = dim === 1 ? new Mat(1, outer) : new Mat(outer, 1), I = dim === 1 ? new Mat(1, outer) : new Mat(outer, 1);
+  if (A.im) M.im = new Float64Array(outer);
+  for (let o = 0; o < outer; o++) {
+    const ks = []; for (let t = 0; t < inner; t++) ks.push(dim === 1 ? t + o * A.r : o + t * A.r);
+    const b = pick(ks); M.re[o] = A.re[b]; if (A.im) M.im[o] = A.im[b]; I.re[o] = ks.indexOf(b) + 1;
+  }
+  return nout > 1 ? [dropIm(M), I] : dropIm(M);
+}
+B.max = (args, nout) => minmax(args, nout, (a, b) => a > b, 'max');
+B.min = (args, nout) => minmax(args, nout, (a, b) => a < b, 'min');
+B.sort = (args, nout) => {
+  const A = args[0];
+  const desc = args.some(a => isStr(a) && toStr(a).toLowerCase() === 'descend');
+  if (A.type === 'cell') { const s = A.d.map(toStr).map((x, k) => [x, k]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1])); if (desc) s.reverse(); const R = new Cell(A.r, A.c, s.map(([x]) => str(x))); return nout > 1 ? [R, rowVec(s.map(([, k]) => k + 1))] : R; }
+  N(A, 'sort');
+  const dim = vecOrCols(A, 0), R = copyMat(A), I = new Mat(A.r, A.c);
+  const outer = dim === 1 ? A.c : A.r, inner = dim === 1 ? A.r : A.c;
+  for (let o = 0; o < outer; o++) {
+    const ks = []; for (let t = 0; t < inner; t++) ks.push(dim === 1 ? t + o * A.r : o + t * A.r);
+    const order = ks.map((k, t) => [A.re[k], t]).sort((a, b) => (Number.isNaN(a[0]) ? 1 : Number.isNaN(b[0]) ? -1 : desc ? b[0] - a[0] : a[0] - b[0]) || a[1] - b[1]);
+    order.forEach(([x, t], q) => { R.re[ks[q]] = x; I.re[ks[q]] = t + 1; });
+  }
+  return nout > 1 ? [R, I] : R;
+};
+B.find = (args, nout) => {
+  const A = N(args[0], 'find'), lim = args.length > 1 ? S(args[1], 'find') : Infinity;
+  const ks = []; for (let k = 0; k < A.n && ks.length < lim; k++) if (A.re[k] !== 0 || (A.im && A.im[k] !== 0)) ks.push(k);
+  if (nout >= 2) { const r = ks.map(k => (k % A.r) + 1), c = ks.map(k => Math.floor(k / A.r) + 1); return A.r === 1 ? [rowVec(r), rowVec(c)] : [colVec(r), colVec(c)]; }
+  const out = ks.map(k => k + 1);
+  return A.r === 1 ? rowVec(out) : colVec(out);
+};
+B.diff = args => {
+  let A = N(args[0], 'diff'); const n = args.length > 1 ? S(args[1], 'diff') : 1;
+  for (let t = 0; t < n; t++) {
+    if (A.r === 1) { const R = new Mat(1, Math.max(0, A.c - 1)); for (let k = 0; k < R.c; k++) R.re[k] = A.re[k + 1] - A.re[k]; A = R; }
+    else { const R = new Mat(Math.max(0, A.r - 1), A.c); for (let j = 0; j < A.c; j++) for (let i = 0; i < R.r; i++) R.re[i + j * R.r] = A.re[i + 1 + j * A.r] - A.re[i + j * A.r]; A = R; }
+  }
+  return A;
+};
+B.trapz = args => {
+  let x, y; if (args.length === 1) { y = N(args[0], 'trapz'); x = null; } else { x = N(args[0], 'trapz'); y = N(args[1], 'trapz'); }
+  let s = 0; for (let k = 1; k < y.n; k++) s += (x ? x.re[k] - x.re[k - 1] : 1) * (y.re[k] + y.re[k - 1]) / 2;
+  return num(s);
+};
+B.cumtrapz = args => { const x = args.length > 1 ? N(args[0], 'cumtrapz') : null, y = N(args[args.length - 1], 'cumtrapz'); const R = new Mat(y.r, y.c); let s = 0; for (let k = 1; k < y.n; k++) { s += (x ? x.re[k] - x.re[k - 1] : 1) * (y.re[k] + y.re[k - 1]) / 2; R.re[k] = s; } return R; };
+B.dot = args => { const a = N(args[0], 'dot'), b = N(args[1], 'dot'); if (a.n !== b.n) throw new MError('A and B must be the same size.'); let s = 0; for (let k = 0; k < a.n; k++) s += a.re[k] * b.re[k]; return num(s); };
+B.cross = args => { const a = N(args[0], 'cross').re, b = N(args[1], 'cross').re; const v = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; return args[0].r === 1 ? rowVec(v) : colVec(v); };
+B.kron = args => { const A = N(args[0], 'kron'), Bm = N(args[1], 'kron'); const R = new Mat(A.r * Bm.r, A.c * Bm.c); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) for (let k = 0; k < Bm.r; k++) for (let l = 0; l < Bm.c; l++) R.re[(i * Bm.r + k) + (j * Bm.c + l) * R.r] = A.re[i + j * A.r] * Bm.re[k + l * Bm.r]; return R; };
+
+/* ---------- linear algebra ---------- */
+B.inv = (args, n, ctx) => O.inverse(N(args[0], 'inv'), ctx.warn);
+B.det = args => { const A = N(args[0], 'det'); if (A.r !== A.c) throw new MError('Matrix must be square.'); if (!A.n) return num(1); const d = O.luDecomp(O.toRows(A)); let p = d.sign; for (let i = 0; i < A.r; i++) p *= d.lu[i][i]; return num(p); };
+B.mldivide = (args, n, ctx) => O.mldivide(args[0], args[1], ctx.warn);
+B.mrdivide = (args, n, ctx) => O.mrdivide(args[0], args[1], ctx.warn);
+B.lu = (args, nout) => {
+  const A = N(args[0], 'lu'); const d = O.luDecomp(O.toRows(A)), n = A.r;
+  const L = new Mat(n, n), U = new Mat(n, n), P = new Mat(n, n);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (j < i) L.re[i + j * n] = d.lu[i][j]; else U.re[i + j * n] = d.lu[i][j]; if (i === j) L.re[i + j * n] = 1; }
+  d.piv.forEach((p, i) => { P.re[i + p * n] = 1; });
+  if (nout >= 3) return [L, U, P];
+  return [O.mtimes(O.transpose(P), L), U];                        // [L,U] = lu(A): L is permuted lower triangular
+};
+B.chol = args => {
+  const A = O.toRows(N(args[0], 'chol')), n = A.length, U = Array.from({ length: n }, () => new Array(n).fill(0));
+  for (let j = 0; j < n; j++) {
+    let s = A[j][j]; for (let k = 0; k < j; k++) s -= U[k][j] ** 2;
+    if (s <= 0) throw new MError('Matrix must be positive definite.');
+    U[j][j] = Math.sqrt(s);
+    for (let i = j + 1; i < n; i++) { let t = A[j][i]; for (let k = 0; k < j; k++) t -= U[k][j] * U[k][i]; U[j][i] = t / U[j][j]; }
+  }
+  return O.fromRowsArr(U, n, n);
+};
+B.qr = (args, nout) => {
+  const A = O.toRows(N(args[0], 'qr')), m = A.length, n = A[0].length;
+  const Q = Array.from({ length: m }, (_, i) => Array.from({ length: m }, (_, j) => +(i === j))), R = A.map(r => r.slice());
+  for (let k = 0; k < Math.min(m - 1, n); k++) {
+    let s = 0; for (let i = k; i < m; i++) s += R[i][k] ** 2; s = Math.sqrt(s); if (!s) continue;
+    const alpha = R[k][k] > 0 ? -s : s; const v = new Array(m).fill(0); for (let i = k; i < m; i++) v[i] = R[i][k]; v[k] -= alpha;
+    const vv = v.reduce((t, x) => t + x * x, 0); if (!vv) continue;
+    for (let j = 0; j < n; j++) { let d = 0; for (let i = k; i < m; i++) d += v[i] * R[i][j]; d *= 2 / vv; for (let i = k; i < m; i++) R[i][j] -= d * v[i]; }
+    for (let i = 0; i < m; i++) { let d = 0; for (let l = k; l < m; l++) d += Q[i][l] * v[l]; d *= 2 / vv; for (let l = k; l < m; l++) Q[i][l] -= d * v[l]; }
+  }
+  for (let i = 0; i < m; i++) for (let j = 0; j < Math.min(i, n); j++) R[i][j] = 0;
+  return nout > 1 ? [O.fromRowsArr(Q, m, m), O.fromRowsArr(R, m, n)] : O.fromRowsArr(R, m, n);
+};
+function symEig(a) {                       // Jacobi for symmetric matrices: values ascending, vectors as columns
+  const n = a.length, A = a.map(r => r.slice()), V = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => +(i === j)));
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let off = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += A[i][j] ** 2;
+    if (off < 1e-30) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      if (Math.abs(A[p][q]) < 1e-300) continue;
+      const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++) { const x = A[k][p], y = A[k][q]; A[k][p] = c * x - s * y; A[k][q] = s * x + c * y; }
+      for (let k = 0; k < n; k++) { const x = A[p][k], y = A[q][k]; A[p][k] = c * x - s * y; A[q][k] = s * x + c * y; }
+      for (let k = 0; k < n; k++) { const x = V[k][p], y = V[k][q]; V[k][p] = c * x - s * y; V[k][q] = s * x + c * y; }
+    }
+  }
+  const order = [...Array(n).keys()].sort((i, j) => A[i][i] - A[j][j]);
+  return { vals: order.map(i => A[i][i]), vecs: V.map(r => order.map(i => r[i])) };
+}
+/** eigenvalues of a general real matrix: Hessenberg reduction + shifted QR (EISPACK hqr) */
+function hqrEig(a) {
+  const n = a.length, H = a.map(r => r.slice());
+  for (let m = 1; m < n - 1; m++) {                                  // reduce to Hessenberg form by elimination
+    let x = 0, i = m; for (let j = m; j < n; j++) if (Math.abs(H[j][m - 1]) > Math.abs(x)) { x = H[j][m - 1]; i = j; }
+    if (i !== m) { [H[i], H[m]] = [H[m], H[i]]; for (let j = 0; j < n; j++) [H[j][i], H[j][m]] = [H[j][m], H[j][i]]; }
+    if (x) for (i = m + 1; i < n; i++) { let y = H[i][m - 1]; if (y) { y /= x; H[i][m - 1] = y; for (let j = m; j < n; j++) H[i][j] -= y * H[m][j]; for (let j = 0; j < n; j++) H[j][m] += y * H[j][i]; } }
+  }
+  for (let i = 2; i < n; i++) for (let j = 0; j < i - 1; j++) H[i][j] = 0;
+  const wr = new Array(n).fill(0), wi = new Array(n).fill(0);
+  let nn = n - 1, t = 0; let anorm = 0; for (let i = 0; i < n; i++) for (let j = Math.max(i - 1, 0); j < n; j++) anorm += Math.abs(H[i][j]);
+  while (nn >= 0) {
+    let its = 0, l;
+    do {
+      for (l = nn; l >= 1; l--) { const s = Math.abs(H[l - 1][l - 1]) + Math.abs(H[l][l]); if (Math.abs(H[l][l - 1]) + (s || anorm) === (s || anorm)) { H[l][l - 1] = 0; break; } }
+      const x = H[nn][nn];
+      if (l === nn) { wr[nn] = x + t; wi[nn--] = 0; }
+      else {
+        const y = H[nn - 1][nn - 1], w = H[nn][nn - 1] * H[nn - 1][nn];
+        if (l === nn - 1) {
+          const p = 0.5 * (y - x), q = p * p + w, z = Math.sqrt(Math.abs(q)); const xx = x + t;
+          if (q >= 0) { const zz = p + (p >= 0 ? z : -z); wr[nn - 1] = wr[nn] = xx + zz; if (zz) wr[nn] = xx - w / zz; wi[nn - 1] = wi[nn] = 0; }
+          else { wr[nn - 1] = wr[nn] = xx + p; wi[nn - 1] = -(wi[nn] = z); }
+          nn -= 2;
+        } else {
+          if (its === 60) throw new MError('eig: no convergence.');
+          let xx = x, yy = y, ww = w;
+          if (its === 10 || its === 20) { t += x; for (let i = 0; i <= nn; i++) H[i][i] -= x; const s = Math.abs(H[nn][nn - 1]) + Math.abs(H[nn - 1][nn - 2]); yy = xx = 0.75 * s; ww = -0.4375 * s * s; }
+          ++its;
+          let m, p, q, r, z;
+          for (m = nn - 2; m >= l; m--) {
+            z = H[m][m]; r = xx - z; const s0 = yy - z;
+            p = (r * s0 - ww) / H[m + 1][m] + H[m][m + 1]; q = H[m + 1][m + 1] - z - r - s0; r = H[m + 2][m + 1];
+            const s = Math.abs(p) + Math.abs(q) + Math.abs(r); p /= s; q /= s; r /= s;
+            if (m === l) break;
+            const u = Math.abs(H[m][m - 1]) * (Math.abs(q) + Math.abs(r)), v = Math.abs(p) * (Math.abs(H[m - 1][m - 1]) + Math.abs(z) + Math.abs(H[m + 1][m + 1]));
+            if (u + v === v) break;
+          }
+          for (let i = m + 2; i <= nn; i++) { H[i][i - 2] = 0; if (i !== m + 2) H[i][i - 3] = 0; }
+          for (let k = m; k <= nn - 1; k++) {
+            if (k !== m) { p = H[k][k - 1]; q = H[k + 1][k - 1]; r = 0; if (k !== nn - 1) r = H[k + 2][k - 1]; xx = Math.abs(p) + Math.abs(q) + Math.abs(r); if (xx) { p /= xx; q /= xx; r /= xx; } }
+            const s = (p >= 0 ? 1 : -1) * Math.sqrt(p * p + q * q + r * r);
+            if (s) {
+              if (k === m) { if (l !== m) H[k][k - 1] = -H[k][k - 1]; } else H[k][k - 1] = -s * xx;
+              p += s; xx = p / s; yy = q / s; z = r / s; q /= p; r /= p;
+              for (let j = k; j <= nn; j++) { p = H[k][j] + q * H[k + 1][j]; if (k !== nn - 1) { p += r * H[k + 2][j]; H[k + 2][j] -= p * z; } H[k + 1][j] -= p * yy; H[k][j] -= p * xx; }
+              const mmin = nn < k + 3 ? nn : k + 3;
+              for (let i = l; i <= mmin; i++) { p = xx * H[i][k] + yy * H[i][k + 1]; if (k !== nn - 1) { p += z * H[i][k + 2]; H[i][k + 2] -= p * r; } H[i][k + 1] -= p * q; H[i][k] -= p; }
+            }
+          }
+        }
+      }
+    } while (l < nn - 1);
+  }
+  return { wr, wi };
+}
+B.eig = (args, nout) => {
+  const A = N(args[0], 'eig'), a = O.toRows(A), n = A.r;
+  if (A.r !== A.c) throw new MError('Matrix must be square.');
+  let sym = true; for (let i = 0; i < n && sym; i++) for (let j = 0; j < i; j++) if (Math.abs(a[i][j] - a[j][i]) > 1e-14 * (Math.abs(a[i][j]) + Math.abs(a[j][i]) + 1e-300)) { sym = false; break; }
+  if (sym) {
+    const { vals, vecs } = symEig(a);
+    if (nout >= 2) { const V = O.fromRowsArr(vecs, n, n); for (let j = 0; j < n; j++) { let s = 0, big = 0; for (let i = 0; i < n; i++) { s += V.re[i + j * n] ** 2; if (Math.abs(V.re[i + j * n]) > Math.abs(big)) big = V.re[i + j * n]; } } const D = new Mat(n, n); vals.forEach((v, i) => { D.re[i + i * n] = v; }); return [V, D]; }
+    return colVec(vals);
+  }
+  const { wr, wi } = hqrEig(a);
+  const idx = [...Array(n).keys()].sort((i, j) => wr[i] - wr[j] || wi[i] - wi[j]);
+  if (nout >= 2) {
+    // eigenvectors by inverse iteration (real eigenvalues only)
+    if (wi.some(x => Math.abs(x) > 0)) throw new MError('eig: eigenvectors of complex eigenvalues are not supported yet.');
+    const V = new Mat(n, n), D = new Mat(n, n);
+    idx.forEach((k, col) => {
+      const lam = wr[k] + 1e-10 * (Math.abs(wr[k]) + 1);
+      const M = O.fromRowsArr(a.map((r, i) => r.map((x, j) => x - (i === j ? lam : 0))), n, n);
+      let v = new Mat(n, 1); v.re.fill(1);
+      for (let it = 0; it < 3; it++) { v = O.mldivide(M, v); let s = 0; for (let i = 0; i < n; i++) s += v.re[i] ** 2; s = Math.sqrt(s); for (let i = 0; i < n; i++) v.re[i] /= s; }
+      for (let i = 0; i < n; i++) V.re[i + col * n] = v.re[i]; D.re[col + col * n] = wr[k];
+    });
+    return [V, D];
+  }
+  const R = new Mat(n, 1); R.im = new Float64Array(n); idx.forEach((k, i) => { R.re[i] = wr[k]; R.im[i] = wi[k]; });
+  return dropIm(R);
+};
+function svdVals(A) { const At = O.toRows(A); const n = A.c; const ata = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => { let s = 0; for (let k = 0; k < A.r; k++) s += At[k][i] * At[k][j]; return s; })); return symEig(ata).vals.map(x => Math.sqrt(Math.max(0, x))).sort((a, b) => b - a); }
+B.svd = args => colVec(svdVals(N(args[0], 'svd')));
+B.norm = args => {
+  const A = N(args[0], 'norm'); const p = args.length > 1 ? (isStr(args[1]) ? toStr(args[1]) : S(args[1], 'norm')) : 2;
+  const absv = k => (A.im ? Math.hypot(A.re[k], A.im[k]) : Math.abs(A.re[k]));
+  if (A.r === 1 || A.c === 1) {
+    if (p === Infinity || p === 'inf' || p === 'Inf') { let m = 0; for (let k = 0; k < A.n; k++) m = Math.max(m, absv(k)); return num(m); }
+    if (p === -Infinity) { let m = Infinity; for (let k = 0; k < A.n; k++) m = Math.min(m, absv(k)); return num(m); }
+    if (p === 'fro') p = 2;
+    let s = 0; for (let k = 0; k < A.n; k++) s += absv(k) ** p; return num(s ** (1 / p));
+  }
+  if (p === 1) { let m = 0; for (let j = 0; j < A.c; j++) { let s = 0; for (let i = 0; i < A.r; i++) s += absv(i + j * A.r); m = Math.max(m, s); } return num(m); }
+  if (p === Infinity || p === 'inf' || p === 'Inf') { let m = 0; for (let i = 0; i < A.r; i++) { let s = 0; for (let j = 0; j < A.c; j++) s += absv(i + j * A.r); m = Math.max(m, s); } return num(m); }
+  if (p === 'fro') { let s = 0; for (let k = 0; k < A.n; k++) s += absv(k) ** 2; return num(Math.sqrt(s)); }
+  return num(svdVals(A)[0]);
+};
+B.cond = args => { const A = N(args[0], 'cond'); const p = args.length > 1 ? args[1] : null; if (!p) { const s = svdVals(A); return num(s[0] / s[s.length - 1]); } return O.times(B.norm([A, p]), B.norm([O.inverse(A), p])); };
+B.rank = args => { const s = svdVals(N(args[0], 'rank')); const tol = Math.max(args[0].r, args[0].c) * s[0] * 2.22e-16; return num(s.filter(x => x > tol).length); };
+B.pinv = args => { const A = N(args[0], 'pinv'); return O.mldivide(O.mtimes(O.transpose(A), A), O.transpose(A)); };
+
+/* ---------- polynomials ---------- */
+B.polyval = args => { const p = N(args[0], 'polyval'), X = N(args[1], 'polyval'); const R = new Mat(X.r, X.c); for (let k = 0; k < X.n; k++) { let y = 0; for (let i = 0; i < p.n; i++) y = y * X.re[k] + p.re[i]; R.re[k] = y; } return R; };
+B.polyfit = args => {
+  const x = N(args[0], 'polyfit'), y = N(args[1], 'polyfit'), n = S(args[2], 'polyfit');
+  const V = new Mat(x.n, n + 1); for (let i = 0; i < x.n; i++) for (let j = 0; j <= n; j++) V.re[i + j * x.n] = x.re[i] ** (n - j);
+  return O.transpose(O.mldivide(V, colVec(Array.from(y.re))));
+};
+B.conv = args => { const a = N(args[0], 'conv').re, b = N(args[1], 'conv').re; const r = new Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => { r[i + j] += x * y; })); return args[0].c === 1 && args[0].r > 1 ? colVec(r) : rowVec(r); };
+B.deconv = (args, nout) => {
+  const b = Array.from(N(args[0], 'deconv').re), a = N(args[1], 'deconv').re; const nq = b.length - a.length + 1;
+  if (nq < 1) return nout > 1 ? [num(0), rowVec(b)] : num(0);
+  const q = new Array(nq).fill(0), r = b.slice();
+  for (let i = 0; i < nq; i++) { q[i] = r[i] / a[0]; for (let j = 0; j < a.length; j++) r[i + j] -= q[i] * a[j]; }
+  return nout > 1 ? [rowVec(q), rowVec(r)] : rowVec(q);
+};
+B.roots = args => {
+  let p = Array.from(N(args[0], 'roots').re); while (p.length && p[0] === 0) p.shift();
+  let zeros0 = 0; while (p.length && p[p.length - 1] === 0) { p.pop(); zeros0++; }
+  const n = p.length - 1; if (n < 1) return zeros0 ? colVec(new Array(zeros0).fill(0)) : new Mat(0, 1);
+  const C = Array.from({ length: n }, () => new Array(n).fill(0));
+  for (let j = 0; j < n; j++) C[0][j] = -p[j + 1] / p[0]; for (let i = 1; i < n; i++) C[i][i - 1] = 1;
+  const { wr, wi } = hqrEig(C);
+  const idx = [...Array(n).keys()].sort((i, j) => Math.hypot(wr[j], wi[j]) - Math.hypot(wr[i], wi[i]) || wi[j] - wi[i]);
+  const R = new Mat(n + zeros0, 1); R.im = new Float64Array(n + zeros0); idx.forEach((k, i) => { R.re[i] = wr[k]; R.im[i] = wi[k]; });
+  return dropIm(R);
+};
+B.poly = args => { const A = N(args[0], 'poly'); const r = A.r === A.c && A.r > 1 ? hqrEig(O.toRows(A)) : { wr: Array.from(A.re), wi: A.im ? Array.from(A.im) : new Array(A.n).fill(0) }; let cr = [1], ci = [0]; r.wr.forEach((x, k) => { const y = r.wi[k]; const nr = new Array(cr.length + 1).fill(0), ni = new Array(cr.length + 1).fill(0); for (let i = 0; i < cr.length; i++) { nr[i] += cr[i]; ni[i] += ci[i]; nr[i + 1] -= cr[i] * x - ci[i] * y; ni[i + 1] -= cr[i] * y + ci[i] * x; } cr = nr; ci = ni; }); return rowVec(cr); };
+B.polyder = args => { const p = N(args[0], 'polyder').re, n = p.length - 1; return rowVec(n < 1 ? [0] : Array.from({ length: n }, (_, i) => p[i] * (n - i))); };
+B.polyint = args => { const p = N(args[0], 'polyint').re, n = p.length, k = args.length > 1 ? S(args[1], 'polyint') : 0; return rowVec([...Array.from({ length: n }, (_, i) => p[i] / (n - i)), k]); };
+
+/* ---------- interpolation ---------- */
+function splineCoefs(x, y) {                   // not-a-knot cubic spline, as MATLAB's spline
+  const n = x.length, h = []; for (let i = 0; i < n - 1; i++) h.push(x[i + 1] - x[i]);
+  if (n < 4) { // fall back to a polynomial through the points
+    const P = B.polyfit([rowVec(x), rowVec(y), num(n - 1)]).re; return { poly: Array.from(P) };
+  }
+  const A = Array.from({ length: n }, () => new Array(n).fill(0)), r = new Array(n).fill(0);
+  for (let i = 1; i < n - 1; i++) { A[i][i - 1] = h[i - 1]; A[i][i] = 2 * (h[i - 1] + h[i]); A[i][i + 1] = h[i]; r[i] = 3 * ((y[i + 1] - y[i]) / h[i] - (y[i] - y[i - 1]) / h[i - 1]); }
+  A[0][0] = h[1]; A[0][1] = -(h[0] + h[1]); A[0][2] = h[0];
+  A[n - 1][n - 3] = h[n - 2]; A[n - 1][n - 2] = -(h[n - 3] + h[n - 2]); A[n - 1][n - 1] = h[n - 3];
+  const c = Array.from(O.mldivide(O.fromRowsArr(A, n, n), colVec(r)).re);
+  const b = [], d = []; for (let i = 0; i < n - 1; i++) { b.push((y[i + 1] - y[i]) / h[i] - h[i] * (2 * c[i] + c[i + 1]) / 3); d.push((c[i + 1] - c[i]) / (3 * h[i])); }
+  return { x, y, b, c, d };
+}
+function splineEval(S, t) {
+  if (S.poly) return S.poly.reduce((s, a) => s * t + a, 0);
+  const { x, y, b, c, d } = S; let i = x.length - 2; for (let k = 0; k < x.length - 1; k++) if (t < x[k + 1]) { i = k; break; }
+  const dx = t - x[i]; return y[i] + b[i] * dx + c[i] * dx * dx + d[i] * dx ** 3;
+}
+B.spline = args => { const x = Array.from(N(args[0], 'spline').re), y = Array.from(N(args[1], 'spline').re); const Sp = splineCoefs(x, y); if (args.length < 3) throw new MError('spline: pp form is not supported; give the points to evaluate.'); const t = N(args[2], 'spline'); const R = new Mat(t.r, t.c); for (let k = 0; k < t.n; k++) R.re[k] = splineEval(Sp, t.re[k]); return R; };
+B.interp1 = args => {
+  const x = Array.from(N(args[0], 'interp1').re), y = Array.from(N(args[1], 'interp1').re), t = N(args[2], 'interp1');
+  const method = args.length > 3 && isStr(args[3]) ? toStr(args[3]).toLowerCase() : 'linear';
+  const extrap = args.some((a, k) => k > 3 && isStr(a) && toStr(a) === 'extrap');
+  const R = new Mat(t.r, t.c);
+  const Sp = method === 'spline' ? splineCoefs(x, y) : method === 'pchip' || method === 'cubic' ? pchip(x, y) : null;
+  for (let k = 0; k < t.n; k++) {
+    const v = t.re[k];
+    if ((v < x[0] || v > x[x.length - 1]) && !extrap && method !== 'spline') { R.re[k] = NaN; continue; }
+    if (Sp) { R.re[k] = Sp.eval ? Sp.eval(v) : splineEval(Sp, v); continue; }
+    let i = 0; while (i < x.length - 2 && v > x[i + 1]) i++;
+    if (method === 'nearest') { R.re[k] = v - x[i] < x[i + 1] - v ? y[i] : y[i + 1]; continue; }
+    if (method === 'previous') { R.re[k] = v >= x[i + 1] ? y[i + 1] : y[i]; continue; }
+    if (method === 'next') { R.re[k] = v <= x[i] ? y[i] : y[i + 1]; continue; }
+    R.re[k] = y[i] + (y[i + 1] - y[i]) * (v - x[i]) / (x[i + 1] - x[i]);
+  }
+  return R;
+};
+function pchip(x, y) {
+  const n = x.length, h = [], del = []; for (let i = 0; i < n - 1; i++) { h.push(x[i + 1] - x[i]); del.push((y[i + 1] - y[i]) / h[i]); }
+  const d = new Array(n).fill(0);
+  for (let k = 1; k < n - 1; k++) if (del[k - 1] * del[k] > 0) { const w1 = 2 * h[k] + h[k - 1], w2 = h[k] + 2 * h[k - 1]; d[k] = (w1 + w2) / (w1 / del[k - 1] + w2 / del[k]); }
+  const end = (h0, h1, d0, d1) => { let v = ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1); if (Math.sign(v) !== Math.sign(d0)) v = 0; else if (Math.sign(d0) !== Math.sign(d1) && Math.abs(v) > Math.abs(3 * d0)) v = 3 * d0; return v; };
+  d[0] = n > 2 ? end(h[0], h[1], del[0], del[1]) : del[0]; d[n - 1] = n > 2 ? end(h[n - 2], h[n - 3], del[n - 2], del[n - 3]) : del[0];
+  return { eval(t) { let i = 0; while (i < n - 2 && t > x[i + 1]) i++; const s = (t - x[i]) / h[i], h00 = (1 + 2 * s) * (1 - s) ** 2, h10 = s * (1 - s) ** 2, h01 = s * s * (3 - 2 * s), h11 = s * s * (s - 1); return h00 * y[i] + h10 * h[i] * d[i] + h01 * y[i + 1] + h11 * h[i] * d[i + 1]; } };
+}
+
+/* ---------- functions of functions ---------- */
+const f1 = async (ctx, f, x, extra = []) => { const r = await ctx.call(f, [num(x), ...extra], 1); return scalar(r[0], 'function value'); };
+B.feval = async (args, nout, ctx) => ctx.call(args[0], args.slice(1), nout);
+B.fzero = async (args, nout, ctx) => {
+  const f = args[0], x0 = N(args[1], 'fzero'), extra = args.slice(3);
+  let a, b, fa, fb;
+  if (x0.n >= 2) { a = x0.re[0]; b = x0.re[1]; fa = await f1(ctx, f, a, extra); fb = await f1(ctx, f, b, extra); if (fa * fb > 0) throw new MError('The function values at the interval endpoints must differ in sign.'); }
+  else {
+    a = b = x0.re[0]; fa = fb = await f1(ctx, f, a, extra);
+    if (fa === 0) return nout > 1 ? [num(a), num(0)] : num(a);
+    let dx = a ? a / 50 : 1 / 50;
+    while (fa * fb > 0) { dx *= Math.SQRT2; a = x0.re[0] - dx; b = x0.re[0] + dx; fa = await f1(ctx, f, a, extra); if (fa * fb <= 0) { b = x0.re[0]; break; } fb = await f1(ctx, f, b, extra); if (!Number.isFinite(fa) || !Number.isFinite(fb) || dx > 1e300) throw new MError('fzero: could not find an interval with a sign change.'); }
+  }
+  // Brent's method
+  let c = a, fc = fa, d = b - a, e = d;
+  for (let it = 0; it < 200; it++) {
+    if (fb * fc > 0) { c = a; fc = fa; d = e = b - a; }
+    if (Math.abs(fc) < Math.abs(fb)) { a = b; b = c; c = a; fa = fb; fb = fc; fc = fa; }
+    const tol = 2 * 2.22e-16 * Math.abs(b), m = 0.5 * (c - b);
+    if (Math.abs(m) <= tol || fb === 0) break;
+    if (Math.abs(e) >= tol && Math.abs(fa) > Math.abs(fb)) {
+      let p, q, s = fb / fa;
+      if (a === c) { p = 2 * m * s; q = 1 - s; } else { q = fa / fc; const r = fb / fc; p = s * (2 * m * q * (q - r) - (b - a) * (r - 1)); q = (q - 1) * (r - 1) * (s - 1); }
+      if (p > 0) q = -q; else p = -p;
+      if (2 * p < Math.min(3 * m * q - Math.abs(tol * q), Math.abs(e * q))) { e = d; d = p / q; } else { d = m; e = m; }
+    } else { d = m; e = m; }
+    a = b; fa = fb; b += Math.abs(d) > tol ? d : m > 0 ? tol : -tol; fb = await f1(ctx, f, b, extra);
+  }
+  return nout > 1 ? [num(b), num(fb)] : num(b);
+};
+B.fminbnd = async (args, nout, ctx) => {
+  const f = args[0]; let a = S(args[1], 'fminbnd'), b = S(args[2], 'fminbnd'); const extra = args.slice(4);
+  const g = (3 - Math.sqrt(5)) / 2; let x1 = a + g * (b - a), x2 = b - g * (b - a), f1v = await f1(ctx, f, x1, extra), f2v = await f1(ctx, f, x2, extra);
+  for (let it = 0; it < 200 && b - a > 1e-10 * (1 + Math.abs(a)); it++) { if (f1v < f2v) { b = x2; x2 = x1; f2v = f1v; x1 = a + g * (b - a); f1v = await f1(ctx, f, x1, extra); } else { a = x1; x1 = x2; f1v = f2v; x2 = b - g * (b - a); f2v = await f1(ctx, f, x2, extra); } }
+  const x = (a + b) / 2; return nout > 1 ? [num(x), num(await f1(ctx, f, x, extra))] : num(x);
+};
+async function fvec(ctx, f, xs, extra) {     // f evaluated at many points: vectorized call, falling back to one at a time
+  try { const r = (await ctx.call(f, [rowVec(xs), ...extra], 1))[0]; if (r.n === xs.length) return Array.from(r.re); } catch (e) { /* not vectorized */ }
+  const out = []; for (const x of xs) out.push(await f1(ctx, f, x, extra)); return out;
+}
+async function adaptQuad(ctx, f, a, b, tol, extra) {   // adaptive Gauss–Kronrod 7–15
+  const xg = [0.991455371120813, 0.949107912342759, 0.864864423359769, 0.741531185599394, 0.586087235467691, 0.405845151377397, 0.207784955007898, 0];
+  const wk = [0.022935322010529, 0.063092092629979, 0.104790010322250, 0.140653259715525, 0.169004726639267, 0.190350578064785, 0.204432940075298, 0.209482141084728];
+  const wg = [0, 0.129484966168870, 0, 0.279705391489277, 0, 0.381830050505119, 0, 0.417959183673469];
+  let total = 0, evals = 0; const stack = [[a, b]];
+  while (stack.length) {
+    const [lo, hi] = stack.pop(), c = (lo + hi) / 2, h = (hi - lo) / 2;
+    const xs = []; for (let i = 0; i < 7; i++) { xs.push(c - h * xg[i], c + h * xg[i]); } xs.push(c);
+    const ys = await fvec(ctx, f, xs, extra); evals += 15;
+    let K = wk[7] * ys[14], G = wg[7] * ys[14]; for (let i = 0; i < 7; i++) { K += wk[i] * (ys[2 * i] + ys[2 * i + 1]); G += wg[i] * (ys[2 * i] + ys[2 * i + 1]); }
+    K *= h; G *= h;
+    if (Math.abs(K - G) <= Math.max(tol * (hi - lo) / (b - a), 1e-15 * Math.abs(K)) || hi - lo < 1e-12 * Math.abs(b - a) || evals > 200000) total += K;
+    else stack.push([lo, c], [c, hi]);
+  }
+  return total;
+}
+B.integral = B.quad = B.quadl = B.quadgk = async (args, nout, ctx) => {
+  const f = args[0], a = S(args[1], 'integral'), b = S(args[2], 'integral');
+  const tol = args.length > 3 && !isStr(args[3]) && args[3].n ? S(args[3], 'tol') : 1e-10;
+  const extra = args.length > 4 && !isStr(args[3]) ? args.slice(5) : [];
+  if (!Number.isFinite(a) || !Number.isFinite(b)) {     // map an infinite interval to a finite one
+    const g = new Handle({ name: null, params: ['t'], body: null });
+    const tf = async t => { const x = t / (1 - t * t); return (await f1(ctx, f, x, extra)) * (1 + t * t) / (1 - t * t) ** 2; };
+    const lo = Number.isFinite(a) ? a / (1 + Math.sqrt(1 + 4 * a * a)) * 2 / 2 : -1, hi = Number.isFinite(b) ? b : 1;
+    void g; void lo; void hi;
+    const A = Number.isFinite(a) ? 2 * a / (1 + Math.sqrt(1 + 4 * a * a)) : -1, Bb = Number.isFinite(b) ? 2 * b / (1 + Math.sqrt(1 + 4 * b * b)) : 1;
+    const n = 400; let s = 0; for (let k = 0; k < n; k++) { const t0 = A + (Bb - A) * (k + 0.5) / n; s += await tf(t0); } return num(s * (Bb - A) / n);
+  }
+  return num(await adaptQuad(ctx, f, a, b, tol, extra));
+};
+B.ode45 = B.ode23 = async (args, nout, ctx) => {
+  const f = args[0], tspan = N(args[1], 'ode45'), y0 = N(args[2], 'ode45'), extra = args.length > 4 ? args.slice(4) : [];
+  const t0 = tspan.re[0], tf = tspan.re[tspan.n - 1], dir = Math.sign(tf - t0) || 1, m = y0.n;
+  const F = async (t, y) => { const r = (await ctx.call(f, [num(t), colVec(y), ...extra], 1))[0]; return Array.from(r.re); };
+  // Dormand–Prince 5(4)
+  const c = [0, 1 / 5, 3 / 10, 4 / 5, 8 / 9, 1, 1];
+  const a = [[], [1 / 5], [3 / 40, 9 / 40], [44 / 45, -56 / 15, 32 / 9], [19372 / 6561, -25360 / 2187, 64448 / 6561, -212 / 729], [9017 / 3168, -355 / 33, 46732 / 5247, 49 / 176, -5103 / 18656], [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84]];
+  const b5 = [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84, 0], b4 = [5179 / 57600, 0, 7571 / 16695, 393 / 640, -92097 / 339200, 187 / 2100, 1 / 40];
+  const rtol = 1e-3, atol = 1e-6;
+  let t = t0, y = Array.from(y0.re), h = Math.abs(tf - t0) / 100 * dir;
+  const T = [t], Y = [y.slice()];
+  let k1 = await F(t, y), steps = 0;
+  while ((tf - t) * dir > 1e-12 * Math.abs(tf)) {
+    if ((t + h - tf) * dir > 0) h = tf - t;
+    const K = [k1];
+    for (let s = 1; s < 7; s++) { const ys = y.map((yi, i) => yi + h * a[s].reduce((acc, aij, j) => acc + aij * K[j][i], 0)); K.push(await F(t + c[s] * h, ys)); }
+    const y5 = y.map((yi, i) => yi + h * b5.reduce((acc, bj, j) => acc + bj * K[j][i], 0));
+    const y4 = y.map((yi, i) => yi + h * b4.reduce((acc, bj, j) => acc + bj * K[j][i], 0));
+    let err = 0; for (let i = 0; i < m; i++) err = Math.max(err, Math.abs(y5[i] - y4[i]) / (atol + rtol * Math.max(Math.abs(y[i]), Math.abs(y5[i]))));
+    if (err <= 1 || Math.abs(h) < 1e-14) {
+      if (tspan.n > 2) { /* output only at the requested times: dense output by Hermite interpolation */
+        for (let q = 1; q < tspan.n; q++) { const tq = tspan.re[q]; if ((tq - t) * dir > 0 && (tq - (t + h)) * dir <= 1e-14) { const th = (tq - t) / h; const yq = y.map((yi, i) => { const f0 = K[0][i], f1v = K[6][i], y1 = y5[i]; const s = th; return (1 - s) ** 2 * (1 + 2 * s) * yi + s * s * (3 - 2 * s) * y1 + s * (1 - s) ** 2 * h * f0 - s * s * (1 - s) * h * f1v; }); T.push(tq); Y.push(yq); } }
+      } else {
+        for (const th of [0.25, 0.5, 0.75]) { const yq = y.map((yi, i) => { const s = th; return (1 - s) ** 2 * (1 + 2 * s) * yi + s * s * (3 - 2 * s) * y5[i] + s * (1 - s) ** 2 * h * K[0][i] - s * s * (1 - s) * h * K[6][i]; }); T.push(t + th * h); Y.push(yq); }
+        T.push(t + h); Y.push(y5.slice());
+      }
+      t += h; y = y5; k1 = K[6];
+      if (++steps % 200 === 0) await new Promise(r => setTimeout(r, 0));
+    }
+    h *= Math.min(5, Math.max(0.2, 0.9 * (err ? err ** -0.2 : 5)));
+    if (steps > 100000) throw new MError('ode45: too many steps.');
+  }
+  const Tm = colVec(T), Ym = new Mat(T.length, m); Y.forEach((row, i) => row.forEach((v, j) => { Ym.re[i + j * T.length] = v; }));
+  return nout >= 2 ? [Tm, Ym] : Ym;
+};
+B.arrayfun = async (args, nout, ctx) => {
+  const f = args[0], A = args[1]; const uniform = !args.some((a, k) => k > 1 && isStr(a) && toStr(a) === 'UniformOutput' && args[k + 1] && args[k + 1].re[0] === 0);
+  const arrays = []; for (let k = 1; k < args.length && !isStr(args[k]); k++) arrays.push(args[k]);
+  const vals = []; for (let k = 0; k < A.n; k++) vals.push((await ctx.call(f, arrays.map(X => (X.type === 'cell' ? new Cell(1, 1, [X.d[k]]) : O.indexGet(X, [num(k + 1)]))), 1))[0]);
+  if (!uniform) return new Cell(A.r, A.c, vals);
+  const R = new Mat(A.r, A.c); vals.forEach((v, k) => { R.re[k] = scalar(v, 'arrayfun output'); }); return R;
+};
+B.cellfun = async (args, nout, ctx) => {
+  const f = isStr(args[0]) ? toStr(args[0]) : args[0], C = args[1];
+  const uniform = !args.some((a, k) => k > 1 && isStr(a) && toStr(a) === 'UniformOutput' && args[k + 1] && args[k + 1].re[0] === 0);
+  const vals = [];
+  for (let k = 0; k < C.n; k++) {
+    if (f === 'isempty') { vals.push(bool(C.d[k].n === 0)); continue; } if (f === 'length') { vals.push(num(Math.max(C.d[k].r, C.d[k].c))); continue; }
+    vals.push((await ctx.call(typeof f === 'string' ? str(f) : f, [C.d[k]], 1))[0]);
+  }
+  if (!uniform) return new Cell(C.r, C.c, vals);
+  const R = new Mat(C.r, C.c); vals.forEach((v, k) => { R.re[k] = scalar(v, 'cellfun output'); }); return R;
+};
+B.func2str = args => str(handleText(args[0]).replace(/^@(?=[A-Za-z])/, ''));
+B.str2func = (args, n, ctx) => { const s = toStr(args[0]); if (s.startsWith('@')) return ctx.I.evalExprText(s, ctx.ws); return new Handle({ name: s, file: ctx.ws.file }); };
+B.inline = (args, n, ctx) => { const s = toStr(args[0]); const vars = args.length > 1 ? args.slice(1).map(toStr) : [...new Set((s.match(/[A-Za-z_]\w*/g) || []).filter(w => !BUILTINS[w] && w !== 'i' && w !== 'j'))].sort().slice(0, 1); return ctx.I.evalExprText(`@(${vars.length ? vars.join(',') : 'x'}) ${s}`, ctx.ws); };
+
+/* ---------- types ---------- */
+B.class = args => str(className(args[0]));
+B.isa = args => { const c = className(args[0]), t = toStr(args[1]); return bool(c === t || (t === 'numeric' && (c === 'double')) || (t === 'float' && c === 'double')); };
+B.isnumeric = args => bool(args[0].type === 'num' && !args[0].char && !args[0].logical);
+B.ischar = args => bool(isStr(args[0]) || (args[0].type === 'num' && args[0].char));
+B.iscell = args => bool(args[0].type === 'cell');
+B.isstruct = args => bool(args[0].type === 'struct');
+B.islogical = args => bool(args[0].type === 'num' && args[0].logical);
+B.is_function_handle = args => bool(args[0].type === 'fh');
+B.isfield = args => bool(args[0].type === 'struct' && args[0].f.has(toStr(args[1])));
+B.iscellstr = args => bool(args[0].type === 'cell' && args[0].d.every(isStr));
+B.double = args => { const A = N(args[0], 'double'); const R = copyMat(A); R.char = false; R.logical = false; return R; };
+B.logical = args => { const A = N(args[0], 'logical'); const R = new Mat(A.r, A.c, A.re.map(x => +(x !== 0))); R.logical = true; return R; };
+B.int8 = B.int16 = B.int32 = B.int64 = B.uint8 = B.uint16 = B.uint32 = B.uint64 = B.round;
+B.single = args => { const A = N(args[0], 'single'); return new Mat(A.r, A.c, A.re.map(Math.fround)); };
+B.cell = args => { const [r, c] = dims(args); return new Cell(r, c); };
+B.struct = args => { const s = new Struct(); for (let k = 0; k + 1 < args.length; k += 2) s.f.set(toStr(args[k]), args[k + 1].type === 'cell' && args[k + 1].n === 1 ? args[k + 1].d[0] : args[k + 1]); return s; };
+B.fieldnames = args => { const k = [...args[0].f.keys()]; return new Cell(k.length, 1, k.map(str)); };
+B.rmfield = args => { const s = new Struct(new Map(args[0].f)); s.f.delete(toStr(args[1])); return s; };
+B.setfield = args => { const s = new Struct(new Map(args[0].f)); s.f.set(toStr(args[1]), args[2]); return s; };
+B.getfield = args => args[0].f.get(toStr(args[1]));
+B.deal = (args, nout) => (args.length === 1 ? Array(Math.max(1, nout)).fill(args[0]) : args.slice(0, Math.max(1, nout)));
+B.num2cell = args => { const A = args[0]; return new Cell(A.r, A.c, Array.from({ length: A.n }, (_, k) => O.indexGet(A, [num(k + 1)]))); };
+B.cell2mat = args => { const C = args[0]; const rows = []; for (let i = 0; i < C.r; i++) { const row = []; for (let j = 0; j < C.c; j++) row.push(C.d[i + j * C.r]); rows.push(O.hcat(row)); } return O.vcat(rows); };
+
+/* ---------- strings ---------- */
+B.num2str = args => {
+  const A = args[0];
+  if (isStr(A)) return A;
+  if (args.length > 1) { if (isStr(args[1])) return str(Array.from({ length: A.r }, (_, i) => sprintf(toStr(args[1]), Array.from({ length: A.c }, (_, j) => num(A.re[i + j * A.r])))).join('\n')); const p = S(args[1], 'num2str'); return str(Array.from(A.re).map(x => fmtG(x, p)).join('  ')); }
+  N(A, 'num2str');
+  const one = (x, im) => {
+    const f = v => { if (Number.isInteger(v)) return String(v); if (!Number.isFinite(v)) return Number.isNaN(v) ? 'NaN' : v > 0 ? 'Inf' : '-Inf'; const d = Math.max(Math.floor(Math.log10(Math.abs(v))), 0) + 5; return fmtG(v, d); };
+    return im === undefined || im === 0 ? f(x) : `${f(x)}${im < 0 ? '-' : '+'}${f(Math.abs(im))}i`;
+  };
+  if (A.n === 1) return str(one(A.re[0], A.im ? A.im[0] : undefined));
+  const cells = Array.from(A.re, (x, k) => one(x, A.im ? A.im[k] : undefined)), w = Math.max(...cells.map(s => s.length)) + 2;
+  const rows = []; for (let i = 0; i < A.r; i++) { let s = ''; for (let j = 0; j < A.c; j++) s += cells[i + j * A.r].padStart(w); rows.push(s); }
+  const trim = Math.min(...rows.map(r => r.length - r.trimStart().length));
+  return charRows(rows.map(r => r.slice(trim)));
+};
+function charRows(rows) { const w = Math.max(0, ...rows.map(r => r.length)); const M = new Mat(rows.length, w); rows.forEach((r, i) => { for (let j = 0; j < w; j++) M.re[i + j * rows.length] = j < r.length ? r.charCodeAt(j) : 32; }); M.char = true; return M; }
+B.int2str = args => B.num2str([B.round([args[0]])]);
+B.mat2str = args => {
+  const A = args[0], p = args.length > 1 ? S(args[1], 'mat2str') : 15;
+  const f = x => (Number.isInteger(x) ? String(x) : fmtG(x, p));
+  if (isStr(A)) return str(`'${toStr(A)}'`);
+  if (A.n === 1) return str(f(A.re[0]));
+  const rows = []; for (let i = 0; i < A.r; i++) { const r = []; for (let j = 0; j < A.c; j++) r.push(f(A.re[i + j * A.r])); rows.push(r.join(' ')); }
+  return str(`[${rows.join(';')}]`);
+};
+B.str2num = (args, n, ctx) => ctx.I.evalExprText(`[${toStr(args[0])}]`, ctx.ws);
+B.str2double = args => { const s = toStr(args[0]).trim(); const v = /^[+-]?(\d+\.?\d*|\.\d+)([eEdD][+-]?\d+)?$/.test(s) ? parseFloat(s.replace(/[dD]/, 'e')) : /^[+-]?(inf|Inf)$/.test(s) ? (s[0] === '-' ? -Infinity : Infinity) : NaN; return num(v); };
+B.strcat = args => { if (args.some(a => a.type === 'cell')) { const c = args.find(a => a.type === 'cell'); return new Cell(c.r, c.c, c.d.map((_, k) => str(args.map(a => (a.type === 'cell' ? toStr(a.d[k]) : toStr(a))).join('')))); } return str(args.map(a => toStr(a).replace(/[ \t]+$/, '')).join('')); };
+B.strcmp = args => (args[0].type === 'cell' ? cellCmp(args, (a, b) => a === b) : bool(isStr(args[0]) && isStr(args[1]) && toStr(args[0]) === toStr(args[1]) || (args[0].n === 0 && args[1].n === 0 && args[0].char && args[1].char)));
+B.strcmpi = args => (args[0].type === 'cell' ? cellCmp(args, (a, b) => a.toLowerCase() === b.toLowerCase()) : bool(isStr(args[0]) && isStr(args[1]) && toStr(args[0]).toLowerCase() === toStr(args[1]).toLowerCase()));
+B.strncmp = args => { const n = S(args[2], 'strncmp'); return bool(isStr(args[0]) && isStr(args[1]) && toStr(args[0]).slice(0, n) === toStr(args[1]).slice(0, n) && toStr(args[0]).length >= n && toStr(args[1]).length >= n); };
+B.strncmpi = args => { const n = S(args[2], 'strncmpi'); return bool(toStr(args[0]).slice(0, n).toLowerCase() === toStr(args[1]).slice(0, n).toLowerCase()); };
+function cellCmp(args, eq) { const C = args[0], s = toStr(args[1]); const R = new Mat(C.r, C.c); C.d.forEach((v, k) => { R.re[k] = +(isStr(v) && eq(toStr(v), s)); }); R.logical = true; return R; }
+B.upper = args => str(toStr(args[0]).toUpperCase());
+B.lower = args => str(toStr(args[0]).toLowerCase());
+B.strtrim = args => str(toStr(args[0]).trim());
+B.deblank = args => str(toStr(args[0]).replace(/\s+$/, ''));
+B.blanks = args => str(' '.repeat(S(args[0], 'blanks')));
+B.strrep = args => str(toStr(args[0]).split(toStr(args[1])).join(toStr(args[2])));
+B.strfind = args => { const s = toStr(args[0]), p = toStr(args[1]); const out = []; if (p) for (let k = s.indexOf(p); k >= 0; k = s.indexOf(p, k + 1)) out.push(k + 1); return out.length ? rowVec(out) : new Mat(1, 0); };
+B.strsplit = args => { const parts = toStr(args[0]).split(args.length > 1 ? toStr(args[1]) : /\s+/); return new Cell(1, parts.length, parts.map(str)); };
+B.strjoin = args => str(args[0].d.map(toStr).join(args.length > 1 ? toStr(args[1]) : ' '));
+B.fliplr_str = args => str([...toStr(args[0])].reverse().join(''));
+B.contains = args => bool(toStr(args[0]).includes(toStr(args[1])));
+B.startsWith = args => bool(toStr(args[0]).startsWith(toStr(args[1])));
+B.endsWith = args => bool(toStr(args[0]).endsWith(toStr(args[1])));
+B.char = args => { if (args.length === 1 && args[0].type === 'num') { const R = copyMat(args[0]); R.char = true; R.logical = false; return R; } const rows = args.flatMap(a => (a.type === 'cell' ? a.d.map(toStr) : rowsOfStr(a))); return charRows(rows); };
+B.isspace = args => { const R = map1(x => +/\s/.test(String.fromCharCode(x)))(args); R.logical = true; return R; };
+B.isletter = args => { const R = map1(x => +/[A-Za-z]/.test(String.fromCharCode(x)))(args); R.logical = true; return R; };
+B.isdigit = args => { const R = map1(x => +/\d/.test(String.fromCharCode(x)))(args); R.logical = true; return R; };
+B.regexprep = args => str(toStr(args[0]).replace(new RegExp(toStr(args[1]).replace(/\(\?<(\w+)>/g, '(?<$1>'), 'g'), toStr(args[2]).replace(/\$(\d)/g, '$$$1')));
+B.datestr = () => str(new Date().toLocaleString());
+B.date = () => str(new Date().toDateString());
+
+/* ---------- printf-family ---------- */
+function fmtG(x, p) {
+  if (!Number.isFinite(x)) return Number.isNaN(x) ? 'NaN' : x > 0 ? 'Inf' : '-Inf';
+  if (x === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  let s;
+  if (e < -5 || e >= p) { s = x.toExponential(Math.max(0, p - 1)).replace(/\.?0+e/, 'e'); const [m, ex] = s.split('e'); const n = +ex; return `${m}e${n < 0 ? '-' : '+'}${String(Math.abs(n)).padStart(2, '0')}`; }
+  s = x.toFixed(Math.max(0, p - 1 - e)); if (s.includes('.')) s = s.replace(/\.?0+$/, ''); return s;
+}
+function escapes(f) { return f.replace(/\\(n|t|r|\\|a|b|f|v|x[0-9a-fA-F]{1,2}|[0-7]{1,3}|")/g, (m, c) => ({ n: '\n', t: '\t', r: '\r', '\\': '\\', a: '\x07', b: '\b', f: '\f', v: '\v', '"': '"' }[c] ?? (c[0] === 'x' ? String.fromCharCode(parseInt(c.slice(1), 16)) : String.fromCharCode(parseInt(c, 8))))); }
+function convert(spec, flags, width, prec, v) {
+  const left = flags.includes('-'), zero = flags.includes('0') && !left, plus = flags.includes('+'), space = flags.includes(' '), alt = flags.includes('#');
+  let s;
+  if (spec === 's' || spec === 'c') { s = typeof v === 'string' ? v : (Number.isInteger(v) ? String(v) : fmtG(v, prec >= 0 ? prec : 5)); if (spec === 's' && prec >= 0 && typeof v === 'string') s = s.slice(0, prec); if (spec === 'c' && typeof v === 'number') s = String.fromCharCode(v); }
+  else {
+    let x = typeof v === 'string' ? (v.length === 1 ? v.charCodeAt(0) : NaN) : v;
+    if ((spec === 'd' || spec === 'i' || spec === 'u') && !Number.isInteger(x)) { spec = 'e'; if (prec < 0) prec = 6; }   // as MATLAB: a non-integer under %d prints as %e
+    const sign = x < 0 || Object.is(x, -0) ? '-' : plus ? '+' : space ? ' ' : '';
+    const a = Math.abs(x);
+    if (!Number.isFinite(x)) s = Number.isNaN(x) ? 'NaN' : 'Inf';
+    else switch (spec) {
+      case 'd': case 'i': case 'u': s = String(a); break;
+      case 'f': case 'F': s = a.toFixed(prec < 0 ? 6 : prec); if (alt && !s.includes('.')) s += '.'; break;
+      case 'e': case 'E': { const t = a.toExponential(prec < 0 ? 6 : prec); const [m, e] = t.split('e'); s = `${m}e${+e < 0 ? '-' : '+'}${String(Math.abs(+e)).padStart(2, '0')}`; if (spec === 'E') s = s.toUpperCase(); break; }
+      case 'g': case 'G': { s = fmtG(a, prec < 0 ? 6 : prec || 1); if (spec === 'G') s = s.toUpperCase(); break; }
+      case 'x': s = Math.trunc(a).toString(16); break; case 'X': s = Math.trunc(a).toString(16).toUpperCase(); break; case 'o': s = Math.trunc(a).toString(8); break;
+      default: s = String(a);
+    }
+    if (zero && Number.isFinite(x) && width > 0) s = sign + s.padStart(width - sign.length, '0'); else s = sign + s;
+  }
+  if (width > 0 && s.length < width) s = left ? s.padEnd(width) : s.padStart(width);
+  return s;
+}
+export function sprintf(format, args) {
+  const f = escapes(format);
+  // the values in order: a char argument is one string; numbers one by one
+  const q = []; for (const a of args) { if (a.type === 'cell') throw new MError('sprintf: cell arrays are not accepted; use {:}.'); if (isStr(a)) q.push(toStr(a)); else if (a.type === 'num') { for (let k = 0; k < a.n; k++) q.push(a.re[k]); } else if (a.type === 'fh') q.push(handleText(a)); }
+  const re = /%(%|([-+ 0#]*)(\*|\d+)?(?:\.(\*|\d+))?([diouxXfFeEgGcs]))/g;
+  const hasConv = /%[-+ 0#]*(\*|\d+)?(?:\.(\*|\d+))?[diouxXfFeEgGcs]/.test(f);
+  if (!hasConv) return f.replace(/%%/g, '%');
+  let out = '', qi = 0;
+  for (let pass = 0; pass === 0 || qi < q.length; pass++) {
+    re.lastIndex = 0; let last = 0, m;
+    while ((m = re.exec(f))) {
+      out += f.slice(last, m.index); last = re.lastIndex;
+      if (m[1] === '%') { out += '%'; continue; }
+      let width = m[3] === '*' ? q[qi++] : m[3] ? +m[3] : 0, prec = m[4] === '*' ? q[qi++] : m[4] !== undefined ? +m[4] : -1;
+      if (qi >= q.length) { if (pass > 0 || q.length > 0) { return out; } out += ''; continue; }
+      let v = q[qi++];
+      let spec = m[5];
+      if (typeof v === 'string' && spec !== 's' && spec !== 'c') {         // a string under a numeric format prints its characters
+        if (v.length === 1) v = v.charCodeAt(0); else { spec = 's'; }
+      }
+      out += convert(spec, m[2] || '', width, prec, v);
+    }
+    out += f.slice(last);
+    if (!q.length) break;
+  }
+  return out;
+}
+B.sprintf = args => str(sprintf(toStr(args[0]), args.slice(1)));
+B.fprintf = (args, nout, ctx) => {
+  let a = args;
+  if (a.length && a[0].type === 'num' && !a[0].char && a[0].n === 1 && (a[0].re[0] === 1 || a[0].re[0] === 2) && a.length > 1 && isStr(a[1])) a = a.slice(1);   // fprintf(1, …)
+  if (!a.length) return;
+  const s = isStr(a[0]) ? sprintf(toStr(a[0]), a.slice(1)) : sprintf('%g\n', a);
+  ctx.out(s);
+  if (nout > 0) return num(s.length);
+};
+B.disp = (args, nout, ctx) => {
+  const v = args[0];
+  if (isStr(v)) { ctx.out(rowsOfStr(v).join('\n') + '\n'); return; }
+  if (v.type === 'num' && !v.n) return;
+  const L = displayLines(v);
+  ctx.out(L.join('\n') + '\n');
+};
+B.display = (args, nout, ctx) => B.disp(args, nout, ctx);
+B.error = (args, nout, ctx) => {
+  if (!args.length) return;
+  if (args[0].type === 'struct') throw new MError(toStr(args[0].f.get('message')));
+  let id = '', a = args;
+  if (a.length > 1 && /^[A-Za-z]\w*(:\w+)+$/.test(toStr(a[0]))) { id = toStr(a[0]); a = a.slice(1); }
+  const msg = a.length > 1 ? sprintf(toStr(a[0]), a.slice(1)) : toStr(a[0]);
+  const e = new MError(msg, id); e.userError = true; throw e;
+};
+B.warning = (args, nout, ctx) => {
+  if (!args.length) return; let a = args; const first = toStr(a[0]);
+  if (first === 'off' || first === 'on' || first === 'query') return;
+  if (a.length > 1 && /^[A-Za-z]\w*(:\w+)+$/.test(first)) a = a.slice(1);
+  ctx.warn(a.length > 1 ? sprintf(toStr(a[0]), a.slice(1)) : toStr(a[0]));
+};
+B.assert = args => { if (!args[0].re.every(x => x)) throw new MError(args.length > 1 ? sprintf(toStr(args[1]), args.slice(2)) : 'Assertion failed.'); };
+B.input = async (args, nout, ctx) => {
+  const prompt = args.length ? toStr(args[0]) : '';
+  const asStr = args.length > 1 && isStr(args[1]) && toStr(args[1]) === 's';
+  for (;;) {
+    const text = await ctx.I.io.input(escapes(prompt));
+    if (asStr) return str(text);
+    if (!text.trim()) return empty();
+    try { return await ctx.I.evalExprText(text, ctx.ws); } catch (e) { ctx.out(`Error: ${e.message}\n`); }
+  }
+};
+B.keyboard = () => {};
+B.pause = async args => { const t = args.length ? S(args[0], 'pause') : 0; if (t > 0) await new Promise(r => setTimeout(r, Math.min(t, 10) * 1000)); };
+B.beep = () => {};
+B.drawnow = () => {};
+let ticT = 0;
+B.tic = (args, nout) => { ticT = performance.now(); if (nout > 0) return num(ticT); };
+B.toc = (args, nout, ctx) => { const s = (performance.now() - (args.length ? S(args[0], 'toc') : ticT)) / 1000; if (nout > 0) return num(s); ctx.out(`Elapsed time is ${s.toFixed(6)} seconds.\n`); };
+B.clock = () => { const d = new Date(); return rowVec([d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds() + d.getMilliseconds() / 1000]); };
+B.cputime = () => num(performance.now() / 1000);
+B.now = () => num(Date.now() / 864e5 + 719529);
+
+/* ---------- workspace ---------- */
+B.nargin = (args, nout, ctx) => { if (args.length) { const L = ctx.I.lookup(isStr(args[0]) ? toStr(args[0]) : args[0].name, ctx.ws); if (L && L.kind === 'user') { const p = L.fn.params; return num(p.length && p[p.length - 1] === 'varargin' ? -p.length : p.length); } return num(-1); } return num(ctx.ws.nargin); };
+B.nargout = (args, nout, ctx) => num(ctx.ws.nargout);
+B.narginchk = (args, nout, ctx) => { const lo = S(args[0], 'narginchk'), hi = S(args[1], 'narginchk'); if (ctx.ws.nargin < lo) throw new MError('Not enough input arguments.'); if (ctx.ws.nargin > hi) throw new MError('Too many input arguments.'); };
+B.exist = (args, nout, ctx) => { const n = toStr(args[0]); if (ctx.I.hasVar(ctx.ws, n)) return num(1); if (ctx.I.files.has(n)) return num(2); if (BUILTINS[n]) return num(5); return num(0); };
+B.isvarname = args => bool(/^[A-Za-z]\w*$/.test(toStr(args[0])));
+B.clear = (args, nout, ctx) => {
+  const names = args.map(toStr);
+  if (!names.length || names.includes('all') || names.includes('variables')) { ctx.ws.vars.clear(); if (names.includes('all')) ctx.I.globals.clear(); return; }
+  if (names.includes('global') || names.includes('-global')) { ctx.I.globals.clear(); return; }
+  for (const n of names) { if (n.includes('*')) { const re = new RegExp('^' + n.replace(/\*/g, '.*') + '$'); for (const k of [...ctx.ws.vars.keys()]) if (re.test(k)) ctx.ws.vars.delete(k); } else ctx.ws.vars.delete(n); }
+};
+B.clearvars = B.clear;
+B.clc = (args, nout, ctx) => ctx.I.io.clc();
+B.home = B.clc;
+B.format = args => { const w = args.length ? toStr(args[0]).toLowerCase() : 'short'; if (w === 'long' || w === 'longg' || w === 'longe') fmt.long = true; else if (w === 'short' || w === 'shortg' || w === 'shorte') fmt.long = false; if (w === 'compact') fmt.compact = true; if (w === 'loose') fmt.compact = false; if (!args.length) { fmt.long = false; fmt.compact = false; } };
+B.who = (args, nout, ctx) => { ctx.out(`Your variables are:\n\n${[...ctx.ws.vars.keys()].sort().join('  ')}\n\n`); };
+B.whos = (args, nout, ctx) => {
+  const rows = [...ctx.ws.vars].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `  ${k.padEnd(12)}${`${v.r ?? 1}x${v.c ?? 1}`.padStart(8)}${String((v.n ?? 1) * 8).padStart(12)}  ${className(v)}${v.im ? ' (complex)' : ''}`);
+  ctx.out(`  Name           Size           Bytes  Class\n\n${rows.join('\n')}\n\n`);
+};
+B.more = () => {}; B.echo = () => {}; B.diary = () => {}; B.pkg = () => {}; B.close = (args, n, ctx) => { ctx.I.fig = null; ctx.I.io.figure(null); }; B.figure = (args, n, ctx) => { if (!ctx.I.fig) newFig(ctx.I); };
+B.help = (args, nout, ctx) => {
+  const n = args.length ? toStr(args[0]) : ''; const f = n && ctx.I.files.get(n);
+  if (f) { const lines = f.src.split('\n'); let i = 0; while (i < lines.length && !/^\s*%/.test(lines[i])) i++; const h = []; while (i < lines.length && /^\s*%/.test(lines[i])) h.push(lines[i++].replace(/^\s*%\s?/, '')); ctx.out((h.join('\n') || `${n} has no help text.`) + '\n'); return; }
+  ctx.out(n && BUILTINS[n] ? `${n} is a built-in function.\n` : 'help NAME shows the comments at the top of NAME.m.\n');
+};
+B.type = (args, nout, ctx) => { const n = toStr(args[0]).replace(/\.m$/, ''); const f = ctx.I.files.get(n); if (!f) throw new MError(`${n}.m not found.`); ctx.out(f.src.replace(/\n?$/, '\n')); };
+B.what = (args, nout, ctx) => { ctx.out(`M-files:\n\n${[...ctx.I.files.keys()].sort().join('  ')}\n\n`); };
+B.run = async (args, nout, ctx) => ctx.I.callNamed(toStr(args[0]).replace(/\.m$/, ''), [], 0, ctx.ws);
+B.eval = async (args, nout, ctx) => { try { await ctx.I.evalIn(toStr(args[0]), ctx.ws); } catch (e) { if (args.length > 1) await ctx.I.evalIn(toStr(args[1]), ctx.ws); else throw e; } };
+B.evalin = async (args, nout, ctx) => { await ctx.I.evalIn(toStr(args[1]), toStr(args[0]) === 'base' ? ctx.I.base : ctx.ws); };
+B.isdeployed = () => bool(false);
+B.ispc = () => bool(true); B.isunix = () => bool(false); B.ismac = () => bool(false);
+B.version = () => str('Calculator+ MATLAB subset');
+
+/* ---------- graphics: a figure model the tab draws ---------- */
+function newFig(I) { I.fig = { series: [], hold: false, title: '', xlabel: '', ylabel: '', grid: false, legend: null, axis: null, logx: false, logy: false, id: (I.fig && I.fig.id || 0) + 1 }; return I.fig; }
+const COLORS = ['#0072bd', '#d95319', '#edb120', '#7e2f8e', '#77ac30', '#4dbeee', '#a2142f'];
+const NAMED = { r: '#ff0000', g: '#00a000', b: '#0000ff', k: '#000000', m: '#ff00ff', c: '#00c0c0', y: '#d0b000', w: '#ffffff' };
+function parseStyle(s) {
+  const st = { color: null, line: null, marker: null };
+  const m = s.match(/--|-\.|-|:/); if (m) st.line = m[0];
+  for (const ch of s.replace(/--|-\.|-|:/g, '')) { if (NAMED[ch]) st.color = NAMED[ch]; else if ('o+*.xsd^v<>ph'.includes(ch)) st.marker = ch; }
+  if (!st.line && !st.marker) st.line = '-';
+  if (!st.line && st.marker) st.line = 'none';
+  return st;
+}
+function addSeries(I, x, y, style, extra = {}) {
+  const f = I.fig || newFig(I);
+  if (!f.hold) { f.series = []; f.legend = null; }
+  const st = parseStyle(style || '');
+  const color = st.color || COLORS[f.series.length % COLORS.length];
+  f.series.push({ x, y, color, line: st.line, marker: st.marker, width: extra.width || 1.5 });
+}
+function plotArgs(args, I, log = {}) {
+  const f = I.fig || newFig(I); Object.assign(f, { logx: !!log.x, logy: !!log.y });
+  if (!f.hold) { f.series = []; f.legend = null; }
+  const saveHold = f.hold; f.hold = true;
+  let k = 0;
+  while (k < args.length) {
+    if (isStr(args[k])) { k++; continue; }
+    let x, y;
+    if (k + 1 < args.length && !isStr(args[k + 1])) { x = args[k]; y = args[k + 1]; k += 2; } else { y = args[k]; x = null; k += 1; }
+    let style = '', width = 1.5;
+    while (k < args.length && isStr(args[k])) {
+      const s = toStr(args[k]);
+      if (/^(linewidth|markersize|color|markerfacecolor|displayname)$/i.test(s)) { if (/linewidth/i.test(s)) width = S(args[k + 1], 'LineWidth'); k += 2; continue; }
+      style = s; k++; break;
+    }
+    // columns of a matrix are separate lines
+    const cols = M => { if (M.r === 1 || M.c === 1) return [Array.from(M.re)]; const out = []; for (let j = 0; j < M.c; j++) out.push(Array.from(M.re.slice(j * M.r, (j + 1) * M.r))); return out; };
+    const ys = cols(N(y, 'plot')); const xs = x ? cols(N(x, 'plot')) : [ys[0].map((_, i) => i + 1)];
+    ys.forEach((yy, i) => addSeries(I, xs[Math.min(i, xs.length - 1)], yy, style, { width }));
+  }
+  f.hold = saveHold;
+  I.io.figure(f);
+}
+B.plot = (args, n, ctx) => plotArgs(args, ctx.I);
+B.semilogy = (args, n, ctx) => plotArgs(args, ctx.I, { y: true });
+B.semilogx = (args, n, ctx) => plotArgs(args, ctx.I, { x: true });
+B.loglog = (args, n, ctx) => plotArgs(args, ctx.I, { x: true, y: true });
+B.stem = B.plot; B.stairs = B.plot; B.bar = B.plot; B.scatter = (args, n, ctx) => plotArgs([args[0], args[1], str('o')], ctx.I);
+B.fplot = B.ezplot = async (args, n, ctx) => {
+  const f = isStr(args[0]) ? await ctx.I.evalExprText(`@(x) ${toStr(args[0])}`, ctx.ws) : args[0];
+  const lim = args.length > 1 && !isStr(args[1]) ? N(args[1], 'fplot') : rowVec([-5, 5]);
+  const a = lim.re[0], b = lim.re[1], xs = []; for (let k = 0; k <= 400; k++) xs.push(a + (b - a) * k / 400);
+  const ys = await fvec(ctx, f, xs, []);
+  plotArgs([rowVec(xs), rowVec(ys), ...(args.length > 2 && isStr(args[2]) ? [args[2]] : [])], ctx.I);
+};
+const figSet = (key, val) => (args, n, ctx) => { const f = ctx.I.fig || newFig(ctx.I); f[key] = val(args); ctx.I.io.figure(f); };
+B.title = figSet('title', a => (a.length ? rowsOfStr(a[0]).join(' ') : ''));
+B.xlabel = figSet('xlabel', a => (a.length ? toStr(a[0]) : ''));
+B.ylabel = figSet('ylabel', a => (a.length ? toStr(a[0]) : ''));
+B.zlabel = () => {};
+B.legend = figSet('legend', a => (a.length && a[0].type === 'cell' ? a[0].d.map(toStr) : a.filter(isStr).map(toStr).filter(s => !/^(location|northeast|northwest|southeast|southwest|best|off|show)$/i.test(s))));
+B.grid = figSet('grid', a => !a.length || toStr(a[0]) !== 'off');
+B.box = () => {};
+B.hold = (args, n, ctx) => { const f = ctx.I.fig || newFig(ctx.I); const w = args.length ? toStr(args[0]) : (f.hold ? 'off' : 'on'); f.hold = w === 'on' || w === 'all'; };
+B.axis = (args, n, ctx) => { const f = ctx.I.fig || newFig(ctx.I); if (args.length && !isStr(args[0])) f.axis = Array.from(N(args[0], 'axis').re); else if (args.length && /auto/.test(toStr(args[0]))) f.axis = null; else if (args.length && /equal|square/.test(toStr(args[0]))) f.equal = true; ctx.I.io.figure(f); };
+B.xlim = (args, n, ctx) => { const f = ctx.I.fig || newFig(ctx.I); const v = N(args[0], 'xlim').re; f.axis = [v[0], v[1], ...(f.axis ? f.axis.slice(2) : [NaN, NaN])]; ctx.I.io.figure(f); };
+B.ylim = (args, n, ctx) => { const f = ctx.I.fig || newFig(ctx.I); const v = N(args[0], 'ylim').re; f.axis = [...(f.axis ? f.axis.slice(0, 2) : [NaN, NaN]), v[0], v[1]]; ctx.I.io.figure(f); };
+B.subplot = () => {};
+B.clf = (args, n, ctx) => { newFig(ctx.I); ctx.I.io.figure(ctx.I.fig); };
+B.text = B.gtext = B.annotation = () => {};
+B.set = B.gca = B.gcf = () => {};
+export { fmtG };
