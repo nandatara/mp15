@@ -8,6 +8,8 @@ const OPS = ['...', '.^', ".'", '.*', './', '.\\', '==', '~=', '!=', '<=', '>=',
 export const COMMANDS = new Set(['clear', 'clc', 'format', 'hold', 'grid', 'close', 'clf', 'figure', 'axis', 'more', 'echo', 'warning', 'disp', 'type', 'help', 'who', 'whos', 'pkg', 'clearvars', 'box', 'shg', 'diary', 'beep', 'cd', 'dir', 'ls', 'what', 'which', 'edit', 'run']);
 
 export function lex(src) {
+  // text copied from a PDF or a web page: curly quotes, minus signs and non-breaking spaces
+  src = src.replace(/[\u2018\u2019\u201A\u2032]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2212\u2013]/g, '-').replace(/[\u00A0\u2009\u202F]/g, ' ');
   const T = []; let i = 0, line = 1;
   const stack = [];                                  // open brackets, to know when whitespace separates elements
   const prevValue = () => { const p = T[T.length - 1]; if (!p) return false; return p.k === 'num' || p.k === 'str' || p.k === 'id' || (p.k === 'kw' && p.v === 'end' && stack.length) || (p.k === 'op' && (p.v === ')' || p.v === ']' || p.v === '}' || p.v === "'" || p.v === ".'")); };
