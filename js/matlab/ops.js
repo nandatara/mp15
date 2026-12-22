@@ -17,6 +17,12 @@ function cpow(a, b, c, d) {
   return [m * Math.cos(ei), m * Math.sin(ei)];
 }
 
+// the multiprecision mode (mp.js), loaded only when digits(n) is first used
+let MP = null;
+export const setMP = m => { MP = m; };
+const anyMP = (...xs) => MP && xs.some(x => x && x.mp);
+const toDec = (W, k) => (W.mp ? W.mp[k] : null);
+
 export function asNum(v, what) {
   if (v.type === 'num') return v;
   throw new MError(`Operator '${what}' is not supported for operands of type '${v.type === 'cell' ? 'cell' : v.type === 'fh' ? 'function_handle' : 'struct'}'.`);
@@ -25,6 +31,7 @@ export function asNum(v, what) {
 /** elementwise binary op with implicit expansion; fr(a,b) for reals, fc(a,b,c,d) for complex → [re,im] */
 export function elementwise(A, B, op, fr, fc, logical = false) {
   A = asNum(A, op); B = asNum(B, op);
+  if (anyMP(A, B)) { const M = MP.binop(op, A, B); if (M) return M; }
   const r = A.r === B.r ? A.r : A.r === 1 ? B.r : B.r === 1 ? A.r : -1;
   const c = A.c === B.c ? A.c : A.c === 1 ? B.c : B.c === 1 ? A.c : -1;
   if (r < 0 || c < 0) throw new MError(`Arrays have incompatible sizes for this operation (${A.r}×${A.c} and ${B.r}×${B.c}).`);
@@ -48,6 +55,7 @@ export function rdivide(A, B) { return elementwise(A, B, './', (a, b) => a / b, 
 export function ldivide(A, B) { return rdivide(B, A); }
 export function epower(A, B) {
   A = asNum(A, '.^'); B = asNum(B, '.^');
+  if (anyMP(A, B)) { const M = MP.binop('.^', A, B); if (M) return M; }
   // a negative base with a non-integer exponent gives a complex result
   let neg = false;
   if (!A.im && !B.im) { for (let k = 0; k < A.n; k++) if (A.re[k] < 0) { for (let m = 0; m < B.n; m++) if (!Number.isInteger(B.re[m])) neg = true; } }
@@ -55,18 +63,19 @@ export function epower(A, B) {
   const a2 = A.im ? A : Object.assign(copyMat(A), { im: new Float64Array(A.n) });
   return elementwise(a2, B, '.^', (a, b) => a ** b, cpow);
 }
-const cmpOp = f => (A, B) => elementwise(A, B, 'cmp', f, null, true);
-export const eq = cmpOp((a, b) => +(a === b)), ne = cmpOp((a, b) => +(a !== b)), lt = cmpOp((a, b) => +(a < b)), le = cmpOp((a, b) => +(a <= b)), gt = cmpOp((a, b) => +(a > b)), ge = cmpOp((a, b) => +(a >= b));
+const cmpOp = (op, f) => (A, B) => elementwise(A, B, op, f, null, true);
+export const eq = cmpOp('==', (a, b) => +(a === b)), ne = cmpOp('~=', (a, b) => +(a !== b)), lt = cmpOp('<', (a, b) => +(a < b)), le = cmpOp('<=', (a, b) => +(a <= b)), gt = cmpOp('>', (a, b) => +(a > b)), ge = cmpOp('>=', (a, b) => +(a >= b));
 export const and = (A, B) => elementwise(A, B, '&', (a, b) => +(a !== 0 && b !== 0), null, true);
 export const or = (A, B) => elementwise(A, B, '|', (a, b) => +(a !== 0 || b !== 0), null, true);
 
-export function neg(A) { A = asNum(A, '-'); const R = new Mat(A.r, A.c, A.re.map(x => -x), A.im ? A.im.map(x => -x) : null); return R; }
+export function neg(A) { A = asNum(A, '-'); if (A.mp) return MP.neg(A); const R = new Mat(A.r, A.c, A.re.map(x => -x), A.im ? A.im.map(x => -x) : null); return R; }
 export function not(A) { A = asNum(A, '~'); const R = new Mat(A.r, A.c, A.re.map(x => +(x === 0))); R.logical = true; return R; }
 export function transpose(A, conj = true) {
   if (A.type === 'cell') { const R = new Cell(A.c, A.r); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) R.d[j + i * A.c] = A.d[i + j * A.r]; return R; }
   A = asNum(A, "'");
   const R = new Mat(A.c, A.r); if (A.im) R.im = new Float64Array(A.n);
   for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) { R.re[j + i * A.c] = A.re[i + j * A.r]; if (A.im) R.im[j + i * A.c] = (conj ? -1 : 1) * A.im[i + j * A.r]; }
+  if (A.mp) { R.mp = new Array(A.n); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) R.mp[j + i * A.c] = A.mp[i + j * A.r]; }
   R.char = A.char; R.logical = A.logical; return R;
 }
 
@@ -74,6 +83,7 @@ export function mtimes(A, B) {
   A = asNum(A, '*'); B = asNum(B, '*');
   if (A.n === 1 || B.n === 1) return times(A, B);
   if (A.c !== B.r) throw new MError(`Incorrect dimensions for matrix multiplication (${A.r}×${A.c} times ${B.r}×${B.c}). Use '.*' for elementwise multiplication.`);
+  if (anyMP(A, B)) { const M = MP.mtimes(A, B); if (M) return M; }
   const R = new Mat(A.r, B.c), cx = A.im || B.im;
   if (cx) R.im = new Float64Array(A.r * B.c);
   for (let i = 0; i < A.r; i++) for (let j = 0; j < B.c; j++) {
@@ -123,6 +133,7 @@ function invFromLU({ lu, piv, singular }, n) {
   return inv;
 }
 export function inverse(A, warn) {
+  if (A.mp && A.r === A.c) { const M = MP.inv(A); if (M) return M; }
   if (A.im) throw new MError('inv of a complex matrix is not supported yet.');
   if (A.r !== A.c) throw new MError('Matrix must be square.');
   const a = toRows(A), d = luDecomp(a), n = A.r;
@@ -151,6 +162,7 @@ export function mldivide(A, B, warn) {
   if (A.n === 1) return rdivide(B, A);
   if (A.im || B.im) throw new MError('\\ with complex matrices is not supported yet.');
   if (A.r !== B.r) throw new MError('Matrix dimensions must agree.');
+  if (anyMP(A, B) && A.r === A.c) { const M = MP.mldivide(A, B); if (M) return M; }
   const a = toRows(A), b = toRows(B);
   if (A.r !== A.c) return fromRowsArr(lstsq(a, b), A.c, B.c);
   const d = luDecomp(a), n = A.r;
@@ -202,8 +214,8 @@ function outOfRange(k, ext, dims) { return new MError(dims === 1 ? `Index exceed
 export function indexGet(V, idx) {
   const isCell = V.type === 'cell';
   if (V.type === 'fh' || V.type === 'struct') { if (idx.length === 1 && idx[0] !== ':' && idx[0].n === 1 && idx[0].re[0] === 1) return V; throw new MError('Index exceeds the number of array elements.'); }
-  const mk = (r, c) => { if (isCell) return new Cell(r, c, new Array(r * c)); const R = new Mat(r, c); if (V.im) R.im = new Float64Array(r * c); R.char = V.char; R.logical = V.logical; return R; };
-  const put = (R, k, s) => { if (isCell) R.d[k] = V.d[s]; else { R.re[k] = V.re[s]; if (V.im) R.im[k] = V.im[s]; } };
+  const mk = (r, c) => { if (isCell) return new Cell(r, c, new Array(r * c)); const R = new Mat(r, c); if (V.im) R.im = new Float64Array(r * c); if (V.mp) R.mp = new Array(r * c); R.char = V.char; R.logical = V.logical; return R; };
+  const put = (R, k, s) => { if (isCell) R.d[k] = V.d[s]; else { R.re[k] = V.re[s]; if (V.im) R.im[k] = V.im[s]; if (V.mp) R.mp[k] = V.mp[s]; } };
   if (idx.length === 0) return V;
   if (idx.length === 1) {
     const ix = idx[0], n = V.n, p = positions(ix, n);
@@ -229,7 +241,8 @@ function grow(V, r, c) {
   if (r === V.r && c === V.c) return V;
   if (V.type === 'cell') { const R = new Cell(r, c); for (let j = 0; j < V.c; j++) for (let i = 0; i < V.r; i++) R.d[i + j * r] = V.d[i + j * V.r]; return R; }
   const R = new Mat(r, c); if (V.im) R.im = new Float64Array(r * c);
-  for (let j = 0; j < V.c; j++) for (let i = 0; i < V.r; i++) { R.re[i + j * r] = V.re[i + j * V.r]; if (V.im) R.im[i + j * r] = V.im[i + j * V.r]; }
+  if (V.mp) R.mp = Array.from({ length: r * c }, () => MP.dec(0));
+  for (let j = 0; j < V.c; j++) for (let i = 0; i < V.r; i++) { R.re[i + j * r] = V.re[i + j * V.r]; if (V.im) R.im[i + j * r] = V.im[i + j * V.r]; if (V.mp) R.mp[i + j * r] = V.mp[i + j * V.r]; }
   R.char = V.char; R.logical = V.logical; return R;
 }
 /** V(idx) = Rhs; returns the new value. Rhs = [] deletes. cellRhs: V{idx} = value */
@@ -275,6 +288,10 @@ export function indexSet(V, idx, Rhs, { brace = false } = {}) {
 function assignOne(W, s, Rhs, k, isCell, brace, getR) {
   if (isCell) { W.d[s] = brace ? Rhs : getR(k); return; }
   W.re[s] = Rhs.re[k];
+  if (Rhs.mp || W.mp) {
+    if (!W.mp) W.mp = Array.from(W.re, x => (Number.isFinite(x) ? MP.dec(x) : null));
+    W.mp[s] = Rhs.mp ? Rhs.mp[k] : Number.isFinite(Rhs.re[k]) ? MP.dec(Rhs.re[k]) : null;
+  }
   if (Rhs.im) { if (!W.im) W.im = new Float64Array(W.n); W.im[s] = Rhs.im[k]; } else if (W.im) W.im[s] = 0;
   if (!Rhs.char) W.char = false;
   if (!Rhs.logical) W.logical = false;
@@ -286,7 +303,8 @@ function deleteElems(V, idx) {
     const asCol = V.c === 1 && V.r > 1;
     const R = isCell ? new Cell(asCol ? keep.length : 1, asCol ? 1 : keep.length) : new Mat(asCol ? keep.length : 1, asCol ? 1 : keep.length);
     if (!isCell && V.im) R.im = new Float64Array(keep.length);
-    keep.forEach((s, k) => { if (isCell) R.d[k] = V.d[s]; else { R.re[k] = V.re[s]; if (V.im) R.im[k] = V.im[s]; } });
+    if (!isCell && V.mp) R.mp = new Array(keep.length);
+    keep.forEach((s, k) => { if (isCell) R.d[k] = V.d[s]; else { R.re[k] = V.re[s]; if (V.im) R.im[k] = V.im[s]; if (V.mp) R.mp[k] = V.mp[s]; } });
     if (!isCell) { R.char = V.char; R.logical = V.logical; }
     return R;
   }
@@ -314,7 +332,8 @@ export function hcat(list) {
   }
   const r = list[0].r; if (list.some(v => v.r !== r)) throw new MError('Dimensions of arrays being concatenated are not consistent.');
   const c = list.reduce((s, x) => s + x.c, 0), R = new Mat(r, c); const cx = list.some(v => v.im); if (cx) R.im = new Float64Array(r * c);
-  let off = 0; for (const x of list) { R.re.set(x.re, off * r); if (x.im) R.im.set(x.im, off * r); off += x.c; }
+  const mp = anyMP(...list); if (mp) R.mp = new Array(r * c);
+  let off = 0; for (const x of list) { R.re.set(x.re, off * r); if (x.im) R.im.set(x.im, off * r); if (mp) for (let k = 0; k < x.n; k++) R.mp[off * r + k] = x.mp ? x.mp[k] : Number.isFinite(x.re[k]) ? MP.dec(x.re[k]) : null; off += x.c; }
   R.char = list.some(v => v.char); R.logical = list.every(v => v.logical); return R;
 }
 export function vcat(list) {
@@ -331,8 +350,8 @@ export function vcat(list) {
   const c = list[0].c;
   if (list.some(v => v.c !== c)) { if (list.every(v => v.char)) throw new MError('Dimensions of arrays being concatenated are not consistent. (Rows of a char array must have the same length.)'); throw new MError('Dimensions of arrays being concatenated are not consistent.'); }
   const r = list.reduce((s, x) => s + x.r, 0), R = new Mat(r, c); const cx = list.some(v => v.im); if (cx) R.im = new Float64Array(r * c);
-  let off = 0;
-  for (const x of list) { for (let i = 0; i < x.r; i++) for (let j = 0; j < c; j++) { R.re[off + i + j * r] = x.re[i + j * x.r]; if (x.im) R.im[off + i + j * r] = x.im[i + j * x.r]; } off += x.r; }
+  let off = 0; const mp = anyMP(...list); if (mp) R.mp = new Array(r * c);
+  for (const x of list) { for (let i = 0; i < x.r; i++) for (let j = 0; j < c; j++) { R.re[off + i + j * r] = x.re[i + j * x.r]; if (x.im) R.im[off + i + j * r] = x.im[i + j * x.r]; if (mp) R.mp[off + i + j * r] = x.mp ? x.mp[i + j * x.r] : Number.isFinite(x.re[i + j * x.r]) ? MP.dec(x.re[i + j * x.r]) : null; } off += x.r; }
   R.char = list.some(v => v.char); R.logical = list.every(v => v.logical); return R;
 }
 

@@ -5,6 +5,7 @@ import { Interp } from '../apl/interp.js';
 import { NS, asArr, isNS } from '../apl/array.js';
 import { sys } from '../apl/fn.js';
 import { loadWorkspace, loadScript } from '../apl/workspace.js';
+import { aplInterp } from '../apl/bridge.js';
 
 /* the loaded workspace's files are kept in IndexedDB, so the workspace comes back on the next visit */
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open('mp15-apl', 1); r.onupgradeneeded = () => r.result.createObjectStore('ws'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -32,7 +33,7 @@ const HINT = { '⍴': 'shape · reshape', '⍳': 'indices · index of', '⍸': '
 
 export function mountApl(root) {
   let first = false;
-  if (!I) { first = true; I = new Interp(); try { const saved = localStorage.getItem('mp15-apl-transcript'); if (saved) transcript = JSON.parse(saved).slice(-400); } catch (e) { /* none */ } }
+  if (!I) { first = true; I = aplInterp(); try { const saved = localStorage.getItem('mp15-apl-transcript'); if (saved) transcript = JSON.parse(saved).slice(-400); } catch (e) { /* none */ } }
   root.innerHTML = `
     <div class="apl">
       <div class="aplws">

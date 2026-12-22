@@ -20,11 +20,21 @@
 .mlin { display: flex; gap: 8px; align-items: flex-start; }
 .mlprompt { font: 15px 'DejaVu Sans Mono', monospace; color: var(--mute); padding-top: 12px; min-width: 20px; }
 .mlin textarea { flex: 1; box-sizing: border-box; min-height: 44px; padding: 10px 14px; resize: none; font: 15px/1.35 'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace; color: var(--ink); background: #1d1b19; border: 1px solid #4a443c; border-radius: 8px; }
-.mlin textarea:focus, .mledit textarea:focus, .mledithead input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.mlin textarea:focus, .mledithead input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .mlfig { background: #fff; border-radius: 10px; padding: 6px; border: 1px solid var(--line); }
 .mlfig canvas { width: 100%; display: block; }
 .mlfig[hidden], .mledit[hidden] { display: none; }
 .mledit { display: flex; flex-direction: column; gap: 6px; }
 .mledithead { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; color: var(--mute); font: 14px 'DejaVu Sans Mono', monospace; }
 .mledithead input { width: 160px; padding: 6px 8px; font: 14px 'DejaVu Sans Mono', monospace; color: var(--ink); background: #1d1b19; border: 1px solid #4a443c; border-radius: 6px; }
-.mledit textarea { min-height: 320px; padding: 10px 12px; resize: vertical; tab-size: 4; font: 14px/1.4 'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace; color: var(--ink); background: #1d1b19; border: 1px solid #4a443c; border-radius: 8px; white-space: pre; }
+.mlcode { display: flex; border: 1px solid #4a443c; border-radius: 8px; background: #1d1b19; overflow: hidden; }
+.mlcode:focus-within { outline: 2px solid var(--gold); outline-offset: 1px; }
+.mlgut { margin: 0; padding: 10px 8px 10px 10px; min-width: 2.2em; text-align: right; overflow: hidden; height: 400px; box-sizing: border-box; font: 14px/20px 'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace; color: #6f675b; background: #171513; border-right: 1px solid #3a352f; user-select: none; }
+.mlgut .err { color: #fff; background: #b0402a; border-radius: 3px; padding: 0 3px; }
+.mledit textarea { flex: 1; height: 400px; box-sizing: border-box; padding: 10px 12px; resize: none; tab-size: 4; font: 14px/20px 'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace; color: var(--ink); background: transparent; border: 0; outline: none; white-space: pre; overflow: auto; }
+.mledit textarea:focus { outline: none; }
+.mlfighead { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 2px 2px 6px; }
+.mlfighead span { display: flex; gap: 4px; flex-wrap: wrap; }
+.mlfighead span button { font: 12px system-ui, sans-serif; padding: 3px 9px; border: 1px solid #bbb; border-radius: 12px; background: #f4f4f4; color: #333; cursor: pointer; }
+.mlfighead span button[aria-pressed="true"] { background: #0072bd; border-color: #0072bd; color: #fff; }
+.mlfighead .btn { font-size: 12px; padding: 4px 10px; }

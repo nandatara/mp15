@@ -4,6 +4,7 @@ import {
 } from './array.js';
 import { Fn, sys } from './fn.js';
 import { formatArr } from './format.js';
+import { matlabInterp, toApl, toMatlab } from './bridge.js';
 
 const S = s => str(s);
 const nameList = a => {
@@ -66,6 +67,15 @@ export const SYSFNS = {
   '⎕UCS': () => fn('⎕UCS', w => { w = asArr(w); return new Arr(w.shape.slice(), w.data.map(x => (typeof x === 'string' ? x.codePointAt(0) : typeof x === 'number' ? String.fromCodePoint(x) : domain()))); }, null),
   '⎕C': () => fn('⎕C', w => caseMap(w, 0), (a, w) => caseMap(w, scalarNum(a))),
   '⎕JSON': (I, ctx) => { const f = fn('⎕JSON', w => (isStrArr(asArr(w)) && asArr(w).shape.length <= 1 ? jsonImport(I, ctx, toStr(w)) : jsonExport(w)), (a, w) => (scalarNum(a) === 0 ? jsonImport(I, ctx, toStr(w)) : jsonExport(w))); return f; },
+  // ⎕MATLAB 'x' gives the MATLAB tab's variable x; 'x' ⎕MATLAB value sets it
+  '⎕MATLAB': () => fn('⎕MATLAB', w => {
+    const M = matlabInterp(); if (!M) err(6, 'VALUE ERROR: the MATLAB tab is not available');
+    const nm = toStr(w).trim(), v = M.base.vars.get(nm); if (!v) err(6, `VALUE ERROR: MATLAB has no variable ${nm}`);
+    return toApl(v);
+  }, (a, w) => {
+    const M = matlabInterp(); if (!M) err(6, 'VALUE ERROR: the MATLAB tab is not available');
+    M.base.vars.set(toStr(a).trim(), toMatlab(w)); return w;
+  }),
   '⎕FX': (I, ctx) => fn('⎕FX', w => S(I.defineSource(lineList(w), ctx.ns)), null),
   '⎕NR': (I, ctx) => fn('⎕NR', w => { const v = I.getName(toStr(w).trim(), ctx); const src = v.k === 'F' ? v.f.src : v.src; if (!src) return vec([]); return vec(src.map(l => S(l))); }, null),
   '⎕CR': (I, ctx) => fn('⎕CR', w => { const v = I.getName(toStr(w).trim(), ctx); const src = (v.k === 'F' ? v.f.src : v.src) || []; const W = Math.max(0, ...src.map(l => [...l].length)); return new Arr([src.length, W], src.flatMap(l => [...l.padEnd(W)])); }, null),

@@ -49,7 +49,7 @@ function reduce(A, dim, f, cplxF) {
 const dimArg = (args, k) => (args.length > k ? S(args[k], 'dim') : 0);
 
 /* ---------- constants ---------- */
-B.pi = () => num(Math.PI);
+B.pi = (args, n, ctx) => (ctx && ctx.I.mp && ctx.I.mp.state.digits ? ctx.I.mp.pi() : num(Math.PI));
 B.e = () => num(Math.E);
 B.Inf = B.inf = args => fill(args, Infinity);
 B.NaN = B.nan = args => fill(args, NaN);
@@ -122,8 +122,8 @@ B.diag = args => {
   if (A.r === 1 || A.c === 1) { const n = A.n + Math.abs(k), R = new Mat(n, n); for (let i = 0; i < A.n; i++) { const r = k >= 0 ? i : i - k, c = k >= 0 ? i + k : i; R.re[r + c * n] = A.re[i]; } return R; }
   const d = []; for (let i = 0; i < A.r; i++) { const j = i + k; if (j >= 0 && j < A.c) d.push(A.re[i + j * A.r]); } return colVec(d);
 };
-B.triu = args => { const A = copyMat(N(args[0], 'triu')), k = opt(args, 1, 0); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) if (j - i < k) A.re[i + j * A.r] = 0; return A; };
-B.tril = args => { const A = copyMat(N(args[0], 'tril')), k = opt(args, 1, 0); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) if (j - i > k) A.re[i + j * A.r] = 0; return A; };
+B.triu = args => { const A = copyMat(N(args[0], 'triu')); A.mp = null; void 0, k = opt(args, 1, 0); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) if (j - i < k) A.re[i + j * A.r] = 0; return A; };
+B.tril = args => { const A = copyMat(N(args[0], 'tril')); A.mp = null; void 0, k = opt(args, 1, 0); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) if (j - i > k) A.re[i + j * A.r] = 0; return A; };
 B.trace = args => { const A = N(args[0], 'trace'); let s = 0; for (let i = 0; i < Math.min(A.r, A.c); i++) s += A.re[i + i * A.r]; return num(s); };
 
 /* ---------- elementary math ---------- */
@@ -217,7 +217,7 @@ function minmax(args, nout, better, name) {
   if (A.im) M.im = new Float64Array(outer);
   for (let o = 0; o < outer; o++) {
     const ks = []; for (let t = 0; t < inner; t++) ks.push(dim === 1 ? t + o * A.r : o + t * A.r);
-    const b = pick(ks); M.re[o] = A.re[b]; if (A.im) M.im[o] = A.im[b]; I.re[o] = ks.indexOf(b) + 1;
+    const b = pick(ks); M.re[o] = A.re[b]; if (A.im) M.im[o] = A.im[b]; if (A.mp) { M.mp = M.mp || new Array(outer); M.mp[o] = A.mp[b]; } I.re[o] = ks.indexOf(b) + 1;
   }
   return nout > 1 ? [dropIm(M), I] : dropIm(M);
 }
@@ -233,7 +233,7 @@ B.sort = (args, nout) => {
   for (let o = 0; o < outer; o++) {
     const ks = []; for (let t = 0; t < inner; t++) ks.push(dim === 1 ? t + o * A.r : o + t * A.r);
     const order = ks.map((k, t) => [A.re[k], t]).sort((a, b) => (Number.isNaN(a[0]) ? 1 : Number.isNaN(b[0]) ? -1 : desc ? b[0] - a[0] : a[0] - b[0]) || a[1] - b[1]);
-    order.forEach(([x, t], q) => { R.re[ks[q]] = x; I.re[ks[q]] = t + 1; });
+    order.forEach(([x, t], q) => { R.re[ks[q]] = x; I.re[ks[q]] = t + 1; if (A.mp) R.mp[ks[q]] = A.mp[ks[t]]; });
   }
   return nout > 1 ? [R, I] : R;
 };
@@ -632,7 +632,7 @@ B.islogical = args => bool(args[0].type === 'num' && args[0].logical);
 B.is_function_handle = args => bool(args[0].type === 'fh');
 B.isfield = args => bool(args[0].type === 'struct' && args[0].f.has(toStr(args[1])));
 B.iscellstr = args => bool(args[0].type === 'cell' && args[0].d.every(isStr));
-B.double = args => { const A = N(args[0], 'double'); const R = copyMat(A); R.char = false; R.logical = false; return R; };
+B.double = args => { const A = N(args[0], 'double'); const R = copyMat(A); R.char = false; R.logical = false; R.mp = null; return R; };
 B.logical = args => { const A = N(args[0], 'logical'); const R = new Mat(A.r, A.c, A.re.map(x => +(x !== 0))); R.logical = true; return R; };
 B.int8 = B.int16 = B.int32 = B.int64 = B.uint8 = B.uint16 = B.uint32 = B.uint64 = B.round;
 B.single = args => { const A = N(args[0], 'single'); return new Mat(A.r, A.c, A.re.map(Math.fround)); };
@@ -650,6 +650,7 @@ B.cell2mat = args => { const C = args[0]; const rows = []; for (let i = 0; i < C
 B.num2str = args => {
   const A = args[0];
   if (isStr(A)) return A;
+  if (A.type === 'num' && A.mp && A.n === 1) { if (args.length > 1 && !isStr(args[1])) { const p = S(args[1], 'num2str'); return str(decConvert('g', '', 0, p, A.mp[0])); } if (args.length > 1) return str(sprintf(toStr(args[1]), [A])); }
   if (args.length > 1) { if (isStr(args[1])) return str(Array.from({ length: A.r }, (_, i) => sprintf(toStr(args[1]), Array.from({ length: A.c }, (_, j) => num(A.re[i + j * A.r])))).join('\n')); const p = S(args[1], 'num2str'); return str(Array.from(A.re).map(x => fmtG(x, p)).join('  ')); }
   N(A, 'num2str');
   const one = (x, im) => {
@@ -693,7 +694,7 @@ B.fliplr_str = args => str([...toStr(args[0])].reverse().join(''));
 B.contains = args => bool(toStr(args[0]).includes(toStr(args[1])));
 B.startsWith = args => bool(toStr(args[0]).startsWith(toStr(args[1])));
 B.endsWith = args => bool(toStr(args[0]).endsWith(toStr(args[1])));
-B.char = args => { if (args.length === 1 && args[0].type === 'num') { const R = copyMat(args[0]); R.char = true; R.logical = false; return R; } const rows = args.flatMap(a => (a.type === 'cell' ? a.d.map(toStr) : rowsOfStr(a))); return charRows(rows); };
+B.char = args => { if (args.length === 1 && args[0].type === 'num') { const R = copyMat(args[0]); R.mp = null; R.char = true; R.logical = false; return R; } const rows = args.flatMap(a => (a.type === 'cell' ? a.d.map(toStr) : rowsOfStr(a))); return charRows(rows); };
 B.isspace = args => { const R = map1(x => +/\s/.test(String.fromCharCode(x)))(args); R.logical = true; return R; };
 B.isletter = args => { const R = map1(x => +/[A-Za-z]/.test(String.fromCharCode(x)))(args); R.logical = true; return R; };
 B.isdigit = args => { const R = map1(x => +/\d/.test(String.fromCharCode(x)))(args); R.logical = true; return R; };
@@ -709,6 +710,22 @@ function fmtG(x, p) {
   let s;
   if (e < -5 || e >= p) { s = x.toExponential(Math.max(0, p - 1)).replace(/\.?0+e/, 'e'); const [m, ex] = s.split('e'); const n = +ex; return `${m}e${n < 0 ? '-' : '+'}${String(Math.abs(n)).padStart(2, '0')}`; }
   s = x.toFixed(Math.max(0, p - 1 - e)); if (s.includes('.')) s = s.replace(/\.?0+$/, ''); return s;
+}
+/** %f %e %g %d of a decimal value, to as many digits as asked */
+function decConvert(spec, flags, width, prec, d) {
+  const neg = d.cmp(0) < 0, a = d.abs(); let s;
+  const sign = neg ? '-' : flags.includes('+') ? '+' : flags.includes(' ') ? ' ' : '';
+  const ex = t => t.replace(/e([+-]?)(\d+)$/, (m0, sg, n) => `e${sg === '-' ? '-' : '+'}${n.padStart(2, '0')}`);
+  switch (spec) {
+    case 'f': case 'F': s = a.toFixed(prec < 0 ? 6 : prec); break;
+    case 'e': case 'E': s = ex(a.toExponential(prec < 0 ? 6 : prec)); if (spec === 'E') s = s.toUpperCase(); break;
+    case 'g': case 'G': { const p = prec < 0 ? 6 : prec || 1; const r = a.toSD(p); const e = r.isZero() ? 0 : r.e; s = e < -4 || e >= p ? ex(r.toExponential(p - 1).replace(/\.?0+e/, 'e')) : r.toFixed(Math.max(0, p - 1 - e)).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); break; }
+    case 'd': case 'i': case 'u': if (!d.isInteger()) return null; s = a.toFixed(0); break;
+    default: return null;
+  }
+  s = (flags.includes('0') && !flags.includes('-') && width > 0) ? sign + s.padStart(width - sign.length, '0') : sign + s;
+  if (width > 0 && s.length < width) s = flags.includes('-') ? s.padEnd(width) : s.padStart(width);
+  return s;
 }
 function escapes(f) { return f.replace(/\\(n|t|r|\\|a|b|f|v|x[0-9a-fA-F]{1,2}|[0-7]{1,3}|")/g, (m, c) => ({ n: '\n', t: '\t', r: '\r', '\\': '\\', a: '\x07', b: '\b', f: '\f', v: '\v', '"': '"' }[c] ?? (c[0] === 'x' ? String.fromCharCode(parseInt(c.slice(1), 16)) : String.fromCharCode(parseInt(c, 8))))); }
 function convert(spec, flags, width, prec, v) {
@@ -737,7 +754,7 @@ function convert(spec, flags, width, prec, v) {
 export function sprintf(format, args) {
   const f = escapes(format);
   // the values in order: a char argument is one string; numbers one by one
-  const q = []; for (const a of args) { if (a.type === 'cell') throw new MError('sprintf: cell arrays are not accepted; use {:}.'); if (isStr(a)) q.push(toStr(a)); else if (a.type === 'num') { for (let k = 0; k < a.n; k++) q.push(a.re[k]); } else if (a.type === 'fh') q.push(handleText(a)); }
+  const q = []; for (const a of args) { if (a.type === 'cell') throw new MError('sprintf: cell arrays are not accepted; use {:}.'); if (isStr(a)) q.push(toStr(a)); else if (a.type === 'num') { for (let k = 0; k < a.n; k++) q.push(a.mp && a.mp[k] ? { d: a.mp[k], x: a.re[k] } : a.re[k]); } else if (a.type === 'fh') q.push(handleText(a)); }
   const re = /%(%|([-+ 0#]*)(\*|\d+)?(?:\.(\*|\d+))?([diouxXfFeEgGcs]))/g;
   const hasConv = /%[-+ 0#]*(\*|\d+)?(?:\.(\*|\d+))?[diouxXfFeEgGcs]/.test(f);
   if (!hasConv) return f.replace(/%%/g, '%');
@@ -747,10 +764,12 @@ export function sprintf(format, args) {
     while ((m = re.exec(f))) {
       out += f.slice(last, m.index); last = re.lastIndex;
       if (m[1] === '%') { out += '%'; continue; }
-      let width = m[3] === '*' ? q[qi++] : m[3] ? +m[3] : 0, prec = m[4] === '*' ? q[qi++] : m[4] !== undefined ? +m[4] : -1;
+      const nv = v => (v && typeof v === 'object' ? v.x : v);
+      let width = m[3] === '*' ? nv(q[qi++]) : m[3] ? +m[3] : 0, prec = m[4] === '*' ? nv(q[qi++]) : m[4] !== undefined ? +m[4] : -1;
       if (qi >= q.length) { if (pass > 0 || q.length > 0) { return out; } out += ''; continue; }
       let v = q[qi++];
       let spec = m[5];
+      if (v && typeof v === 'object') { const t = decConvert(spec, m[2] || '', width, prec, v.d); if (t !== null) { out += t; continue; } v = v.x; }
       if (typeof v === 'string' && spec !== 's' && spec !== 'c') {         // a string under a numeric format prints its characters
         if (v.length === 1) v = v.charCodeAt(0); else { spec = 's'; }
       }
@@ -806,7 +825,6 @@ B.input = async (args, nout, ctx) => {
 B.keyboard = () => {};
 B.pause = async args => { const t = args.length ? S(args[0], 'pause') : 0; if (t > 0) await new Promise(r => setTimeout(r, Math.min(t, 10) * 1000)); };
 B.beep = () => {};
-B.drawnow = () => {};
 let ticT = 0;
 B.tic = (args, nout) => { ticT = performance.now(); if (nout > 0) return num(ticT); };
 B.toc = (args, nout, ctx) => { const s = (performance.now() - (args.length ? S(args[0], 'toc') : ticT)) / 1000; if (nout > 0) return num(s); ctx.out(`Elapsed time is ${s.toFixed(6)} seconds.\n`); };
@@ -835,7 +853,7 @@ B.whos = (args, nout, ctx) => {
   const rows = [...ctx.ws.vars].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `  ${k.padEnd(12)}${`${v.r ?? 1}x${v.c ?? 1}`.padStart(8)}${String((v.n ?? 1) * 8).padStart(12)}  ${className(v)}${v.im ? ' (complex)' : ''}`);
   ctx.out(`  Name           Size           Bytes  Class\n\n${rows.join('\n')}\n\n`);
 };
-B.more = () => {}; B.echo = () => {}; B.diary = () => {}; B.pkg = () => {}; B.close = (args, n, ctx) => { ctx.I.fig = null; ctx.I.io.figure(null); }; B.figure = (args, n, ctx) => { if (!ctx.I.fig) newFig(ctx.I); };
+B.more = () => {}; B.echo = () => {}; B.diary = () => {}; B.pkg = () => {};
 B.help = (args, nout, ctx) => {
   const n = args.length ? toStr(args[0]) : ''; const f = n && ctx.I.files.get(n);
   if (f) { const lines = f.src.split('\n'); let i = 0; while (i < lines.length && !/^\s*%/.test(lines[i])) i++; const h = []; while (i < lines.length && /^\s*%/.test(lines[i])) h.push(lines[i++].replace(/^\s*%\s?/, '')); ctx.out((h.join('\n') || `${n} has no help text.`) + '\n'); return; }
@@ -850,8 +868,18 @@ B.isdeployed = () => bool(false);
 B.ispc = () => bool(true); B.isunix = () => bool(false); B.ismac = () => bool(false);
 B.version = () => str('Calculator+ MATLAB subset');
 
-/* ---------- graphics: a figure model the tab draws ---------- */
-function newFig(I) { I.fig = { series: [], hold: false, title: '', xlabel: '', ylabel: '', grid: false, legend: null, axis: null, logx: false, logy: false, id: (I.fig && I.fig.id || 0) + 1 }; return I.fig; }
+/* ---------- graphics: figures of axes in a grid (subplot), drawn by the tab ---------- */
+// I.figs: Map id → { id, rows, cols, axes: Map key → axes, cur: key };  I.cur: the current figure's id
+function newAxes(cells) { return { cells, series: [], hold: false, title: '', xlabel: '', ylabel: '', grid: false, legend: null, axis: null, logx: false, logy: false }; }
+function figs(I) { if (!I.figs) I.figs = new Map(); return I.figs; }
+function getFig(I, id) {
+  const F = figs(I);
+  if (id === undefined) id = I.cur ?? (F.size ? Math.max(...F.keys()) : 1);
+  if (!F.has(id)) F.set(id, { id, rows: 1, cols: 1, axes: new Map([['1', newAxes([1])]]), cur: '1' });
+  I.cur = id; return F.get(id);
+}
+function curAx(I) { const f = getFig(I); if (!f.axes.has(f.cur)) f.axes.set(f.cur, newAxes(f.cur.split(',').map(Number))); return f.axes.get(f.cur); }
+const redraw = I => I.io.figure(I);
 const COLORS = ['#0072bd', '#d95319', '#edb120', '#7e2f8e', '#77ac30', '#4dbeee', '#a2142f'];
 const NAMED = { r: '#ff0000', g: '#00a000', b: '#0000ff', k: '#000000', m: '#ff00ff', c: '#00c0c0', y: '#d0b000', w: '#ffffff' };
 function parseStyle(s) {
@@ -862,41 +890,45 @@ function parseStyle(s) {
   if (!st.line && st.marker) st.line = 'none';
   return st;
 }
-function addSeries(I, x, y, style, extra = {}) {
-  const f = I.fig || newFig(I);
-  if (!f.hold) { f.series = []; f.legend = null; }
-  const st = parseStyle(style || '');
-  const color = st.color || COLORS[f.series.length % COLORS.length];
-  f.series.push({ x, y, color, line: st.line, marker: st.marker, width: extra.width || 1.5 });
-}
-function plotArgs(args, I, log = {}) {
-  const f = I.fig || newFig(I); Object.assign(f, { logx: !!log.x, logy: !!log.y });
-  if (!f.hold) { f.series = []; f.legend = null; }
-  const saveHold = f.hold; f.hold = true;
+function plotArgs(args, I, opts = {}) {
+  const ax = curAx(I); Object.assign(ax, { logx: !!opts.x, logy: !!opts.y });
+  if (!ax.hold) { ax.series = []; ax.legend = null; }
   let k = 0;
   while (k < args.length) {
     if (isStr(args[k])) { k++; continue; }
     let x, y;
     if (k + 1 < args.length && !isStr(args[k + 1])) { x = args[k]; y = args[k + 1]; k += 2; } else { y = args[k]; x = null; k += 1; }
-    let style = '', width = 1.5;
+    let style = '', width = 1.5, color = null, names = null;
     while (k < args.length && isStr(args[k])) {
       const s = toStr(args[k]);
-      if (/^(linewidth|markersize|color|markerfacecolor|displayname)$/i.test(s)) { if (/linewidth/i.test(s)) width = S(args[k + 1], 'LineWidth'); k += 2; continue; }
+      if (/^(linewidth|markersize|color|markerfacecolor|displayname|markeredgecolor|linestyle|marker)$/i.test(s)) {
+        if (/^linewidth$/i.test(s)) width = S(args[k + 1], 'LineWidth');
+        if (/^color$/i.test(s)) { const c = args[k + 1]; color = isStr(c) ? (NAMED[toStr(c)[0]] || toStr(c)) : `rgb(${Array.from(c.re).map(v => Math.round(v * 255)).join(',')})`; }
+        if (/^displayname$/i.test(s)) names = toStr(args[k + 1]);
+        k += 2; continue;
+      }
       style = s; k++; break;
     }
-    // columns of a matrix are separate lines
     const cols = M => { if (M.r === 1 || M.c === 1) return [Array.from(M.re)]; const out = []; for (let j = 0; j < M.c; j++) out.push(Array.from(M.re.slice(j * M.r, (j + 1) * M.r))); return out; };
     const ys = cols(N(y, 'plot')); const xs = x ? cols(N(x, 'plot')) : [ys[0].map((_, i) => i + 1)];
-    ys.forEach((yy, i) => addSeries(I, xs[Math.min(i, xs.length - 1)], yy, style, { width }));
+    ys.forEach((yy, i) => {
+      const st = parseStyle(style);
+      ax.series.push({ x: xs[Math.min(i, xs.length - 1)], y: yy, color: color || st.color || COLORS[ax.series.length % COLORS.length], line: st.line, marker: st.marker, width, kind: opts.kind, name: names });
+    });
   }
-  f.hold = saveHold;
-  I.io.figure(f);
+  if (ax.series.some(s => s.name)) ax.legend = ax.series.map(s => s.name || '');
+  redraw(I);
 }
 B.plot = (args, n, ctx) => plotArgs(args, ctx.I);
 B.semilogy = (args, n, ctx) => plotArgs(args, ctx.I, { y: true });
 B.semilogx = (args, n, ctx) => plotArgs(args, ctx.I, { x: true });
 B.loglog = (args, n, ctx) => plotArgs(args, ctx.I, { x: true, y: true });
-B.stem = B.plot; B.stairs = B.plot; B.bar = B.plot; B.scatter = (args, n, ctx) => plotArgs([args[0], args[1], str('o')], ctx.I);
+B.stem = (args, n, ctx) => plotArgs([...args.filter(a => !isStr(a)), str('o')], ctx.I, { kind: 'stem' });
+B.stairs = (args, n, ctx) => plotArgs(args, ctx.I, { kind: 'stairs' });
+B.bar = (args, n, ctx) => plotArgs(args, ctx.I, { kind: 'bar' });
+B.area = B.plot;
+B.scatter = (args, n, ctx) => plotArgs([args[0], args[1], str('o')], ctx.I);
+B.errorbar = (args, n, ctx) => plotArgs(args.slice(0, 2), ctx.I);
 B.fplot = B.ezplot = async (args, n, ctx) => {
   const f = isStr(args[0]) ? await ctx.I.evalExprText(`@(x) ${toStr(args[0])}`, ctx.ws) : args[0];
   const lim = args.length > 1 && !isStr(args[1]) ? N(args[1], 'fplot') : rowVec([-5, 5]);
@@ -904,20 +936,87 @@ B.fplot = B.ezplot = async (args, n, ctx) => {
   const ys = await fvec(ctx, f, xs, []);
   plotArgs([rowVec(xs), rowVec(ys), ...(args.length > 2 && isStr(args[2]) ? [args[2]] : [])], ctx.I);
 };
-const figSet = (key, val) => (args, n, ctx) => { const f = ctx.I.fig || newFig(ctx.I); f[key] = val(args); ctx.I.io.figure(f); };
-B.title = figSet('title', a => (a.length ? rowsOfStr(a[0]).join(' ') : ''));
-B.xlabel = figSet('xlabel', a => (a.length ? toStr(a[0]) : ''));
-B.ylabel = figSet('ylabel', a => (a.length ? toStr(a[0]) : ''));
+const axSet = (key, val) => (args, n, ctx) => { const ax = curAx(ctx.I); ax[key] = val(args); redraw(ctx.I); };
+B.title = axSet('title', a => (a.length ? (a[0].type === 'cell' ? a[0].d.map(toStr) : rowsOfStr(a[0])).join(' ') : ''));
+B.xlabel = axSet('xlabel', a => (a.length ? toStr(a[0]) : ''));
+B.ylabel = axSet('ylabel', a => (a.length ? toStr(a[0]) : ''));
 B.zlabel = () => {};
-B.legend = figSet('legend', a => (a.length && a[0].type === 'cell' ? a[0].d.map(toStr) : a.filter(isStr).map(toStr).filter(s => !/^(location|northeast|northwest|southeast|southwest|best|off|show)$/i.test(s))));
-B.grid = figSet('grid', a => !a.length || toStr(a[0]) !== 'off');
-B.box = () => {};
-B.hold = (args, n, ctx) => { const f = ctx.I.fig || newFig(ctx.I); const w = args.length ? toStr(args[0]) : (f.hold ? 'off' : 'on'); f.hold = w === 'on' || w === 'all'; };
-B.axis = (args, n, ctx) => { const f = ctx.I.fig || newFig(ctx.I); if (args.length && !isStr(args[0])) f.axis = Array.from(N(args[0], 'axis').re); else if (args.length && /auto/.test(toStr(args[0]))) f.axis = null; else if (args.length && /equal|square/.test(toStr(args[0]))) f.equal = true; ctx.I.io.figure(f); };
-B.xlim = (args, n, ctx) => { const f = ctx.I.fig || newFig(ctx.I); const v = N(args[0], 'xlim').re; f.axis = [v[0], v[1], ...(f.axis ? f.axis.slice(2) : [NaN, NaN])]; ctx.I.io.figure(f); };
-B.ylim = (args, n, ctx) => { const f = ctx.I.fig || newFig(ctx.I); const v = N(args[0], 'ylim').re; f.axis = [...(f.axis ? f.axis.slice(0, 2) : [NaN, NaN]), v[0], v[1]]; ctx.I.io.figure(f); };
-B.subplot = () => {};
-B.clf = (args, n, ctx) => { newFig(ctx.I); ctx.I.io.figure(ctx.I.fig); };
+B.legend = axSet('legend', a => (a.length && a[0].type === 'cell' ? a[0].d.map(toStr) : a.filter(isStr).map(toStr).filter(s => !/^(location|northeast|northwest|southeast|southwest|best|off|show|boxoff|orientation|horizontal|vertical)$/i.test(s))));
+B.grid = axSet('grid', a => !a.length || toStr(a[0]) !== 'off');
+B.hold = (args, n, ctx) => { const ax = curAx(ctx.I); const w = args.length ? toStr(args[0]) : (ax.hold ? 'off' : 'on'); ax.hold = w === 'on' || w === 'all'; };
+B.ishold = (args, n, ctx) => bool(curAx(ctx.I).hold);
+B.axis = (args, n, ctx) => { const ax = curAx(ctx.I); if (args.length && !isStr(args[0])) ax.axis = Array.from(N(args[0], 'axis').re); else if (args.length && /auto/.test(toStr(args[0]))) ax.axis = null; else if (args.length && /equal|square/.test(toStr(args[0]))) ax.equal = true; redraw(ctx.I); };
+B.xlim = (args, n, ctx) => { const ax = curAx(ctx.I); const v = N(args[0], 'xlim').re; ax.axis = [v[0], v[1], ...(ax.axis ? ax.axis.slice(2) : [NaN, NaN])]; redraw(ctx.I); };
+B.ylim = (args, n, ctx) => { const ax = curAx(ctx.I); const v = N(args[0], 'ylim').re; ax.axis = [...(ax.axis ? ax.axis.slice(0, 2) : [NaN, NaN]), v[0], v[1]]; redraw(ctx.I); };
+B.subplot = (args, n, ctx) => {
+  let m, c, p;
+  if (args.length === 1) { const d = String(S(args[0], 'subplot')); [m, c, p] = [+d[0], +d[1], [+d[2]]]; }
+  else { m = S(args[0], 'subplot'); c = S(args[1], 'subplot'); p = Array.from(N(args[2], 'subplot').re); }
+  if (!(m >= 1 && c >= 1) || p.some(x => x < 1 || x > m * c)) throw new MError('subplot: the position is outside the grid.');
+  const f = getFig(ctx.I);
+  if (f.rows !== m || f.cols !== c) { f.rows = m; f.cols = c; f.axes = new Map(); }
+  const lo = Math.min(...p), hi = Math.max(...p), cells = [];
+  const r0 = Math.floor((lo - 1) / c), c0 = (lo - 1) % c, r1 = Math.floor((hi - 1) / c), c1 = (hi - 1) % c;
+  for (let r = r0; r <= r1; r++) for (let q = Math.min(c0, c1); q <= Math.max(c0, c1); q++) cells.push(r * c + q + 1);
+  const key = cells.join(',');
+  if (!f.axes.has(key)) f.axes.set(key, newAxes(cells));
+  f.cur = key; redraw(ctx.I);
+};
+B.figure = (args, n, ctx) => { const F = figs(ctx.I); const id = args.length && !isStr(args[0]) ? S(args[0], 'figure') : (F.size ? Math.max(...F.keys()) + 1 : 1); getFig(ctx.I, id); redraw(ctx.I); if (n > 0) return num(id); };
+B.gcf = (args, n, ctx) => num(getFig(ctx.I).id);
+B.gca = (args, n, ctx) => num(getFig(ctx.I).id);
+B.clf = (args, n, ctx) => { const f = getFig(ctx.I); f.rows = f.cols = 1; f.axes = new Map([['1', newAxes([1])]]); f.cur = '1'; redraw(ctx.I); };
+B.cla = (args, n, ctx) => { const ax = curAx(ctx.I); Object.assign(ax, newAxes(ax.cells)); redraw(ctx.I); };
+B.close = (args, n, ctx) => {
+  const F = figs(ctx.I); const w = args.length ? (isStr(args[0]) ? toStr(args[0]) : S(args[0], 'close')) : ctx.I.cur;
+  if (w === 'all') F.clear(); else F.delete(typeof w === 'string' ? +w : w);
+  ctx.I.cur = F.size ? Math.max(...F.keys()) : undefined; redraw(ctx.I);
+};
+B.saveas = B.exportgraphics = async (args, n, ctx) => {
+  const name = toStr(args.find((a, k) => k > 0 && isStr(a)) || str('figure.png'));
+  ctx.I.io.savePng && ctx.I.io.savePng(/\.png$/i.test(name) ? name : name.replace(/\.\w+$/, '') + '.png');
+};
+B.print = async (args, n, ctx) => { const names = args.filter(isStr).map(toStr).filter(s => !s.startsWith('-')); ctx.I.io.savePng && ctx.I.io.savePng((names[0] || 'figure').replace(/\.\w+$/, '') + '.png'); };
 B.text = B.gtext = B.annotation = () => {};
-B.set = B.gca = B.gcf = () => {};
+B.set = B.box = B.colorbar = B.colormap = B.shading = B.view = B.drawnow = B.refresh = () => {};
 export { fmtG };
+
+/* ---------- the multiprecision mode ---------- */
+async function loadMP(ctx) {
+  if (!ctx.I.mp) { const M = await import('./mp.js'); O.setMP(M); ctx.I.mp = M; }
+  return ctx.I.mp;
+}
+B.digits = async (args, nout, ctx) => {
+  if (!args.length) { const d = ctx.I.mp ? ctx.I.mp.state.digits : 0; if (nout > 0) return num(d); ctx.out(d ? `Digits = ${d}\n` : 'Digits = 0  (IEEE double, as MATLAB)\n'); return; }
+  const w = isStr(args[0]) ? toStr(args[0]) : null;
+  const n = w === null ? S(args[0], 'digits') : w === 'off' || w === 'double' ? 0 : +w;
+  if (!(n === 0 || (Number.isInteger(n) && n >= 4 && n <= 1000))) throw new MError('digits: give a number of digits from 4 to 1000, or 0 for IEEE double.');
+  const M = n ? await loadMP(ctx) : ctx.I.mp;
+  if (M) M.state.digits = n;
+};
+B.vpa = async (args, nout, ctx) => {
+  const M = await loadMP(ctx); const A = N(args[0], 'vpa');
+  if (args.length > 1) { const old = M.state.digits; M.state.digits = S(args[1], 'vpa'); try { return M.toMP(A); } finally { M.state.digits = old; } }
+  return M.toMP(A);
+};
+for (const name of ['sqrt', 'exp', 'log', 'log10', 'log2', 'sin', 'cos', 'tan', 'atan', 'asin', 'acos', 'sinh', 'cosh', 'tanh', 'abs', 'floor', 'ceil', 'fix', 'round', 'sign']) {
+  const f = B[name];
+  B[name] = (args, nout, ctx) => { const A = args[0]; if (A && A.mp && args.length === 1 && ctx && ctx.I.mp) { const r = ctx.I.mp.f1(name, A); if (r) return r; } return f(args, nout, ctx); };
+}
+for (const name of ['sum', 'prod', 'mean']) {
+  const f = B[name];
+  B[name] = (args, nout, ctx) => { const A = args[0]; if (A && A.mp && ctx && ctx.I.mp) { const r = ctx.I.mp.reduce(name, A, args.length > 1 ? S(args[1], name) : 0); if (r) return r; } return f(args, nout, ctx); };
+}
+{ const f = B.det; B.det = (args, nout, ctx) => { const A = args[0]; if (A && A.mp && ctx && ctx.I.mp && A.r === A.c && A.n) return ctx.I.mp.det(A); return f(args, nout, ctx); }; }
+
+/* ---------- the APL tab: apl('expr') evaluates APL; apl('name', value) sets an APL variable ---------- */
+B.apl = async (args, nout, ctx) => {
+  const Br = await import('../apl/bridge.js'), A = Br.aplInterp();
+  if (!args.length || !isStr(args[0])) throw new MError("apl: give APL as text, e.g. apl('+/⍳10')");
+  const text = toStr(args[0]);
+  if (args.length > 1) { if (!/^[A-Za-z_∆⍙][A-Za-z0-9_∆⍙]*$/.test(text)) throw new MError('apl: the first argument must be an APL name.'); A.root.vars.set(text, { k: 'A', v: Br.toApl(args[1]) }); return; }
+  let r;
+  try { r = A.executeText(text, { frame: null, ns: A.root }); } catch (e) { throw new MError('APL: ' + (e.message || String(e)).split('\n')[0]); }
+  if (!r || !r.v || r.v.k !== 'A') { if (nout > 0) throw new MError('apl: the expression gave no array.'); return; }
+  return Br.toMatlab(r.v.v);
+};

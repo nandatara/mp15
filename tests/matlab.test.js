@@ -74,3 +74,45 @@ test('matlab: polynomials, roots, eigenvalues, fzero, interpolation', async () =
   const out = await S.run('w = sqrt(-4), q = roots([1 0 1])');
   assert.equal(out, 'w =\n\n   0 + 2i\n\nq =\n\n   0 + 1i\n   0 - 1i\n\n');
 });
+
+test('matlab: digits(n) runs programs in decimal arithmetic', async () => {
+  const S = session();
+  const out = await S.run("digits(50); x = 1/3, z = 1 - cos(1e-8);\nA = [4 -2 1; 3 6 -4; 2 1 8]; b = [12; -25; 32]; s = A\\b; d = det(A);\nfprintf('%.40f\\n', sqrt(2)); t = 0:0.1:0.3; k = sum(t); digits(0); w = 1 - cos(1e-8);");
+  assert.match(out, /^x =\n\n   0\.33333333333333333333333333333333333333333333333333\n\n1\.4142135623730950488016887242096980785697\n$/);
+  assert.equal(S.I.base.vars.get('z').mp[0].toExponential().slice(0, 20), '4.999999999999999958');   // toString differs between decimal.js settings
+  assert.deepEqual(S.vec('s'), [1, -2, 4]); assert.equal(S.num('d'), 263);
+  assert.equal(S.I.base.vars.get('k').mp[0].toString(), '0.6');     // exact in decimal, unlike double
+  assert.equal(S.num('w'), 0);                                       // back in double: the cancellation is total
+});
+
+test('matlab: subplot and several figures', async () => {
+  const S = session();
+  await S.run("x = 0:0.1:1; subplot(2,1,1); plot(x, x.^2); title('a'); subplot(2,1,2); stem(x, x); figure; plot(1:3); figure(5); bar([3 1 2]); close(2)");
+  const F = S.I.figs;
+  assert.deepEqual([...F.keys()], [1, 5]); assert.equal(S.I.cur, 5);
+  assert.deepEqual([F.get(1).rows, F.get(1).cols, [...F.get(1).axes.keys()].join(' ')], [2, 1, '1 2']);
+  assert.equal(F.get(1).axes.get('1').title, 'a'); assert.equal(F.get(1).axes.get('2').series[0].kind, 'stem');
+});
+
+test('matlab: errors point at the file and line; text pasted from a PDF works', async () => {
+  const S = session();
+  await assert.rejects(S.run('romberg(@(x) undefinedName + x, 0, 1)'), e => e.loc && e.loc.file === 'romberg' && e.where.map(w => w.name).join(' ') === 'trap romberg');
+  await S.run('x = 0:3; y = [-5 -6 -1 16]; s = sprintf(’%d’, y(2)) ;');
+  assert.equal(String.fromCharCode(...S.vec('s')), '-6');
+});
+
+test('matlab ↔ apl: apl() from MATLAB and ⎕MATLAB from APL', async () => {
+  const Br = await import('../js/apl/bridge.js');
+  const S = session();
+  Br.registerMatlab(() => S.I);
+  await S.run("v = apl('+/⍳100'); M = apl('2 3⍴⍳6'); apl('Q', [1 2 3; 4 5 6]); r = apl('+/Q'); c = apl('(1 2)(''ab'')');");
+  assert.equal(S.num('v'), 5050);
+  assert.deepEqual([S.I.base.vars.get('M').r, S.I.base.vars.get('M').c, ...S.vec('M')], [2, 3, 1, 4, 2, 5, 3, 6]);
+  assert.deepEqual(S.vec('r'), [6, 15]);
+  assert.equal(S.I.base.vars.get('c').type, 'cell');
+  const A = Br.aplInterp();
+  await S.run('P = [1 2; 3 4];');
+  assert.deepEqual(A.session("×/⎕MATLAB 'P'"), ['2 12']);
+  A.session("'Z' ⎕MATLAB 10×⍳3");
+  assert.deepEqual(S.vec('Z'), [10, 20, 30]);
+});

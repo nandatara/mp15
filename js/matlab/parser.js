@@ -30,7 +30,7 @@ export function lex(src) {
     // numbers
     const nm = /^(\d+\.?\d*(?:[eEdD][+-]?\d+)?|\.\d+(?:[eEdD][+-]?\d+)?)([ij](?![A-Za-z0-9_]))?/.exec(src.slice(i));
     if (nm && !(ch === '.' && !/\d/.test(src[i + 1] || ''))) {
-      T.push({ k: 'num', v: parseFloat(nm[1].replace(/[dD]/, 'e')), imag: !!nm[2], line, sp }); i += nm[0].length; continue;
+      T.push({ k: 'num', v: parseFloat(nm[1].replace(/[dD]/, 'e')), raw: nm[1], imag: !!nm[2], line, sp }); i += nm[0].length; continue;
     }
     if (/[A-Za-z_]/.test(ch)) {
       const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i))[0];
@@ -131,7 +131,7 @@ export function parse(src, file = '') {
   }
   function primary() {
     const t = T[p];
-    if (t.k === 'num') { p++; return { t: 'num', v: t.v, imag: t.imag }; }
+    if (t.k === 'num') { p++; return { t: 'num', v: t.v, raw: t.raw, imag: t.imag }; }
     if (t.k === 'str') { p++; return { t: 'str', v: t.v }; }
     if (t.k === 'id') { p++; return { t: 'id', name: t.v, line: t.line }; }
     if (t.k === 'kw' && t.v === 'end' && allowEnd) { p++; return { t: 'end' }; }
@@ -180,6 +180,7 @@ export function parse(src, file = '') {
   }
   function endKw() { if (at('kw') && ENDS.has(T[p].v)) { p++; return; } err("expected 'end'."); }
   function terminator(s) {
+    if (file) s.file = file;
     // a statement ends at ; , or a new line; ';' silences it
     if (isOp(';')) { s.quiet = true; p++; }
     else if (isOp(',') || at('nl')) p++;

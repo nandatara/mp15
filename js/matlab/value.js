@@ -44,12 +44,14 @@ export function truth(v) {                        // if/while: all elements nonz
   for (let k = 0; k < v.n; k++) { if (v.re[k] === 0 && !(v.im && v.im[k] !== 0)) return false; if (Number.isNaN(v.re[k])) throw new MError("NaN's cannot be converted to logicals."); }
   return true;
 }
-export function copyMat(m) { const o = new Mat(m.r, m.c, m.re.slice(), m.im ? m.im.slice() : null); o.char = m.char; o.logical = m.logical; return o; }
+export function copyMat(m) { const o = new Mat(m.r, m.c, m.re.slice(), m.im ? m.im.slice() : null); o.char = m.char; o.logical = m.logical; if (m.mp) o.mp = m.mp.slice(); return o; }
 export function dropIm(m) { if (m.im && m.im.every(x => x === 0)) m.im = null; return m; }
 export const className = v => v.type === 'cell' ? 'cell' : v.type === 'fh' ? 'function_handle' : v.type === 'struct' ? 'struct' : v.char ? 'char' : v.logical ? 'logical' : 'double';
 
 /* ---------------- display, as MATLAB's format short / long, loose / compact ---------------- */
 export const fmt = { long: false, compact: false };
+let mpText = null;                                   // set by mp.js: the text of a decimal value
+export const setMpText = f => { mpText = f; };
 
 const isInt = x => Number.isFinite(x) && Math.floor(x) === x;
 function special(x) { return Number.isNaN(x) ? 'NaN' : x > 0 ? 'Inf' : '-Inf'; }
@@ -82,10 +84,11 @@ export function displayLines(v) {
   if (!v.n) return [v.char ? `    ''` : '     []'];
   if (v.char) return rowsOfStr(v).map(s => `    '${s}'`);
   if (v.im) return complexLines(v);
+  if (v.mp && mpText) return mpLines(v);
   return realLines(v);
 }
 function inline(x) {
-  if (x.type === 'num') { if (x.char) return `'${toStr(x)}'`; if (x.n === 1) return x.im ? cplxText(x.re[0], x.im[0]) : scalarText(x.re[0]); return `[${x.r}×${x.c} ${className(x)}]`; }
+  if (x.type === 'num') { if (x.char) return `'${toStr(x)}'`; if (x.n === 1 && x.mp && mpText) return mpText(x.mp[0]); if (x.n === 1) return x.im ? cplxText(x.re[0], x.im[0]) : scalarText(x.re[0]); return `[${x.r}×${x.c} ${className(x)}]`; }
   if (x.type === 'fh') return handleText(x);
   if (x.type === 'cell') return `{${x.r}×${x.c} cell}`;
   return '[1×1 struct]';
@@ -125,6 +128,13 @@ function realLines(v) {
     for (let i = 0; i < v.r; i++) { let s = ''; for (let j = c0; j < c1; j++) s += cells[i + j * v.r].padStart(width); lines.push(s); }
     if (c1 < v.c) lines.push('');
   }
+  return lines;
+}
+function mpLines(v) {
+  const cells = v.mp.map(mpText);
+  if (v.n === 1) return ['   ' + cells[0]];
+  const w = Math.max(...cells.map(c => c.length)) + 3, lines = [];
+  for (let i = 0; i < v.r; i++) { let s = ''; for (let j = 0; j < v.c; j++) s += cells[i + j * v.r].padStart(w); lines.push(s); }
   return lines;
 }
 function complexLines(v) {

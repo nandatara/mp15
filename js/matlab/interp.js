@@ -59,6 +59,7 @@ export class Interp {
       if (e instanceof MError) {
         e.where = e.where || []; e.frames = e.frames || new Set();
         if (ws.name && !e.frames.has(ws)) { e.frames.add(ws); e.where.push({ name: ws.name, line: s.line }); }
+        if (!e.loc && s.file) e.loc = { file: s.file.replace(/\.m$/, ''), line: s.line };    // where the editor should go
       }
       throw e;
     }
@@ -110,7 +111,7 @@ export class Interp {
         const cols = V.type === 'num' || V.type === 'cell' ? (V.n ? V.c : 0) : 1;
         for (let j = 0; j < cols; j++) {
           let x;
-          if (V.type === 'num') { if (V.r === 1) { x = new Mat(1, 1); x.re[0] = V.re[j]; if (V.im) x.im = new Float64Array([V.im[j]]); x.char = V.char; x.logical = V.logical; } else x = O.indexGet(V, [':', num(j + 1)]); }
+          if (V.type === 'num') { if (V.r === 1) { x = new Mat(1, 1); x.re[0] = V.re[j]; if (V.im) x.im = new Float64Array([V.im[j]]); if (V.mp) x.mp = [V.mp[j]]; x.char = V.char; x.logical = V.logical; } else x = O.indexGet(V, [':', num(j + 1)]); }
           else if (V.type === 'cell') x = O.indexGet(V, [':', num(j + 1)]);
           else x = V;
           this.setVar(ws, s.v, x);
@@ -207,7 +208,7 @@ export class Interp {
   /** evaluate, giving a list of values (a function's outputs, or c{:}) */
   async multi(e, ws, nout) {
     switch (e.t) {
-      case 'num': return [e.imag ? cplx(0, e.v) : num(e.v)];
+      case 'num': return [e.imag ? cplx(0, e.v) : this.mp && this.mp.state.digits ? this.mp.scalar(e.raw || String(e.v)) : num(e.v)];
       case 'str': return [str(e.v)];
       case 'paren': return [await this.value(e.e, ws)];
       case 'end': {
@@ -241,7 +242,9 @@ export class Interp {
       case 'oror': { const a = await this.value(e.a, ws); if (logicalScalar(a, '||')) return [bool(true)]; return [bool(logicalScalar(await this.value(e.b, ws), '||'))]; }
       case 'andand': { const a = await this.value(e.a, ws); if (!logicalScalar(a, '&&')) return [bool(false)]; return [bool(logicalScalar(await this.value(e.b, ws), '&&'))]; }
       case 'range': {
-        const a = scalarOf(await this.value(e.a, ws)), b = scalarOf(await this.value(e.b, ws)), s = e.s ? scalarOf(await this.value(e.s, ws)) : 1;
+        const A = await this.value(e.a, ws), Bv = await this.value(e.b, ws), Sv = e.s ? await this.value(e.s, ws) : null;
+        if (this.mp && (A.mp || Bv.mp || (Sv && Sv.mp))) { scalarOf(A); scalarOf(Bv); return [this.mp.range(dOf(A), Sv ? dOf(Sv) : 1, dOf(Bv))]; }
+        const a = scalarOf(A), b = scalarOf(Bv), s = Sv ? scalarOf(Sv) : 1;
         return [O.colonRange(a, s, b)];
       }
       case 'call': return this.callOrIndex(e, ws, nout);
@@ -398,6 +401,7 @@ export class Interp {
 }
 Interp.prototype.ticks = 0;
 
+function dOf(v) { return v.mp ? v.mp[0] : v.re[0]; }
 function scalarOf(v) { if (v.type !== 'num' || !v.n) throw new MError('Colon operands must be real scalars.'); return v.re[0]; }
 function logicalScalar(v, op) {
   if (v.type !== 'num' || v.n !== 1) throw new MError(`Operands to the ${op} operator must be convertible to logical scalar values.`);

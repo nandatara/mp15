@@ -1,6 +1,6 @@
 # Calculator+ — TODO for next time
 
-Status on 21 December 2026: phases 1–11a done, 166 tests passing. New: the MATLAB tab (phase 11a).
+Status on 21 December 2026: phases 1–11b done, 170 tests passing. New: the MATLAB tab (11a) and its editor, figures, digits(n) and APL bridge (11b).
 The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātupāṭha browser, and the Aṣṭādhyāyī with page images and commentaries.
 
 ## Waiting for your input
@@ -16,8 +16,9 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 
 ## MATLAB tab (phase 11)
 - [ ] Run your Chapra 5th-edition M-files against the book's worked examples; report anything that fails or prints differently.
-- [ ] 11b, as needed by those files: complex `\` and `inv`, eigenvectors of complex eigenvalues, `spline` pp-form and `ppval`, `quiver`/`subplot`/`bar` drawn properly, `meshgrid` and 3-D plots, `fminsearch`, `ode23s`/`ode15s`.
-- [ ] Optional multiprecision mode (`digits(50)`) using the calculator's decimal arithmetic, to show round-off.
+- [x] 11b: editor line numbers and error jump; `%%` sections; `subplot`, `figure(n)`, `stem/bar/stairs`; Save PNG and session; `digits(n)`; the APL bridge.
+- [ ] Next, as your files need them: complex `\` and `inv`, eigenvectors of complex eigenvalues, `spline` pp-form and `ppval`, `quiver`, `meshgrid` and 3-D plots, `fminsearch`, `ode23s`/`ode15s`.
+- [ ] Multiprecision: more functions in decimal (`polyval`, `norm`, `roots` …); elementary functions on the decimal path with complex results.
 - [ ] Dhātupāṭha: the full JSON (now 1,396 entries, ~600 to go) — build `Dhatu.apln` from the JSON alone.
 
 ## Sanskrit engine
