@@ -1,0 +1,46 @@
+/* The Dictionary tab (js/ui/dict-ui.js): the Sanskrit Dictionary and Lexicon in one search box. */
+.dict { --paper: #f7f5f0; --ink: #24211d; --mute: #6c665e; --rule: #dcd6cc; --acc: #1d4f7a; --acc2: #9a3412; --soft: #e6eef6;
+  background: #fff; color: var(--ink); border-radius: 10px; padding: 14px 18px 20px; font: 15.5px/1.5 Georgia, 'Noto Serif', serif; min-height: 60vh; }
+.dict .dbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.dict .dlangs { display: flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.dict .dlangs button { border: 0; background: #fff; padding: 6px 12px; font: 600 13px Inter, system-ui, sans-serif; color: var(--mute); cursor: pointer; }
+.dict .dlangs button + button { border-left: 1px solid var(--rule); }
+.dict .dlangs button[aria-pressed="true"] { background: var(--acc); color: #fff; }
+.dict .dlangs button[data-l="sa"][aria-pressed="true"] { background: var(--acc2); }
+.dict .ddir { border: 1px solid var(--rule); background: #fff; border-radius: 8px; padding: 6px 12px; font: 500 13px Inter, system-ui, sans-serif; cursor: pointer; color: var(--ink); }
+.dict .dsearch { position: relative; max-width: 620px; }
+.dict #dQ { width: 100%; box-sizing: border-box; padding: 9px 12px; font-size: 17px; border: 1.5px solid var(--rule); border-radius: 9px; background: var(--paper); outline: none; color: var(--ink); }
+.dict #dQ:focus { border-color: var(--acc); background: #fff; }
+.dict #dSugg { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 3px); margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid var(--rule); border-radius: 9px; box-shadow: 0 8px 20px rgba(0,0,0,.08); }
+.dict #dSugg li { padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+.dict #dSugg li:hover { background: var(--soft); }
+.dict .dout { margin-top: 14px; }
+.dict a { color: var(--acc); }
+.dict .dhint, .dict .dsmall { font: 14px Inter, system-ui, sans-serif; color: var(--mute); }
+.dict .derr { color: #9b1c1c; font: 14px Inter, system-ui, sans-serif; }
+.dict .dhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--rule); padding-bottom: 6px; margin-bottom: 10px; }
+.dict .dhead h2 { margin: 0; font-size: 28px; font-weight: 600; color: var(--ink); }
+.dict .dsub { font: 600 12px Inter, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+.dict .dext { margin-left: auto; font: 13px Inter, system-ui, sans-serif; }
+.dict .dacts { font: 14px Inter, system-ui, sans-serif; margin: 0 0 10px; }
+.dict .dform { background: var(--soft); border-radius: 9px; padding: 8px 12px; margin-bottom: 10px; }
+.dict .dent { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
+.dict .dent h3 { margin: 0 0 4px; font: 600 14px Inter, system-ui, sans-serif; color: var(--acc2); }
+.dict .dent h3 small { color: var(--mute); font-weight: 400; }
+.dict .dent p { margin: 4px 0; }
+.dict .deh { margin-bottom: 4px; }
+.dict .dpos { font: 600 11px Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: #fff; background: var(--acc); border-radius: 4px; padding: 1px 6px; }
+.dict .dipa { color: var(--mute); margin-left: 6px; font-family: 'Segoe UI', 'Lucida Sans Unicode', sans-serif; font-size: 14px; }
+.dict .dplay { border: 1px solid var(--rule); background: #fff; border-radius: 999px; width: 26px; height: 26px; cursor: pointer; color: var(--acc); font-size: 11px; }
+.dict ol { margin: 4px 0; padding-left: 22px; }
+.dict .dpar { list-style: none; margin-left: -22px; color: var(--mute); font-style: italic; }
+.dict .dtag { font: 11.5px Inter, system-ui, sans-serif; color: var(--mute); border: 1px solid var(--rule); border-radius: 4px; padding: 0 4px; margin-right: 4px; }
+.dict .dex { font-size: 14px; color: #444; margin-left: 4px; }
+.dict details summary { cursor: pointer; font: 500 13px Inter, system-ui, sans-serif; color: var(--acc); margin-top: 4px; }
+.dict .dforms { display: grid; grid-template-columns: minmax(140px, max-content) 1fr; gap: 1px 14px; font-size: 14px; margin: 6px 0 0; }
+.dict .dforms dt { font: 12.5px Inter, system-ui, sans-serif; color: var(--mute); }
+.dict .dforms dd { margin: 0; }
+.dict .dtr { border-bottom: 1px solid var(--rule); padding: 6px 0; }
+.dict .dsense { font: 13.5px Inter, system-ui, sans-serif; color: var(--mute); }
+.dict .dws { font-size: 17px; margin-top: 2px; }
+.dict .dws small, .dict .dtr small { font: 11.5px Inter, system-ui, sans-serif; color: var(--mute); }

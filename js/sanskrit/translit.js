@@ -33,3 +33,24 @@ export const slpToIast = s => [...s].map(c => IAST[c] ?? c).join('');
 export const devaToIast = w => slpToIast(devaToSlp(w));
 /** fold IAST to plain lower-case ASCII, for searching without diacritics */
 export const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ʼ/g, "'").toLowerCase();
+
+/** IAST (or ISO 15919) → SLP1, for typed searches */
+const FROM_IAST = [['ai', 'E'], ['au', 'O'], ['kh', 'K'], ['gh', 'G'], ['ch', 'C'], ['jh', 'J'], ['ṭh', 'W'], ['ḍh', 'Q'], ['th', 'T'], ['dh', 'D'], ['ph', 'P'], ['bh', 'B'],
+  ['ā', 'A'], ['ī', 'I'], ['ū', 'U'], ['ṛ', 'f'], ['ṝ', 'F'], ['ḷ', 'x'], ['ḹ', 'X'], ['ṅ', 'N'], ['ñ', 'Y'], ['ṭ', 'w'], ['ḍ', 'q'], ['ṇ', 'R'], ['ś', 'S'], ['ṣ', 'z'],
+  ['ṃ', 'M'], ['ṁ', 'M'], ['ḥ', 'H'], ['r̥', 'f'], ['l̥', 'x']];
+export function iastToSlp(s) {
+  s = s.normalize('NFC').toLowerCase();
+  let o = '';
+  for (let i = 0; i < s.length;) {
+    const p = FROM_IAST.find(([a]) => s.startsWith(a, i));
+    if (p) { o += p[1]; i += p[0].length; } else { o += s[i]; i++; }
+  }
+  return o;
+}
+/** what a search box holds, as SLP1: Devanagari, IAST, or SLP1 itself */
+export function toSlp(s) {
+  s = s.trim();
+  if (/[\u0900-\u097F]/.test(s)) return devaToSlp(s).replace(/[।॥\s]+/g, '');
+  if (/[āīūṛṝḷḹṅñṭḍṇśṣṃṁḥ]/i.test(s.normalize('NFC'))) return iastToSlp(s);
+  return s;
+}

@@ -30,17 +30,40 @@ export async function lookup(slp) {
   const s = normSlp(slp), key = loose(s);
   const [I, cat] = await Promise.all([getJSON(`${DATA}/index/sa.json`), getJSON(`${DATA}/catalog.json`)]);
   const rows = await getJSON(`${DATA}/index/sa-${shardOf(I.first, key)}.json`);
-  const row = rows.find(r => r[0] === s);
+  const row = rows.find(r => r[0] === s) || rows.find(r => loose(r[0]) === key);     // rama finds rAma
   if (!row) return null;
   const refs = Object.fromEntries(row[2].split('|').map(p => { const [c, ids] = p.split(':'); return [c, ids.split(',')]; }));
   const code = PREFER.find(c => refs[c]), d = code && cat.dicts.find(x => x.code === code);
   let gloss = null;
   if (d) {
-    const n = +refs[code][0]; let lo = 0, hi = d.starts.length - 1, k = 0;
-    while (lo <= hi) { const m = (lo + hi) >> 1; if (d.starts[m] <= n) { k = m; lo = m + 1; } else hi = m - 1; }
-    const e = (await getJSON(`${DATA}/text/${code}/${k}.json`))[refs[code][0]];
-    const t = String(Array.isArray(e) ? e[0] : e ?? '').replace(/<[^>]+>/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/--\d+/g, ' ').replace(/\s?--(?=\S)/g, ' — ').replace(/\s+/g, ' ').trim();
+    const t = await entryText(d, refs[code][0]);
     if (t) gloss = { code, name: d.name, text: t.length > 320 ? t.slice(0, 320).replace(/\s\S*$/, '') + ' …' : t };
   }
-  return { slp: s, deva: row[1], dicts: Object.keys(refs).length, gloss, url: skdUrl(s) };
+  return { slp: row[0], deva: row[1], dicts: Object.keys(refs).length, gloss, url: skdUrl(row[0]), refs, cat };
 }
+
+/** the plain text of one entry of dictionary d */
+async function entryText(d, id) {
+  const n = +id; let lo = 0, hi = d.starts.length - 1, k = 0;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (d.starts[m] <= n) { k = m; lo = m + 1; } else hi = m - 1; }
+  const e = (await getJSON(`${DATA}/text/${d.code}/${k}.json`))[id];
+  if (e && e.k === 'kosa') return `${e.a ? e.a + ': ' : ''}${(e.s || []).join(', ')}`;
+  return String(Array.isArray(e) ? e[0] : e ?? '').replace(/<[^>]+>/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/--\d+/g, ' ').replace(/\s?--(?=\S)/g, ' — ').replace(/\s+/g, ' ').trim();
+}
+
+/** the first entries of a headword in up to `max` dictionaries (Sanskrit–English first): [{code, name, year, texts}] */
+export async function entries(slp, max = 4) {
+  const r = await lookup(slp);
+  if (!r) return null;
+  const codes = [...PREFER.filter(c => r.refs[c]), ...Object.keys(r.refs).filter(c => !PREFER.includes(c))].slice(0, max);
+  const out = await Promise.all(codes.map(async c => {
+    const d = r.cat.dicts.find(x => x.code === c);
+    const texts = await Promise.all(r.refs[c].slice(0, 3).map(id => entryText(d, id)));
+    return { code: c, name: d.name, year: d.year, texts: texts.filter(Boolean) };
+  }));
+  return { ...r, entries: out };
+}
+
+
+/** the roots of the Dhātupāṭha that Calculator+ conjugates: root (SLP1) → [[reference, gaṇa, padas]] */
+export async function roots() { return getJSON(`${DATA}/forms/roots.json`).catch(() => ({})); }
