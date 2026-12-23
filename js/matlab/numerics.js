@@ -1004,6 +1004,15 @@ export function installNumerics(B, G) {
   /* ---- signal processing ---- */
   B.fft = args => fftApply(args, false, 'fft');
   B.ifft = args => fftApply(args, true, 'ifft');
+  // 2-D transforms: along the columns, then along the rows; fft2(X, m, n) pads or truncates to m×n first
+  const fft2Apply = (args, inv, name) => {
+    const X = N(args[0], name), m = args.length > 2 ? S(args[1], name) : X.r, n = args.length > 2 ? S(args[2], name) : X.c;
+    const A = fftApply([X, num(m)], inv, name);
+    const R = O.transpose(fftApply([O.transpose(A, false), num(n)], inv, name), false);
+    return R;
+  };
+  B.fft2 = args => fft2Apply(args, false, 'fft2');
+  B.ifft2 = args => fft2Apply(args, true, 'ifft2');
   B.fftshift = args => { const A = N(args[0], 'fftshift'); return shiftVec(A, Math.floor((A.r === 1 ? A.c : A.r) / 2)); };
   B.ifftshift = args => { const A = N(args[0], 'ifftshift'); return shiftVec(A, -Math.floor((A.r === 1 ? A.c : A.r) / 2)); };
   B.hann = B.hanning = windowFn('hann'); B.hamming = windowFn('hamming'); B.blackman = windowFn('blackman'); B.rectwin = windowFn('rect');

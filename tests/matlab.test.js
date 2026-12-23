@@ -273,3 +273,17 @@ test('matlab 11h: linprog, dct/idct, rms, pdist2, prctile, conv shapes, fzero/fm
     await T.run(name);
   }
 });
+
+test('matlab 11i: fft2/ifft2 (with padding); problem set 4 runs', async () => {
+  const S = session(); S.I.io.figure = () => {};
+  await S.run("A = magic(4) + 0.5i*eye(4); e1 = norm(fft2(A) - fft(fft(A).').'); e2 = norm(ifft2(fft2(A)) - A); P = fft2(rand(3, 5), 4, 8); sp = size(P);" +
+    "N = 16; x = (0:N-1)*2*pi/N; [X, Y] = meshgrid(x); F = fft2(sin(X).*cos(Y)); m = max(abs(F(:)));");
+  assert.ok(S.num('e1') < 1e-13 && S.num('e2') < 1e-13); assert.deepEqual(S.vec('sp'), [4, 8]); near(S.num('m'), 64, 1e-12);   // sin x cos y: four modes of size N^2/4
+  const dir = new URL('../docs/handbooks/matlab/problemset4/', import.meta.url);
+  for (const f of readdirSync(dir).filter(n => /^s4_p\d\d_.*\.m$/.test(n))) {
+    const T = session(); T.I.io.figure = () => {};
+    const name = f.replace(/\.m$/, '');
+    T.I.addFile(name, readFileSync(new URL(f, dir), 'utf8'));
+    await T.run(name);
+  }
+});

@@ -25,7 +25,8 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 - [x] Batch 2 (11g): "Linear Algebra & Krylov Methods", 25 problems in Sections 9–13 with solutions built on the set's `s2_p*.m` programs (`docs/handbooks/matlab/problemset2`), 179 pages. Engine: `gmres`, `bicgstab`, `sprandn`, SVD-based `pinv`; fixed `tril`/`triu`, the `'all'` option; complex `eig` (Hessenberg + shifted QR), and complex `diag`, `det`, `trace`, `sort`, `prod`, `cumsum`/`cumprod`, `dot`, `inv`, `\`.
 - [ ] Complex `svd`, complex eigenvectors.
 - [x] Batch 3 (11h): "Optimization & Stochastic Methods", 25 problems in Sections 14–18 with solutions built on the set's `s3_p*.m` programs (`docs/handbooks/matlab/problemset3`), 225 pages. Engine: new `optim.js` with `linprog` (two-phase simplex), `optimoptions`, `dct`/`idct`, `rms`, `pdist2`, `exprnd`, `prctile`/`quantile`; `histogram`; `conv` 'same'/'valid'; `fzero` and `fminsearch` exitflag/output; `plot(x, Y)` plots the rows of Y when they match x.
-- [ ] Next: primer sections 3–7; batch 4 (the last) of 25 problems.
+- [x] Batch 4 (11i): "ODEs, PDEs, FEM & Spectral Methods", 25 problems in Sections 19–23 with solutions built on the set's `s4_p*.m` programs (`docs/handbooks/matlab/problemset4`); the handbook now has 106 problems, 271 pages. Engine: `fft2`/`ifft2`.
+- [ ] Next: primer sections 3–7 (plotting, scripts and functions, control flow, numerical methods, Calculator+ extras).
 - [ ] Phase 12 idea: PSpice/SPICE — read Probe CSV exports into the MATLAB tab; later an ngspice (WebAssembly) tab for netlists.
 - [ ] Multiprecision: more functions in decimal (`polyval`, `norm`, `roots` …); elementary functions on the decimal path with complex results.
 - [ ] Dhātupāṭha: the full JSON (now 1,396 entries, ~600 to go) — build `Dhatu.apln` from the JSON alone.
