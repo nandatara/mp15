@@ -5,6 +5,11 @@ import { entries as sktEntries, roots as sktRoots, skdUrl } from '../sanskrit/ko
 import { toSlp, slpToIast } from '../sanskrit/translit.js';
 import { LANGS, lookupWord, lookupEnglish, prefix, lexUrl, bare } from '../lexicon/lex.js';
 
+// the Interactive Bhagavad Gita: where a Sanskrit word occurs (data/gita/concordance.json, made by the Gita's
+// tools/build_grammar.py), each occurrence opening that verse's Grammar Lab
+const GITA_URL = 'https://gitatara-extended.netlify.app/';
+let gitaConc = null;
+const concordance = () => gitaConc || (gitaConc = fetch(new URL('../../data/gita/concordance.json', import.meta.url)).then(r => (r.ok ? r.json() : {})).catch(() => ({})));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ALL = { sa: ['Sanskrit', 'संस्कृतम्'], ...LANGS };
 const EX = { sa: ['dharma', 'kṛṣṇa', 'agni', 'jñāna'], fr: ['aller', 'allions', 'yeux'], de: ['gehen', 'ging', 'Häuser'], es: ['ir', 'fue', 'tengo'], ru: ['идти', 'шёл', 'собаки'] };
@@ -84,9 +89,12 @@ export function mountDict(root) {
     const G = /A$|I$|U$/.test(r.slp) ? 'STRI' : 'PUMS';
     const acts = [...rs.map(([ref, , padas]) => `<a href="#skt/conj/${ref}/law/${padas[0]}">Conjugation √${esc(r.deva)} ${esc(ref)}</a>`),
       `<a href="#skt/decl/${encodeURIComponent(r.slp)}/${G}">Declension</a>`];
-    return `<div class="dhead"><h2 lang="sa">${esc(r.deva)}</h2><span class="dsub">${esc(slpToIast(r.slp))}</span>
+    const occ = [...new Map(((await concordance())[r.slp] || []).map(o => [o[0], o])).values()];      // one link per verse
+    const gita = occ.length ? `<p class="dacts">In the Bhagavad Gītā (${occ.length}): ${occ.slice(0, 24).map(([v, w]) =>
+      `<a href="${GITA_URL}#${v.replace(':', '.')}/grammar" target="_blank" rel="noopener" title="${esc(w)}">${v.replace(':', '.')}</a>`).join(' · ')}${occ.length > 24 ? ' …' : ''}</p>` : '';
+    return `${''}<div class="dhead"><h2 lang="sa">${esc(r.deva)}</h2><span class="dsub">${esc(slpToIast(r.slp))}</span>
         <a class="dext" href="${r.url}" target="_blank" rel="noopener">All ${r.dicts} dictionaries ↗</a></div>
-      <p class="dacts">In the Sanskrit tab: ${acts.join(' · ')}</p>
+      <p class="dacts">In the Sanskrit tab: ${acts.join(' · ')}</p>${gita}
       ${r.entries.map(d => `<section class="dent"><h3>${esc(d.name)} <small>${esc(d.year)}</small></h3>${d.texts.map(x => `<p>${esc(x.length > 900 ? x.slice(0, 900).replace(/\s\S*$/, '') + ' …' : x)}</p>`).join('')}</section>`).join('')}`;
   }
 
