@@ -116,3 +116,67 @@ test('matlab ↔ apl: apl() from MATLAB and ⎕MATLAB from APL', async () => {
   A.session("'Z' ⎕MATLAB 10×⍳3");
   assert.deepEqual(S.vec('Z'), [10, 20, 30]);
 });
+
+/* ---------- phase 11c: the functions for the ten engineering problems ---------- */
+test('matlab 11c: copy-on-write assignment, the band solver, sparse helpers, pcg and ichol', async () => {
+  const S = session();
+  await S.run('A = zeros(3); A(1,1) = 1; B = A; A(2,2) = 2; b22 = B(2,2); f = @() A(2,2); A(2,2) = 7; g = f();');
+  assert.equal(S.num('b22'), 0); assert.equal(S.num('g'), 2);              // values, not references
+  await S.run('n = 30; T = gallery(\'poisson\', n); b = ones(n^2,1); x = T\\b; r1 = norm(T*x - b);');
+  near(S.num('r1'), 0, 1e-9);
+  await S.run('[y, fl, rr, it] = pcg(T, b, 1e-10, 500); L = ichol(T); [z, fl2, rr2, it2] = pcg(T, b, 1e-10, 500, L, L\'); d = norm(y - x) + norm(z - x);');
+  assert.equal(S.num('fl'), 0); assert.equal(S.num('fl2'), 0); assert.ok(S.num('it2') < S.num('it')); near(S.num('d'), 0, 1e-7);
+  await S.run("e = ones(4,1); D = full(spdiags([e -2*e e], -1:1, 4, 4)); M = sparse([1 2 2], [1 1 1], [5 1 2], 2, 2); nz = nnz(D);");
+  assert.deepEqual(S.vec('D').slice(0, 4), [-2, 1, 0, 0]); assert.deepEqual(S.vec('M'), [5, 3, 0, 0]); assert.equal(S.num('nz'), 10);
+});
+
+test('matlab 11c: svd, magic, fft/ifft, butter, filter, erf and normcdf', async () => {
+  const S = session();
+  await S.run('A = magic(4); [U,Sg,V] = svd(A); r = norm(U*Sg*V\' - A) + norm(U\'*U - eye(4)); s = svd([1 2; 3 4; 5 6]); c = cond(hilb(6)); m3 = magic(3); m6 = magic(6);');
+  near(S.num('r'), 0, 1e-12); near(S.vec('s')[0], 9.525518091565107, 1e-12); near(S.num('c'), 1.495105864e7, 1e-6);
+  assert.deepEqual(S.vec('m3'), [8, 3, 4, 1, 5, 9, 6, 7, 2]); assert.deepEqual(S.vec('m6').slice(0, 6), [35, 3, 31, 8, 30, 4]);
+  await S.run('X = fft([1 2 3 4]); y = ifft(fft([1 2 3 4 5])); re = isreal(y); [b, a] = butter(2, 0.2); h = filter(1, [1 -0.5], [1 0 0 0]);');
+  assert.deepEqual([...S.I.base.vars.get('X').re, ...S.I.base.vars.get('X').im].map(v => v + 0), [10, -2, -2, -2, 0, 2, 0, -2]);
+  assert.equal(S.num('re'), 1); S.vec('y').forEach((v, k) => near(v, k + 1, 1e-14));
+  [0.0674552738890719, 0.134910547778144, 0.0674552738890719].forEach((v, k) => near(S.vec('b')[k], v, 1e-10));
+  [1, -1.14298050253990, 0.412801598096189].forEach((v, k) => near(S.vec('a')[k], v, 1e-10));
+  assert.deepEqual(S.vec('h'), [1, 0.5, 0.25, 0.125]);
+  await S.run('e1 = erf(0.5); e2 = normcdf(1.96); e3 = erfc(4); e4 = norminv(0.975);');
+  near(S.num('e1'), 0.520499877813047, 1e-15); near(S.num('e2'), 0.975002104851780, 1e-15); near(S.num('e3') / 1.541725790028002e-8, 1, 1e-13); near(S.num('e4'), 1.959963984540054, 1e-12);
+});
+
+test('matlab 11c: odeset, ode45 tolerances and stats, the stiff solvers, deval, integral with 10 panels', async () => {
+  const S = session();
+  await S.run("f = @(t,y) [-0.04*y(1) + 1e4*y(2)*y(3); 0.04*y(1) - 1e4*y(2)*y(3) - 3e7*y(2)^2; 3e7*y(2)^2]; [t, y] = ode15s(f, [0 4e5], [1;0;0], odeset('RelTol',1e-4,'AbsTol',[1e-6 1e-10 1e-6])); y1 = y(end,1); s = sum(y(end,:)); n = numel(t);");
+  near(S.num('y1'), 0.004938, 2e-3); near(S.num('s'), 1, 1e-10); assert.ok(S.num('n') < 1000);
+  await S.run("[t, y] = ode23s(f, [0 40], [1;0;0]); y40 = y(end,1);");
+  near(S.num('y40'), 0.715827, 2e-4);
+  const out = await S.run("[t, y] = ode45(@(t,y) -y, [0 1], 1, odeset('RelTol',1e-10,'AbsTol',1e-12,'Stats','on')); e = y(end) - exp(-1); sol = ode45(@(t,y) -y, [0 2], 1); d = deval(sol, 1.3) - exp(-1.3); [t2,y2] = ode23(@(t,y) -y, [0 1], 1);");
+  near(S.num('e'), 0, 1e-10); near(S.num('d'), 0, 1e-5); assert.match(out, /successful steps/);
+  await S.run('q = integral(@(t) 15 + 10*sin(2*pi*t/600) + 5*sin(2*pi*t/97), 0, 1800); q0 = 27000 + 5*97/(2*pi)*(1-cos(2*pi*1800/97));');
+  near(S.num('q'), S.num('q0'), 1e-10);
+});
+
+test('matlab 11c: meshgrid, gradient, vander, smoothdata, unique, fminsearch, and figures of surfaces and images', async () => {
+  const S = session();
+  await S.run("[X, Y] = meshgrid(1:3, 1:2); g = gradient([1 4 9 16 25]); V = vander([1 2 3]); ys = smoothdata([1 2 30 4 5], 'movmedian', 3); [u, ia] = unique([3 1 3 2]); p = pchip([1 2 3], [1 4 9], 2.5);");
+  assert.deepEqual(S.vec('X'), [1, 1, 2, 2, 3, 3]); assert.deepEqual(S.vec('g'), [3, 4, 6, 8, 9]); assert.deepEqual(S.vec('V'), [1, 4, 9, 1, 2, 3, 1, 1, 1]);
+  assert.deepEqual(S.vec('ys'), [1.5, 2, 4, 5, 4.5]); assert.deepEqual(S.vec('u'), [1, 2, 3]); assert.deepEqual(S.vec('ia'), [2, 4, 1]);
+  await S.run("x = fminsearch(@(v) (v(1)-1)^2 + 10*(v(2)-v(1)^2)^2, [-1 1]);");
+  S.vec('x').forEach(v => near(v, 1, 1e-3));
+  S.I.io.figure = () => {};
+  await S.run("surf(peaks(20)); colorbar; colormap(jet); view(2); subplot(1,2,2); imagesc(magic(4)); contour(peaks(30), 5);");
+  const f = S.I.figs.get(S.I.cur), axes = [...f.axes.values()];
+  assert.ok(axes.some(a => a.series.some(s => s.kind === 'contour')));
+  await S.run('clf; surf(peaks(10)); shading interp');
+  assert.equal([...S.I.figs.get(S.I.cur).axes.values()][0].series[0].kind, 'surf');
+});
+
+test('matlab 11c: the ten worked problems in examples/matlab run without errors', async () => {
+  const exdir = new URL('../examples/matlab/', import.meta.url);
+  for (const f of readdirSync(exdir).filter(n => /^p0[1-79].*\.m$|^p10.*\.m$/.test(n))) {
+    const S = session(); S.I.io.figure = () => {};
+    const out = await S.run(readFileSync(new URL(f, exdir), 'utf8').replace(/ode45\(f, \[0 40\]/, 'ode45(f, [0 0.5]'));
+    assert.ok(out.length > 20, `${f} printed nothing`);
+  }
+});

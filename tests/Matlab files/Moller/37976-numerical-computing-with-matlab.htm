@@ -1,0 +1,2312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<!-- Content Last Modified: 2026-11-10T10:01:14-05:00 --><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/images/favicon.20261202202115524.ico" type="image/x-icon">
+<link rel='canonical' href='https://www.mathworks.com/matlabcentral/fileexchange/37976-numerical-computing-with-matlab'><meta http-equiv="X-UA-Compatible" content="IE=edge">
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/webvitals.min.20261202202115524.js"></script><link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/bootstrap5.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/bs5.min.20261202202115524.css" type="text/css">
+<link href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-italic-300.20261202202115524.woff2" rel="preload" as="font" type="font/woff2" crossorigin>
+<link href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-italic-400.20261202202115524.woff2" rel="preload" as="font" type="font/woff2" crossorigin>
+<link href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-italic-500.20261202202115524.woff2" rel="preload" as="font" type="font/woff2" crossorigin>
+<link href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-italic-700.20261202202115524.woff2" rel="preload" as="font" type="font/woff2" crossorigin>
+<link href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-normal-300.20261202202115524.woff2" rel="preload" as="font" type="font/woff2" crossorigin>
+<link href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-normal-400.20261202202115524.woff2" rel="preload" as="font" type="font/woff2" crossorigin>
+<link href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-normal-500.20261202202115524.woff2" rel="preload" as="font" type="font/woff2" crossorigin>
+<link href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-normal-700.20261202202115524.woff2" rel="preload" as="font" type="font/woff2" crossorigin>
+<link href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/mathworks.20261202202115524.woff" rel="preload" as="font" type="font/woff" crossorigin>
+<script id="analyticsDigitalData">digitalData = {
+    'pageInstanceID' : 'Numerical Computing with MATLAB - File Exchange - MATLAB Central',
+    'page' : {
+        'pageInfo' : {
+            'pageID' : '/matlabcentral/fileexchange/37976-numerical-computing-with-matlab',
+            'destinationURL' : 'https://www.mathworks.com/matlabcentral/fileexchange/37976-numerical-computing-with-matlab'
+        },
+        'category' : {
+            'primaryCategory' : 'matlabcentral',
+            'subCategory1' : 'matlabcentral/fileexchange',
+            'subCategory2' : '',
+        },
+        'attributes' : {"descriptonCode":"FX_37976","category":["Language Fundamentals","Mathematics"]}
+    },
+    'product' : [{ 'productInfo' : {} }],
+    'component' : [],
+    'events' : [],
+    'user': []
+};
+</script><script>(function(g,b,d,f){(function(a,c,d){if(a){var e=b.createElement("style");e.id=c;e.innerHTML=d;a.appendChild(e)}})(b.getElementsByTagName("head")[0],"at-body-style",d);setTimeout(function(){var a=b.getElementsByTagName("head")[0];if(a){var c=b.getElementById("at-body-style");c&&a.removeChild(c)}},f)})(window,document,"[class*='personalization-container']:not([id^='web-application']) {opacity: 0 !important}",1E3);</script><script src="//assets.adobedtm.com/d0cc0600946eb3957f703b9fe43c3590597a8c2c/satelliteLib-e8d23c2e444abadc572df06537e2def59c01db09.js" async></script><title>Numerical Computing with MATLAB - File Exchange - MATLAB Central</title>
+<script src="/matlabcentral/fileexchange/javascripts/iframeResizer.min.a156be07c72ca055c385.js" defer="defer"></script>
+<script src="/matlabcentral/fileexchange/index.a156be07c72ca055c385.bundle.js" defer="defer"></script>
+
+  <script src="/matlabcentral/fileexchange/vendors.a156be07c72ca055c385.bundle.js" defer="defer"></script>
+<script src="/matlabcentral/fileexchange/detail.a156be07c72ca055c385.bundle.js" defer="defer"></script>
+
+
+<link rel="stylesheet" href="/matlabcentral/fileexchange/stylesheets/fx.a156be07c72ca055c385.css" />
+<link rel="stylesheet" href="/matlabcentral/fileexchange/stylesheets/selectize_bootstrap5.a156be07c72ca055c385.css" />
+<link rel="stylesheet" href="/matlabcentral/fileexchange/stylesheets/multicomplete.a156be07c72ca055c385.css" />
+  <link rel="stylesheet" href="/matlabcentral/fileexchange/stylesheets/vendors.a156be07c72ca055c385.css" />
+  <link rel="stylesheet" href="/matlabcentral/fileexchange/stylesheets/readme.a156be07c72ca055c385.css" />
+
+<meta name="csrf-param" content="authenticity_token" />
+<meta name="csrf-token" content="znwQBXnq7q6H4z-EO7leoMiypKrOy-79PIi1pngCyL4X4FgWS89UUcXRann79hcporlXRSCCIYl8KTmTbFf2kw" />
+<meta name="description" content="Download and share free MATLAB code, including functions, models, apps, support packages and toolboxes">
+<meta name="latest-release-endpoint" content="/matlabcentral/fileexchange/github/latest-publishable-release">
+<link rel="stylesheet" type="text/css" href="/matlabcentral/profile/rtc/scripts/mlc-rtc-1.0.21.css">
+<script src="https://www.mathworks.com/matlabcentral/profile/jscript/profile_card_v1.5.js" data-app-name="fileexchange" defer></script>
+<script type="text/javascript">
+  document.addEventListener('DOMContentLoaded', function(){
+    // The following text will be moved to translation files later with globalization changes.
+    const quickLinks = [
+        { text: 'How to submit files', link: '/matlabcentral/content/fx/about.html?s_tid=gn_mlc_fx_help#Submitting_Files' },
+        { text: 'Linking to GitHub Repositories', link: '/matlabcentral/content/fx/about.html?s_tid=gn_mlc_fx_help#Why_GitHub' },
+        { text: 'How to build your reputation', link: '/matlabcentral/content/fx/about.html?s_tid=gn_mlc_fx_help#Build_Reputation' }
+     ];
+     const possibleSelectors = ['#query', '#in_page_fxsearch'];
+     possibleSelectors.forEach(selector => {
+        const inputElement = document.querySelector(selector);
+        if (inputElement) {
+          const customElement = document.createElement('userarea-typeahead');
+          customElement.setAttribute('input-selector', selector);
+          customElement.setAttribute('collection', 'fileexchange');
+          customElement.setAttribute('app-label', 'File Exchange');
+          customElement.setAttribute('env', 'prod');
+          customElement.setAttribute('site-language', 'en-US');
+          customElement.setAttribute('blank-state', 'true');
+          customElement.setAttribute('quick-links', JSON.stringify(quickLinks));
+          document.body.appendChild(customElement);
+        }
+     });
+
+    // visual indicator for spam moderation pending contents for moderators
+  });
+</script>
+<script>
+    window.MathJax = {
+        loader: { load: ['ui/safe'] },
+        tex: {
+            inlineMath: [['$', '$'], ['\\(', '\\)']],
+            displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        },
+        options: {
+            ignoreHtmlClass: 'no-mathjax'
+        }
+    };
+</script>
+<script src="/matlabcentral/fileexchange/assets/mathjax/es5/tex-mml-chtml.js"></script>
+<meta property="og:title" content="Numerical Computing with MATLAB"><meta property="og:type" content="website"><meta property="og:url" content="https://www.mathworks.com/matlabcentral/fileexchange/37976-numerical-computing-with-matlab"><meta property="og:image" content="https://addons.mathworks.com/downloads/e5/e5905be8-4a80-11e4-9553-005056977bd0/2.0.0/previewImage.png"><meta property="og:description" content="Toolbox containing files and app from Numerical Computing with MATLAB">
+
+                                <script>!function(a){var e="https://s.go-mpulse.net/boomerang/",t="addEventListener";if("False"=="True")a.BOOMR_config=a.BOOMR_config||{},a.BOOMR_config.PageParams=a.BOOMR_config.PageParams||{},a.BOOMR_config.PageParams.pci=!0,e="https://s2.go-mpulse.net/boomerang/";if(window.BOOMR_API_key="LERXA-6VNES-W6PXS-U8C7F-BXSZH",function(){function n(e){a.BOOMR_onload=e&&e.timeStamp||(new Date).getTime()}if(!a.BOOMR||!a.BOOMR.version&&!a.BOOMR.snippetExecuted){a.BOOMR=a.BOOMR||{},a.BOOMR.snippetExecuted=!0;var i,_,o,r=document.createElement("iframe");if(a[t])a[t]("load",n,!1);else if(a.attachEvent)a.attachEvent("onload",n);r.src="javascript:void(0)",r.title="",r.role="presentation",(r.frameElement||r).style.cssText="width:0;height:0;border:0;display:none;",o=document.getElementsByTagName("script")[0],o.parentNode.insertBefore(r,o);try{_=r.contentWindow.document}catch(O){i=document.domain,r.src="javascript:var d=document.open();d.domain='"+i+"';void(0);",_=r.contentWindow.document}_.open()._l=function(){var a=this.createElement("script");if(i)this.domain=i;a.id="boomr-if-as",a.src=e+"LERXA-6VNES-W6PXS-U8C7F-BXSZH",BOOMR_lstart=(new Date).getTime(),this.body.appendChild(a)},_.write("<bo"+'dy onload="document._l();">'),_.close()}}(),"".length>0)if(a&&"performance"in a&&a.performance&&"function"==typeof a.performance.setResourceTimingBufferSize)a.performance.setResourceTimingBufferSize();!function(){if(BOOMR=a.BOOMR||{},BOOMR.plugins=BOOMR.plugins||{},!BOOMR.plugins.AK){var e=""=="true"?1:0,t="",n="t4ngjnyxe6kpk2zj72jq-f-6915a872d-clientnsv4-s.akamaihd.net",i="false"=="true"?2:1,_={"ak.v":"41","ak.cp":"1460359","ak.ai":parseInt("195948",10),"ak.ol":"0","ak.cr":0,"ak.ipv":4,"ak.proto":"h2","ak.rid":"1bc41e50","ak.r":43536,"ak.a2":e,"ak.m":"x","ak.n":"essl","ak.cport":20251,"ak.gh":"23.198.14.140","ak.quicv":"","ak.tlsv":"tls1.3","ak.0rtt":"","ak.0rtt.ed":"","ak.csrc":"-","ak.acc":"","ak.t":"1797914259","ak.ak":"hOBiQwZUYzCg5VSAfCLimQ==KViqem3M3uChPTwqL8DCfK/N+AWyHcqIEAwlYFhNeTxUbqrDrycvKu1NRYgrBoDPH67F8DTOSeB23n5ssN4fAjCmM53ljfftMl6wRHQTvShoTMOukCunA5+SWtZ3YWxh4+JAHyovlHvWPxrjwS66eidJBi1aWz6zGGvJ586ObazqhDRIZm8LzoH3pODbLj6/p+FQ00Aib+At8rKO+KFpulZilZ+h+KtmOoKA+aVDzcwehMttVNK0wAn/Cs+c+DOUFkG2QidIxRADmeAIlnmOiGGQn5002GWKXQbS6DLELNKIP6LbJDwlHS+JofyktLTBIxkFiUbWt/16rhtWp8de0ADEhWsGeJbfbF/vi8GdSwnT5BXgLh/UZhOcNl4sVRgrljp99VWHLCeXTWQt1yqVlUg1czNzBa38dbuLVLXAuIE=","ak.pv":"307","ak.dpoabenc":"","ak.tf":i};if(""!==t)_["ak.ruds"]=t;var o={i:!1,av:function(e){var t="http.initiator";if(e&&(!e[t]||"spa_hard"===e[t]))_["ak.feo"]=void 0!==a.aFeoApplied?1:0,BOOMR.addVar(_)},rv:function(){var a=["ak.cport","ak.cr","ak.csrc","ak.gh","ak.ipv","ak.m","ak.n","ak.ol","ak.proto","ak.quicv","ak.tlsv","ak.0rtt","ak.0rtt.ed","ak.r","ak.acc","ak.t","ak.tf"];BOOMR.removeVar(a)}};BOOMR.plugins.AK={akVars:_,akDNSPreFetchDomain:n,init:function(){if(!o.i){var a=BOOMR.subscribe;a("before_beacon",o.av,null,null),a("onbeacon",o.rv,null,null),o.i=!0}return this},is_complete:function(){return!0}}}}()}(window);</script><script nonce="7b2c9bd032b71732ba6cfc32adc1ea03">bazadebezolkohpepadr="1934108101"</script><script type="text/javascript" src="https://www.mathworks.com/akam/13/7348254f" nonce="7b2c9bd032b71732ba6cfc32adc1ea03" defer></script></head>
+<body class="site_lang_en templateservice 
+		  
+		  
+		  
+		  
+ 		  
+		  -has_usernav
+		  -is_full_header
+		  
+		  " data-cid="addonsfex">
+		<a class="skip_link visually-hidden-focusable" href="#main">Skip to content</a>
+
+		
+		
+
+
+	<div class="sticky-top" id="sticky_container">
+		
+
+	<header class="-has_matrix
+					 -has_mwa
+					 -has_store
+					 -has_topnav
+					 -has_subnav
+					 -has_slidingnav"><nav class="navbar navbar-expand-lg" aria-label="Main navigation"><div class="container-fluid container-lg">
+				<div class="d-lg-flex flex-row align-items-center" id="header_content_container">
+					<a href="/?s_tid=user_nav_logo" class="navbar-brand d-inline-flex">
+						
+						<img src="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/images/mathworks-logo-membrane.20261202202115524.svg" class="mw_logo" alt="MathWorks" width="34" height="30"></a>
+
+					<div class="sectionHead sectionhead containsResourceName resourceClass-sectionhead">
+
+
+	<p class="d-inline-flex d-lg-none h1">
+		<a href="/matlabcentral/fileexchange/" class="add_cursor_pointer">File Exchange</a>
+		
+</p>	
+
+
+
+
+</div>
+
+
+					<div class="d-flex d-lg-none" id="global_mobile_actuator_container_search">
+						<button class="navbar-toggler btn collapsed" id="global_search_mobile_actuator" type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#global_search_mobile" data-bs-target="#global_search_mobile" aria-controls="global_search_mobile" aria-expanded="false" aria-label="Toggle Search">
+							<span class="icon-ai-search"></span>
+						</button>
+					</div>
+					<div class="navbar-collapse collapse" id="global_search_mobile">
+						<div id="global_search_mobile_placeholder"></div>
+						<div id="global_search_container">
+							<div class="sectionHeadSearchBox sectionheadsearchbox containsResourceName resourceClass-sectionheadsearchbox">
+
+	
+
+	
+		
+    
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/sectionheadsearchbox/bs5.min.20261202202115524.js"></script><link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/typeahead.min.20261202202115524.css" type="text/css">
+<form name="search" id="site_search" class="site_search" action="/search/user-center" method="get">
+			<div class="input-group">
+				<label id="search-mathworks" class="visually-hidden" for="query">Search or ask a question</label>
+				<input type="hidden" name="c[]" id="site_search_collection" value="usercenter" disabled><input type="search" name="q" id="query" class="form-control conjoined_search" aria-autocomplete="list" autocomplete="off" role="combobox" aria-controls="search_suggestions" aria-haspopup="listbox" aria-expanded="true" aria-activedescendant placeholder="Search or ask a question" data-site-domain="www" data-site-language="en" data-typeahead-proxy-url="https://services.mathworks.com/typeahead" data-typeahead-result-count="10" data-label-suggestions="Suggestions" data-label-see-all-results="See all results" aria-labelledby="search-mathworks"><button type="button" id="clearsearch" class="btn btn_color_blue btn-outline icon-remove visually-hidden-focusable" aria-label="Clear search"></button>
+				
+				
+				<button type="submit" id="searchbutton" class="btn btn_color_blue btn-outline icon-ai-search" aria-label="Search"></button>
+			</div>
+		</form>
+	
+
+	
+
+</div>
+
+						</div>
+					</div>
+
+
+					<div class="d-flex d-lg-none" id="global_mobile_actuator_container_navigation">
+						<button class="navbar-toggler collapsed btn" id="global_navigation_mobile_actuator" type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#global_navigation" data-bs-target="#global_navigation" aria-controls="global_navigation" aria-expanded="false" aria-label="Toggle Main Navigation">
+							<span class="icon-menu-full"></span>
+						</button>
+					</div>
+					<div class="collapse navbar-collapse" id="global_navigation">
+						
+						<div class="topNavigation topnavigation containsResourceName resourceClass-topnavigation">
+
+
+
+	<ul class="navbar-nav flex-grow-1 align-items-lg-center mb-0">
+<li class="nav-item dropdown" id="globalnav_item_helpcenter">
+				
+	
+	
+	
+
+	
+
+	<a href="/help/?s_tid=user_nav_help" class="nav-link ">
+
+		
+
+		
+			
+			MATLAB Help Center</a>
+
+		
+		
+	
+
+				
+			</li>
+		
+			<li class="nav-item dropdown" id="globalnav_item_community">
+				
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/?s_tid=user_nav_community" class="nav-link active ">
+
+		
+
+		
+			
+			Community</a>
+
+		
+		
+	
+
+				
+			</li>
+		
+			<li class="nav-item dropdown" id="globalnav_item_learning">
+				
+	
+	
+	
+
+	
+
+	<a href="https://matlabacademy.mathworks.com/?s_tid=user_nav_learning" class="nav-link ">
+
+		
+
+		
+			
+			Learning</a>
+
+		
+		
+	
+
+				
+			</li>
+		
+
+		
+		<li class="nav-item  -alignment_lg_end" id="globalnav_item_matlab">
+			
+			
+
+			
+	
+	
+	
+
+	
+
+	<a href="/campaigns/products/trials.html?prodcode=ML&amp;s_tid=user_nav_getml" style="display:none !important;" class="not-logged-in btn btn_color_blue d-block d-lg-inline-flex " data-link="lead" data-offertype="trial">
+
+		
+
+		
+			
+			Get MATLAB</a>
+
+		
+		
+	
+
+			
+	
+	
+	
+
+	
+
+	<a href="/campaigns/products/trials.html?prodcode=ML&amp;s_tid=user_nav_getml" style="display:none !important;" class="logged-in btn btn_color_blue d-block d-lg-inline-flex " data-link="lead" data-offertype="trial">
+
+		
+
+		
+			
+			MATLAB</a>
+
+		
+		
+	
+
+
+		</li>
+
+		
+		
+			<li class="nav-item dropdown -alignment_lg_end" id="globalnav_item_mwa">
+				<a href="#" class="nav-link headernav_login mwa-nav_login" id="mwanav_item_login" style="display: none;" aria-label="Sign In to Your MathWorks Account">
+					Sign In
+				</a>
+
+				<a href="#" class="nav-link headernav_logout dropdown-toggle" id="mwanav_actuator" role="button" data-toggle="dropdown" data-bs-toggle="dropdown" aria-expanded="false" style="display: none;" title="Access your MathWorks Account">
+					<span class="mwanav_avatar mwa_image_drop_down"></span>
+					<span class="mobile_account_name visually_hidden_xxl visually_hidden_xl visually_hidden_lg hidden-md hidden-lg"></span>
+				</a>
+				<ul class="dropdown-menu dropdown-menu-lg-end" id="mwanav_dropdown_menu">
+<li id="mwanav_item_account"><a class="mwa-account dropdown-item">My Account</a></li>
+					<li id="mwanav_item_community"><a class="mwa-community-profile dropdown-item">My Community Profile</a></li>
+					<li id="mwanav_item_associate"><a class="mwa-link-license dropdown-item">Link License</a></li>
+					<li><hr class="dropdown-divider"></li>
+					<li id="mwanav_item_logout"><a class="mwa-logout dropdown-item">Sign Out</a></li>
+				</ul>
+</li>
+		
+
+		
+
+		
+
+		<li class="nav-item d-block d-lg-none" id="globalnav_item_mobile_cta_support">
+			
+	
+	
+	
+
+	
+
+	<a href="/support/contact_us.html" id="mobile_cta_support" class="nav-link ">
+
+		
+
+		
+			<span class="icon-phone"></span>
+			Contact MathWorks Support</a>
+
+		
+		
+	
+
+		</li>
+
+		<li class="nav-item d-block d-lg-none" id="globalnav_item_mobile_cta_corporate">
+			
+	
+	
+	
+
+	
+
+	<a href="/" id="mobile_cta_corporate" class="nav-link ">
+
+		
+
+		
+			<span class="icon-membrane"></span>
+			Visit mathworks.com</a>
+
+		
+		
+	
+
+		</li>
+
+		<li class="nav-item dropdown d-none d-lg-block -alignment_lg_end" id="globalnav_item_search">
+			<a href="#" class="nav-link dropdown-toggle" role="button" data-toggle="dropdown" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Search"><span class="icon-ai-search"></span></a>
+			<div class="dropdown-menu">
+				<div class="container-lg">
+					<div class="row align-items-center">
+						
+						
+							<div class="col">
+								<div id="global_search_desktop_placeholder"></div>
+							</div>
+						
+					</div>
+				</div>
+			</div>
+		</li>
+
+		<li class="nav-item d-none d-lg-block -alignment_lg_end" id="globalnav_item_matrix">
+			<mw-matrix lang="en" tier="DOTCOM" env="prod" bsversion="bs5" class="nav-link" host="https://www.mathworks.com"></mw-matrix>
+</li>
+	</ul>
+</div>
+
+					</div>
+				</div>
+
+				
+			</div>
+		</nav></header><nav class="subnav" id="subnav"><div class="subnav_container">
+				<div class="container-fluid container-lg">
+					<div class="row">
+						<div class="col-12">
+							<div class="slidingNav slidingnav containsResourceName resourceClass-slidingnav">
+
+<div id="sliding_nav" class="splide" data-item-per-page="9">
+	<div class="splide__track">
+		<ul class="splide__list">
+<li id="mlcsubnav_answers" class="splide__slide  mlcsubnav_answers">
+						
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/answers/index/?s_tid=gn_mlc_an" class=" ">
+
+		
+
+		
+			
+			MATLAB Answers</a>
+
+		
+		
+	
+
+					</li>
+				
+				
+			
+				
+					<li id="mlcsubnav_fx" class="splide__slide active mlcsubnav_fx">
+						
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/fileexchange/?s_tid=gn_mlc_fx_files" class=" ">
+
+		
+
+		
+			
+			File Exchange</a>
+
+		
+		
+	
+
+					</li>
+				
+				
+			
+				
+					<li id="mlcsubnav_cody" class="splide__slide  mlcsubnav_cody">
+						
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/cody/?s_tid=gn_mlc_cody" class=" ">
+
+		
+
+		
+			
+			Cody</a>
+
+		
+		
+	
+
+					</li>
+				
+				
+			
+				
+					<li id="mlcsubnav_playground" class="splide__slide  mlcsubnav_playground">
+						
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/playground?s_tid=gn_mlc_playground" class=" ">
+
+		
+
+		
+			
+			AI Chat Playground</a>
+
+		
+		
+	
+
+					</li>
+				
+				
+			
+				
+					<li id="mlcsubnav_discussions" class="splide__slide  mlcsubnav_discussions">
+						
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/discussions?s_tid=gn_mlc_disc" class=" ">
+
+		
+
+		
+			
+			Discussions</a>
+
+		
+		
+	
+
+					</li>
+				
+				
+			
+				
+					<li id="mlcsubnav_contests" class="splide__slide  mlcsubnav_contests">
+						
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/contests.html?s_tid=gn_mlc_contests" class=" ">
+
+		
+
+		
+			
+			Contests</a>
+
+		
+		
+	
+
+					</li>
+				
+				
+			
+				
+					<li id="mlcsubnav_blogs" class="splide__slide  mlcsubnav_blogs">
+						
+	
+	
+	
+
+	
+
+	<a href="https://blogs.mathworks.com/?s_tid=gn_mlc_blg" class=" ">
+
+		
+
+		
+			
+			Blogs</a>
+
+		
+		
+	
+
+					</li>
+				
+				
+			
+				
+				<li id="mlcsubnav_post" class="splide__slide dropdown mlcsubnav_post">
+					<a href="#" class="dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Post<span class="caret"></span></a>
+					<ul class="dropdown-menu ">
+<li class=" ">
+								
+								<p class="dropdown-header">MATLAB Answers</p>
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/answers/questions/new/?s_tid=gn_mlc_ans_ask_post" class="dropdown-item ">
+
+		
+
+		
+			
+			Ask a question</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+							<li class=" ">
+								
+								<p class="dropdown-header">Discussions</p>
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/discussions?s_tid=gn_mlc_disc_discussion_post&amp;form=open&amp;tab=disc" class="dropdown-item ">
+
+		
+
+		
+			
+			Start a Discussion</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/discussions?s_tid=gn_mlc_disc_praise_post&amp;form=open&amp;tab=praise" class="dropdown-item ">
+
+		
+
+		
+			
+			Praise Someone</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/discussions?s_tid=gn_mlc_disc_article_post&amp;form=open&amp;tab=article" class="dropdown-item ">
+
+		
+
+		
+			
+			Write an Article</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/discussions?s_tid=gn_mlc_disc_poll_post&amp;form=open&amp;tab=poll" class="dropdown-item ">
+
+		
+
+		
+			
+			Create a Poll</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+							<li class=" ">
+								
+								<p class="dropdown-header">File Exchange</p>
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/fileexchange/my-file-exchange?s_tid=fx_post" class="dropdown-item ">
+
+		
+
+		
+			
+			Submit Code or Toolbox</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+							<li class=" ">
+								
+								<p class="dropdown-header">Cody</p>
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/cody/problems/new?s_tid=cody_new_post" class="dropdown-item ">
+
+		
+
+		
+			
+			Create a Cody Problem</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+					</ul>
+</li>
+			
+				
+				<li id="mlcsubnav_more" class="splide__slide dropdown mlcsubnav_more">
+					<a href="#" class="dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">More<span class="caret"></span></a>
+					<ul class="dropdown-menu dropdown-menu-end">
+<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/content/communities.html?s_tid=gn_mlc_tbc_dl" class="dropdown-item ">
+
+		
+
+		
+			
+			Communities</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/community/onramps/mlc_treasure_hunt?s_tid=gn_mlc_hunt" class="dropdown-item ">
+
+		
+
+		
+			
+			Treasure Hunt</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/profile/authors/search?s_tid=gn_mlc_people" class="dropdown-item ">
+
+		
+
+		
+			
+			People</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/content/community-advisors.html?s_tid=gn_mlc_cab" class="dropdown-item ">
+
+		
+
+		
+			
+			Community Advisors</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/profile/badges/all?s_tid=gn_mlc_bdgs" class="dropdown-item ">
+
+		
+
+		
+			
+			Virtual Badges</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+							<li class=" ">
+								
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/content/about.html?s_tid=gn_mlc_about" class="dropdown-item ">
+
+		
+
+		
+			
+			About</a>
+
+		
+		
+	
+
+								
+							</li>
+							
+						
+					</ul>
+</li>
+			
+		</ul>
+</div>
+</div>
+<div>
+	<div class="cq-placeholder" data-emptytext="Sliding Navigation"></div>
+</div>
+
+    
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/splide.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/slidingnav.min.20261202202115524.css" type="text/css">
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/splide.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/slidingnav.min.20261202202115524.js"></script>
+</div>
+
+						</div>
+					</div>
+				</div>
+			</div>
+		</nav><div class="localnav" id="localnav">
+		<div class="localnav_container">
+			<div class="container-fluid container-lg">
+				<div class="row">
+					<div class="col-12">
+						<nav class="navbar navbar-expand-lg" aria-label="Local Navigation"><button class="navbar-toggler" type="button" id="localnav_actuator" data-toggle="collapse" data-bs-toggle="collapse" data-target="#local_navigation" data-bs-target="#local_navigation" aria-controls="localnav" aria-expanded="false" aria-label="Toggle navigation"><span class="icon-kebab"></span></button>
+							<div class="collapse navbar-collapse" id="local_navigation">
+								<div class="localNavigation localnav containsResourceName resourceClass-localnav">
+
+
+
+	
+	<ul class="navbar-nav" id="localnav_navbar">
+ <li class="nav-item" id="leftnav_files"><a href="https://www.mathworks.com/matlabcentral/fileexchange/?s_tid=gn_mlc_fx_files" class="nav-link">Files</a></li> <li class="nav-item" id="leftnav_authors"><a href="https://www.mathworks.com/matlabcentral/fileexchange/authors?s_tid=gn_mlc_fx_auth" class="nav-link">Authors</a></li> <li class="nav-item dropdown"><a href="" class="nav-link dropdown-toggle" role="button" data-toggle="dropdown" data-bs-toggle="dropdown" aria-expanded="false">My File Exchange</a><ul class="dropdown-menu"><li id=""><a href="/matlabcentral/profile/authors/my_profile?content=all" class="dropdown-item">Followed Content Feed</a></li><li id=""><a href="/matlabcentral/profile/authors/my_profile/follows" class="dropdown-item">Manage Following</a></li><li id=""><a href="/matlabcentral/profile/authors/my_profile/notification_preferences" class="dropdown-item">Communication Preferences</a></li><li id=""><a href="/matlabcentral/fileexchange/my-file-exchange?s_tid=gn_mlc_fx_myfx" class="dropdown-item">My Files</a></li></ul></li> <li class="nav-item" id="leftnav_submit"><a href="/matlabcentral/fileexchange/my-file-exchange?s_tid=gn_mlc_fx_contr" class="nav-link">Publish</a></li> <li class="nav-item" id="leftnav_about"><a href="/matlabcentral/content/fx/about.html?s_tid=gn_mlc_fx_help" class="nav-link">About</a></li>
+</ul>
+</div>
+
+							</div>
+						</nav>
+</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+
+
+	</div>
+
+
+
+
+
+		
+
+		<div class="content_container" id="content_container">
+			
+				
+
+<main id="main" tabindex="-1"><section><div class="mainParsys parsys containsResourceName resourceClass-parsys">
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+	
+    
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/showmoretoggle.min.20261202202115524.css" type="text/css">
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/showmoretoggle.min.20261202202115524.js"></script>
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+	
+    
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/accordion.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/alert.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/band.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/blockquote.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/image.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/inpagenav.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/panel.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/searchrefine.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/table.min.20261202202115524.css" type="text/css">
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/accordion.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/panel.min.20261202202115524.js"></script>
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+	
+	
+    
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/form.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/card.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/search.min.20261202202115524.css" type="text/css">
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+	
+	
+	
+    
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/matlabcentral.min.20261202202115524.js"></script>
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+	
+    
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/condensedrelatedcontent.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/spellcheck.min.20261202202115524.js"></script>
+</div>
+<div class="targetcontainer containsResourceName resourceClass-targetcontainer section">
+
+
+
+<div class="personalization-container " id="web-application-body-container">
+	<div>
+<div class="targetContent parsys containsResourceName resourceClass-parsys">  
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","applicationCategory":"DeveloperApplication","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"name":"Numerical Computing with MATLAB","description":"Toolbox containing files and app from Numerical Computing with MATLAB","url":"https://www.mathworks.com/matlabcentral/fileexchange/37976-numerical-computing-with-matlab","operatingSystem":["Windows","macOS","Linux"],"dateModified":"2016-03-29","author":{"@type":"Person","name":"Cleve Moler","url":"https://www.mathworks.com/matlabcentral/profile/authors/349729"},"aggregateRating":{"@type":"AggregateRating","ratingValue":"4.9","ratingCount":133}}</script>
+
+  <div data-view="detail">
+  <div class="band add_background_color_gray" id="leaf_meta">
+    <div class="container-fluid container-lg">
+      <div class="row add_margin_20">
+        <div class="col-12 col-md-8 col-lg-9 col-xxl-8">
+          <div class="d-flex">
+            <div class="flex-shrink-0 d-none d-md-flex">
+              <div class="text-center">
+                <a class="d-inline-block" href="https://addons.mathworks.com/downloads/e5/e5905be8-4a80-11e4-9553-005056977bd0/2.0.0/previewImage.png"><img src="https://addons.mathworks.com/downloads/e5/e5905be8-4a80-11e4-9553-005056977bd0/2.0.0/previewImage.png" alt="Numerical Computing with MATLAB" class="d-block" style="width: 160px; height: 120px; object-fit: cover;"></a>
+              </div>
+            </div>
+            <div class="flex-grow-1 ms-3">
+              <div class="title_container d-flex flex-row align-items-start gap-3 d-md-block add_margin_16">
+                <div class="d-flex d-md-none">
+                  <div class="text-center">
+                    <a class="d-inline-block" href="https://addons.mathworks.com/downloads/e5/e5905be8-4a80-11e4-9553-005056977bd0/2.0.0/previewImage.png"><img src="https://addons.mathworks.com/downloads/e5/e5905be8-4a80-11e4-9553-005056977bd0/2.0.0/previewImage.png" alt="Numerical Computing with MATLAB" class="d-block" style="width: 160px; height: 120px; object-fit: cover;"></a>
+                  </div>
+                </div>
+                <h1 id="title" class="add_font_color_orange add_margin_0">
+                  <span id="titleText">Numerical Computing with MATLAB</span>
+                </h1>
+              </div>
+              <div id="summary" class="text-wrap add_margin_16">
+                <p id="summaryText" class="add_margin_8">Toolbox containing files and app from Numerical Computing with MATLAB</p>
+              </div>
+              <div class="post_meta_container d-flex flex-row flex-wrap add_margin_16">
+                <div class="avatar">
+                  <div id="submission-avatar">
+                    <div class="d-flex align-items-center">
+                      <div class="flex-shrink-0">
+                        <a class="author_inline analyticsMlcProfileModal" data-locale-id="en-US" href="/matlabcentral/profile/authors/349729"><img src="/responsive_image/100/100/0/0/0/cache/matlabcentral/profiles/349729_1702698049398_DEF.jpg" alt="Cleve Moler" class="avatar-img rounded-circle border" loading="lazy" width="24" height="24"></a>
+
+
+                      </div>
+                      <div class="flex-grow-1 ms-2">
+                        <div class="contributor_info">
+                          <div class="contribution">
+                            <a class="author_inline analyticsMlcProfileModal" data-locale-id="en-US" href="/matlabcentral/profile/authors/349729">Cleve Moler</a>
+
+
+                              <span id="staff_indicator" class="staff_indicator icon-staff add_font_color_darkblue" data-bs-toggle="tooltip" data-bs-title="MathWorks Staff"></span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                  <div class="post_meta_detail">
+                    <span id="user_version"><a class="version-history-link" data-tab-id="version_history_tab" href="#version_history_tab" name="version_history">Version 2.0.0</a> (681 KB)</span>
+                  </div>
+                  <div class="post_meta_detail">
+                    <span class="icon-download icon_16 add_icon_color_mediumgray" data-bs-container="body" role="button"
+                      tabindex="0" data-bs-trigger="focus" data-bs-toggle="popover" data-bs-placement="left"
+                      title="Downloads"
+                      data-bs-html="true"
+                      data-bs-content="All time: 75,821<br>Last 30 days: 56">
+                    </span>
+                    75.8K Downloads
+                  </div>
+                <div class="post_meta_detail">
+                  <span class="icon-rating" aria-label="4.90 out of 5 stars"></span>
+                  <span aria-hidden="true">4.90/5</span> (133)
+                </div>
+                <div class="post_meta_detail">
+                  <span class="icon-calendar"></span>
+                  <span id="date_updated">
+                    <span content="2016-03-29">29 Mar 2016</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4 col-lg-3 offset-xxl-1 d-none d-md-flex flex-column justify-content-center align-items-center">
+          <div id="leaf_meta_ctas">
+            
+  <div data-visible-on="add">
+    <div class="btn-group w-100 add_margin_16">
+      <a title="Download" data-logintodownload="true" class="btn btn_color_blue w-100 link--download" href="https://signin.mathworks.com/start?cid=addonsfex&amp;wid=download&amp;uri=https%3A%2F%2Fwww.mathworks.com%2Fmatlabcentral%2Ffileexchange%2F37976-numerical-computing-with-matlab">Download</a>
+      <button type="button" class="btn btn_color_blue dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="visually-hidden">Toggle Dropdown</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" style="width: 330px;">
+        <li>
+          <div class="dropdown-item-text">
+            <h4 class="add_margin_8 remove_bold">Install in MATLAB</h4>
+            <div class="input_group_container add_margin_0">
+              <div class="input-group add_margin_8">
+                <input class="form-control text-truncate text-muted font-monospace add_background_color_gray" type="text" readonly
+                      value="mpminstall numericalcomputing">
+                <button class="btn btn_color_blue" type="button" data-copy-target="input-group"
+                        data-copied-text="Copied to Clipboard!">
+                  <span class="icon-copy"></span>
+                </button>
+              </div>
+              <div class="form-text">
+                Requires R2026b and later.
+                <a href="https://www.mathworks.com/help/install/ug/mpminstall.html" target="_blank" rel="nofollow noopener noreferrer">Learn more</a>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </div>
+</div>
+
+
+
+
+<!-- Share Modal -->
+<div class="modal fade" id="shareModal" tabindex="-1" aria-labelledby="shareModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <p class="modal-title" id="shareModalLabel">Share &#39;Numerical Computing with MATLAB&#39;</p>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="fileExchangeShareSection" class="form-group">
+          <label for="fileExchangeShareLink" class="form-label"><strong>Open in File Exchange</strong></label>
+          <div class="input-group">
+            <input id="fileExchangeShareLink" class="form-control add_background_color_gray" type="text" readonly value="https://www.mathworks.com/matlabcentral/fileexchange/37976-numerical-computing-with-matlab">
+            <button id="fileExchangeShareLinkButton" class="btn btn_color_blue" type="button" data-bs-toggle="popover" data-bs-container="#shareModal" data-bs-trigger="manual" data-bs-placement="top" data-bs-content="Copied to Clipboard!">
+              <span class="icon-copy"></span>
+            </button>
+          </div>
+        </div>
+          <div id="openWithShareSection" class="form-group">
+            <label for="openWithShareLink" class="form-label"><strong>Open in MATLAB Online</strong></label>
+            <div class="input-group">
+              <input id="openWithShareLink" class="form-control add_background_color_gray" type="text" readonly value="https://matlab.mathworks.com/open/fileexchange/v1?id=37976">
+              <button id="openWithShareLinkButton" class="btn btn_color_blue" type="button" data-bs-toggle="popover" data-bs-container="#shareModal" data-bs-trigger="manual" data-bs-placement="top" data-bs-content="Copied to Clipboard!">
+                <span class="icon-copy"></span>
+              </button>
+            </div>
+          </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn_color_blue btn-outline" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Open With Settings Modal -->
+
+<!-- Open in MATLAB Online Button -->
+    <div id="openInMatlabOnlineButtonGroup" class="btn-group w-100 add_margin_16">
+     <a id="openInMatlabOnlineButton"
+        class="btn btn-outline btn_color_blue "
+        href="https://matlab.mathworks.com/open/fileexchange/v1?id=37976"
+        target="_blank"
+>
+       <span class="icon-membrane"></span> Open in MATLAB Online
+     </a>
+    </div>
+
+<!-- Share and Follow Links -->
+<div class="d-flex flex-row flex-nowrap align-items-start justify-content-center gap-3">
+  <div class="share">
+    <a href="#" id="share_link" class="share_icon icon-share" data-bs-toggle="modal" data-bs-target="#shareModal">Share</a>
+  </div>
+      <div id="followLoggedOut">
+        <a href="https://signin.mathworks.com/start?cid=addonsfex&amp;wid=follow&amp;uri=https%3A%2F%2Fwww.mathworks.com%2Fmatlabcentral%2Ffileexchange%2F37976-numerical-computing-with-matlab" id="followActionButton" class="follow_icon icon-add-circle"> Follow</a>
+      </div>
+</div>
+
+          </div>
+        </div>
+      </div>
+      <div class="borderless_tab_container d-none d-lg-block">
+        <ul class="nav nav-tabs -presentation_borderless" role="tablist">
+
+          <li class="nav-item" role="presentation">
+            <button class="btn nav-link active" id="tab-overview" data-bs-toggle="tab" data-bs-target="#overview_tab" type="button" role="tab" aria-controls="overview_tab" aria-selected="true"><span class="icon-home"></span> Overview</button>
+          </li>
+
+            <li class="nav-item" role="presentation">
+              <button class="btn nav-link " id="tab-files" data-bs-toggle="tab" data-bs-target="#files_tab" type="button" role="tab" aria-controls="files_tab" aria-selected="false" data-add-on-identifier="e5905be8-4a80-11e4-9553-005056977bd0"><span class="icon-document"></span> Files</button>
+            </li>
+
+            <li class="nav-item" role="presentation">
+              <button class="btn nav-link " id="tab-version-history" data-bs-toggle="tab" data-bs-target="#version_history_tab" type="button" role="tab" aria-controls="version_history_tab" aria-selected="false"><span class="icon-history"></span> Version History <span data-counter-id="version_history"></span></button>
+            </li>
+
+            <li class="nav-item" role="presentation">
+              <button class="btn nav-link " id="tab-reviews" data-bs-toggle="tab" data-bs-target="#reviews_tab" type="button" role="tab" aria-controls="reviews_tab" aria-selected="false"><span class="icon-rating"></span> Reviews <span data-counter-id="reviews">(133)</span></button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="btn nav-link " id="tab-discussions" data-bs-toggle="tab" data-bs-target="#discussions_tab" type="button" role="tab" aria-controls="discussions_tab" aria-selected="false"><span class="icon-discussions"></span> Discussions <span data-counter-id="discussions">(36)</span></button>
+            </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="mobile_cta_container" class="d-block d-md-none">
+    <div class="mobile_cta_actuator_container">
+      <div class="mobile_cta_actuator">
+        <button class="btn btn-link" data-bs-toggle="collapse" href="#mobile_cta_content_container" aria-expanded="false" aria-controls="mobile_cta_content_container"><span class="icon-arrow-open-up icon_24 add_font_color_mediumgray" aria-label="Show all actions"></span></button>
+      </div>
+    </div>
+    <div id="mobile_cta_content_container" class="collapse">
+      <div id="mobile_cta_content">
+        <div class="col-12 d-flex flex-column justify-content-center align-items-center">
+          
+  <div data-visible-on="add">
+    <div class="btn-group w-100 add_margin_16">
+      <a title="Download" data-logintodownload="true" class="btn btn_color_blue w-100 link--download" href="https://signin.mathworks.com/start?cid=addonsfex&amp;wid=download&amp;uri=https%3A%2F%2Fwww.mathworks.com%2Fmatlabcentral%2Ffileexchange%2F37976-numerical-computing-with-matlab">Download</a>
+      <button type="button" class="btn btn_color_blue dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="visually-hidden">Toggle Dropdown</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" style="width: 330px;">
+        <li>
+          <div class="dropdown-item-text">
+            <h4 class="add_margin_8 remove_bold">Install in MATLAB</h4>
+            <div class="input_group_container add_margin_0">
+              <div class="input-group add_margin_8">
+                <input class="form-control text-truncate text-muted font-monospace add_background_color_gray" type="text" readonly
+                      value="mpminstall numericalcomputing">
+                <button class="btn btn_color_blue" type="button" data-copy-target="input-group"
+                        data-copied-text="Copied to Clipboard!">
+                  <span class="icon-copy"></span>
+                </button>
+              </div>
+              <div class="form-text">
+                Requires R2026b and later.
+                <a href="https://www.mathworks.com/help/install/ug/mpminstall.html" target="_blank" rel="nofollow noopener noreferrer">Learn more</a>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </div>
+</div>
+
+
+
+
+<!-- Share Modal -->
+<div class="modal fade" id="shareModal" tabindex="-1" aria-labelledby="shareModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <p class="modal-title" id="shareModalLabel">Share &#39;Numerical Computing with MATLAB&#39;</p>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="fileExchangeShareSection" class="form-group">
+          <label for="fileExchangeShareLink" class="form-label"><strong>Open in File Exchange</strong></label>
+          <div class="input-group">
+            <input id="fileExchangeShareLink" class="form-control add_background_color_gray" type="text" readonly value="https://www.mathworks.com/matlabcentral/fileexchange/37976-numerical-computing-with-matlab">
+            <button id="fileExchangeShareLinkButton" class="btn btn_color_blue" type="button" data-bs-toggle="popover" data-bs-container="#shareModal" data-bs-trigger="manual" data-bs-placement="top" data-bs-content="Copied to Clipboard!">
+              <span class="icon-copy"></span>
+            </button>
+          </div>
+        </div>
+          <div id="openWithShareSection" class="form-group">
+            <label for="openWithShareLink" class="form-label"><strong>Open in MATLAB Online</strong></label>
+            <div class="input-group">
+              <input id="openWithShareLink" class="form-control add_background_color_gray" type="text" readonly value="https://matlab.mathworks.com/open/fileexchange/v1?id=37976">
+              <button id="openWithShareLinkButton" class="btn btn_color_blue" type="button" data-bs-toggle="popover" data-bs-container="#shareModal" data-bs-trigger="manual" data-bs-placement="top" data-bs-content="Copied to Clipboard!">
+                <span class="icon-copy"></span>
+              </button>
+            </div>
+          </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn_color_blue btn-outline" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Open With Settings Modal -->
+
+<!-- Open in MATLAB Online Button -->
+    <div id="openInMatlabOnlineButtonGroup" class="btn-group w-100 add_margin_16">
+     <a id="openInMatlabOnlineButton"
+        class="btn btn-outline btn_color_blue "
+        href="https://matlab.mathworks.com/open/fileexchange/v1?id=37976"
+        target="_blank"
+>
+       <span class="icon-membrane"></span> Open in MATLAB Online
+     </a>
+    </div>
+
+<!-- Share and Follow Links -->
+<div class="d-flex flex-row flex-nowrap align-items-start justify-content-center gap-3">
+  <div class="share">
+    <a href="#" id="share_link" class="share_icon icon-share" data-bs-toggle="modal" data-bs-target="#shareModal">Share</a>
+  </div>
+      <div id="followLoggedOut">
+        <a href="https://signin.mathworks.com/start?cid=addonsfex&amp;wid=follow&amp;uri=https%3A%2F%2Fwww.mathworks.com%2Fmatlabcentral%2Ffileexchange%2F37976-numerical-computing-with-matlab" id="followActionButton" class="follow_icon icon-add-circle"> Follow</a>
+      </div>
+</div>
+
+          <div class="d-flex flex-row flex-nowrap align-items-center justify-content-center gap-3">
+            <div class="share">
+              <a href="#" id="share_link_mobile" class="share_icon icon-share" data-bs-toggle="modal" data-bs-target="#shareModal">Share</a>
+            </div>
+            <div class="follow" id="follow_mobile" data-fileexchange-id="37976">
+                <a href="https://signin.mathworks.com/start?cid=addonsfex&amp;wid=follow&amp;uri=https%3A%2F%2Fwww.mathworks.com%2Fmatlabcentral%2Ffileexchange%2F37976-numerical-computing-with-matlab" id="followActionButtonMobile" class="follow_icon icon-add-circle"> Follow</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="borderless_tab_container d-block d-lg-none">
+    <div class="text-center add_margin_32 col-12">
+      <div class="dropdown">
+        <button class="btn btn_color_blue btn-outline w-100 dropdown-toggle text-start" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="icon-home"></span> Overview
+          
+          
+          
+        </button>
+        <ul class="dropdown-menu" role="tablist">
+
+          <li role="presentation">
+            <button
+              class="dropdown-item active"
+              data-bs-toggle="tab"
+              data-bs-target="#overview_tab"
+              type="button"
+              role="tab"
+              aria-controls="overview_tab"
+              aria-selected="true">
+              <span class="icon-home"></span>
+              Overview
+            </button>
+          </li>
+
+            <li role="presentation">
+              <button
+                class="dropdown-item "
+                data-bs-toggle="tab"
+                data-bs-target="#files_tab"
+                type="button"
+                role="tab"
+                aria-controls="files_tab"
+                aria-selected="false">
+                <span class="icon-files"></span>
+                Files
+              </button>
+            </li>
+
+            <li role="presentation">
+              <button
+                class="dropdown-item "
+                data-bs-toggle="tab"
+                data-bs-target="#version_history_tab"
+                type="button"
+                role="tab"
+                aria-controls="version_history_tab"
+                aria-selected="false">
+                <span class="icon-history"></span>
+                Version History
+                <span data-counter-id="version_history"></span>
+              </button>
+            </li>
+
+            <li role="presentation">
+              <button
+                class="dropdown-item "
+                data-bs-toggle="tab"
+                data-bs-target="#reviews_tab"
+                type="button"
+                role="tab"
+                aria-controls="reviews_tab"
+                aria-selected="false">
+                <span class="icon-rating"></span>
+                Reviews
+                <span data-counter-id="reviews">(133)</span>
+              </button>
+            </li>
+            <li role="presentation">
+              <button
+                class="dropdown-item "
+                data-bs-toggle="tab"
+                data-bs-target="#discussions_tab"
+                type="button"
+                role="tab"
+                aria-controls="discussions_tab"
+                aria-selected="false">
+                <span class="icon-discussions"></span>
+                Discussions
+                <span data-counter-id="discussions">(36)</span>
+              </button>
+            </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid container-lg">
+    <div class="row">
+      <div class="col all-tabs-container">
+          <div class="tab-content">
+  <div class="tab-pane fade show active" id="overview_tab" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+      <div class="tab-pane active" id="overview_tab">
+    <div class="row">
+      <div class='col-12 col-md-9' >
+
+        
+        
+        
+        <div id="followSuccess" class="alert alert-success d-none">
+  <p class="alert_heading">You are now following this Submission</p>
+  <ul>
+    <li>You will see updates in your <a href=/matlabcentral/profile/authors/my_profile?content=all>followed content feed</a></li>
+    <li>You may receive emails, depending on your <a href=/matlabcentral/profile/authors/my_profile/notification_preferences>communication preferences</a></li>
+  </ul>
+</div>
+
+          <div id="editors_notes" class="row">
+            <div class="col-12 col-sm-8 offset-sm-2">
+              <div class="panel panel-default">
+                <div class="panel-body" data-add-on-editor-note="true">
+                  <p><strong>Editor&#39;s Note:</strong> Popular File <a href=" https://www.mathworks.com/matlabcentral/fileexchange/?term=tag:%22popular+file+2018%22">2018</a> 
+<a href=" http://www.mathworks.com/matlabcentral/fileexchange/?term=tag%3A%22Popular+File+2019%22">2019</a>
+<a href=" http://www.mathworks.com/matlabcentral/fileexchange/?term=tag%3A%22Popular+File+2020%22">2020</a>
+
+<br>
+<p>
+This file was selected as MATLAB Central <a href="http://blogs.mathworks.com/pick/2012/10/19/cleves-e-books/">Pick of the Week</a>
+</p></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="readme" class="add_margin_28 add_text_wrapping">
+            <div id="readmeBody" data-readme-markdown="Numerical Computing with MATLAB is a textbook for an introductory course in numerical methods, MATLAB, and technical computing. It emphasizes the informed use of mathematical software. Topics include matrix computation, interpolation and zero finding, differential equations, random numbers, and Fourier analysis. This toolbox contains a MATLAB app and more than 60 MATLAB code files. These accompany over 200 exercises from the book which help readers explore a wide range of mathematical concepts through interesting applications. The entire textbook and additional supporting code is available for free download: [http://www.mathworks.com/moler/index\_ncm.html](http://www.mathworks.com/moler/index_ncm.html) Copyright 2012-2015 Cleve Moler and The MathWorks, Inc."
+            ></div>
+          </div>
+
+        <div id="related_content" 
+     class="add_margin_32" 
+     data-related-content-path="/matlabcentral/fileexchange/related_content/e5905be8-4a80-11e4-9553-005056977bd0" 
+     data-related-content-locale="en-US">
+  
+  
+</div>
+
+        
+          <div id="citation" class="add_margin_32 add_text_wrapping">
+    <h3 class="add_bottom_rule add_margin_12">
+      Cite As
+    </h3>
+        <p id="defaultCitation" class="add_margin_20">
+    Cleve Moler (2026). <span id="defaultCitationTitle">Numerical Computing with MATLAB</span> (https://www.mathworks.com/matlabcentral/fileexchange/37976-numerical-computing-with-matlab), MATLAB Central File Exchange.
+    Retrieved <time datetime="2026-12-22 04:37:40 UTC">December 22, 2026</time>.
+</p>
+
+  </div>
+
+        
+          <div id="acknowledgements" class="add_margin_32">
+    <h3 class="add_bottom_rule add_margin_12">
+    Acknowledgements</h3>
+        <p class="add_margin_12 add_text_wrapping">
+          <strong>Inspired:</strong>
+          <a href="/matlabcentral/fileexchange/59085-cleve_lab">Cleve_Lab</a>
+        </p>
+  </div>
+
+        
+          <div class="categories_block add_margin_32">
+    <h3 class="add_bottom_rule add_margin_12">
+      Categories
+    </h3>
+    <div class="search_results_container add_margin_16">
+      <div class="search_result add_padding_0">
+        <div class="search_result_content">
+          <nav class="category_hierarchy" aria-label="Category Hierarchy">
+              <ol class="breadcrumb search_result_breadcrumb add_margin_8" translate="no">
+                  <li>
+                    <a class="category" 
+                       data-category-name="MATLAB" 
+                       data-category-id="matlab/index" 
+                       href="/matlabcentral/fileexchange/?category[]=matlab/index&amp;s_tid=FX_AO_detail_cat" 
+                       data-enable-spinner="true">
+                      MATLAB
+                    </a>
+                  </li>
+                  <li>
+                    <a class="category" 
+                       data-category-name="Language Fundamentals" 
+                       data-category-id="matlab/index.matlab/language-fundamentals" 
+                       href="/matlabcentral/fileexchange/?category[]=matlab/index.matlab/language-fundamentals&amp;s_tid=FX_AO_detail_cat" 
+                       data-enable-spinner="true">
+                      Language Fundamentals
+                    </a>
+                  </li>
+              </ol>
+              <ol class="breadcrumb search_result_breadcrumb add_margin_8" translate="no">
+                  <li>
+                    <a class="category" 
+                       data-category-name="MATLAB" 
+                       data-category-id="matlab/index" 
+                       href="/matlabcentral/fileexchange/?category[]=matlab/index&amp;s_tid=FX_AO_detail_cat" 
+                       data-enable-spinner="true">
+                      MATLAB
+                    </a>
+                  </li>
+                  <li>
+                    <a class="category" 
+                       data-category-name="Mathematics" 
+                       data-category-id="matlab/index.matlab/mathematics" 
+                       href="/matlabcentral/fileexchange/?category[]=matlab/index.matlab/mathematics&amp;s_tid=FX_AO_detail_cat" 
+                       data-enable-spinner="true">
+                      Mathematics
+                    </a>
+                  </li>
+              </ol>
+          </nav>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p>
+        Find more on <b>Language Fundamentals</b> in <a href="/support/search.html?fq[]=category:matlab/index.matlab/language-fundamentals&amp;s_tid=fx_detail_hc_category">Help Center</a> and <a href="/matlabcentral/answers/?category=matlab/index.matlab/language-fundamentals&amp;s_tid=fx_detail_answers_category">MATLAB Answers</a>
+      </p>
+    </div>
+  </div>
+
+
+        <div id="tags" class="tags_block add_margin_32">
+  <div class="d-flex flex-row align-items-center justify-content-between add_bottom_rule add_margin_12">
+    <h3 class="add_margin_0">Tags</h3>
+      <a href="https://signin.mathworks.com/start?cid=addonsfex&amp;wid=add-tags&amp;uri=https%3A%2F%2Fwww.mathworks.com%2Fmatlabcentral%2Ffileexchange%2F37976-numerical-computing-with-matlab" id="add_tags_link" class="add-tags-link add_edit_label">Add Tags</a>
+  </div>
+  
+  <div id="tags_submission_e5905be8-4a80-11e4-9553-005056977bd0" class="submission-tag-list -remove_collapsing_animation">
+    <!-- Tags display - always visible, just links (no close buttons) -->
+      <div class="tag_display add_margin_12">
+        <ul class="list-inline tag_list" aria-label="Tags"><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="article" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="article" data-original-title="article" href="/matlabcentral/fileexchange/?term=tag:%22article%22"><span aria-hidden="true">article</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="computer_science" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="computer_science" data-original-title="computer_science" href="/matlabcentral/fileexchange/?term=tag:%22computer_science%22"><span aria-hidden="true">computer_science</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="courseware" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="courseware" data-original-title="courseware" href="/matlabcentral/fileexchange/?term=tag:%22courseware%22"><span aria-hidden="true">courseware</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="graduate" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="graduate" data-original-title="graduate" href="/matlabcentral/fileexchange/?term=tag:%22graduate%22"><span aria-hidden="true">graduate</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="interactive_examples" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="interactive_examples" data-original-title="interactive_examples" href="/matlabcentral/fileexchange/?term=tag:%22interactive_examples%22"><span aria-hidden="true">interactive_examples</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="javascriptalert" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="javascriptalert" data-original-title="javascriptalert" href="/matlabcentral/fileexchange/?term=tag:%22javascriptalert%22"><span aria-hidden="true">javascriptalert</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="labs" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="labs" data-original-title="labs" href="/matlabcentral/fileexchange/?term=tag:%22labs%22"><span aria-hidden="true">labs</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="mathematics" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="mathematics" data-original-title="mathematics" href="/matlabcentral/fileexchange/?term=tag:%22mathematics%22"><span aria-hidden="true">mathematics</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="matlab" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="matlab" data-original-title="matlab" href="/matlabcentral/fileexchange/?term=tag:%22matlab%22"><span aria-hidden="true">matlab</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="matrix" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="matrix" data-original-title="matrix" href="/matlabcentral/fileexchange/?term=tag:%22matrix%22"><span aria-hidden="true">matrix</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="nice" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="nice" data-original-title="nice" href="/matlabcentral/fileexchange/?term=tag:%22nice%22"><span aria-hidden="true">nice</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="numerical methods" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="numerical methods" data-original-title="numerical methods" href="/matlabcentral/fileexchange/?term=tag:%22numerical+methods%22"><span aria-hidden="true">numerical methods</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="pick of the week" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="pick of the week" data-original-title="pick of the week" href="/matlabcentral/fileexchange/?term=tag:%22pick+of+the+week%22"><span aria-hidden="true">pick of the week</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="popular file 2018" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="popular file 2018" data-original-title="popular file 2018" href="/matlabcentral/fileexchange/?term=tag:%22popular+file+2018%22"><span aria-hidden="true">popular file 2018</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="popular file 2019" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="popular file 2019" data-original-title="popular file 2019" href="/matlabcentral/fileexchange/?term=tag:%22popular+file+2019%22"><span aria-hidden="true">popular file 2019</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="popular file 2020" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="popular file 2020" data-original-title="popular file 2020" href="/matlabcentral/fileexchange/?term=tag:%22popular+file+2020%22"><span aria-hidden="true">popular file 2020</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="potw" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="potw" data-original-title="potw" href="/matlabcentral/fileexchange/?term=tag:%22potw%22"><span aria-hidden="true">potw</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="random numbers" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="random numbers" data-original-title="random numbers" href="/matlabcentral/fileexchange/?term=tag:%22random+numbers%22"><span aria-hidden="true">random numbers</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="scriptalertdocumentcookiescript" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="scriptalertdocumentcookiescript" data-original-title="scriptalertdocumentcookiescript" href="/matlabcentral/fileexchange/?term=tag:%22scriptalertdocumentcookiescript%22"><span aria-hidden="true">scriptalertdocume...</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="solve" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="solve" data-original-title="solve" href="/matlabcentral/fileexchange/?term=tag:%22solve%22"><span aria-hidden="true">solve</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="teaching" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="teaching" data-original-title="teaching" href="/matlabcentral/fileexchange/?term=tag:%22teaching%22"><span aria-hidden="true">teaching</span></a></li><li><a rel="nofollow" class="tag_component" tag_display="tag_component" aria-label="undergraduate" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="undergraduate" data-original-title="undergraduate" href="/matlabcentral/fileexchange/?term=tag:%22undergraduate%22"><span aria-hidden="true">undergraduate</span></a></li></ul>
+      </div>
+    
+    <!-- Form - collapses below tags, shows tags as grey boxes with X buttons in Selectize -->
+  </div>
+</div>
+
+      </div>
+
+      <div class="col-12 col-md-3">
+        
+
+<div class="panel panel-default">
+  <div class="panel-body">  
+      <div class="add_margin_20">
+        <h3 class="add_bottom_rule">General Information</h3>
+        <ul class="list-unstyled add_margin_0">
+          <li>
+            <a class="version-history-link" data-tab-id="version_history_tab" href="#version_history_tab" name="version_history">Version 2.0.0</a> (681 KB)</span>
+          </li>
+          <li>
+                <p class="text-right"><a data-bs-toggle="modal" href="#license_modal">View License</a></p>
+
+<div class="modal fade modal-lg" id="license_modal" tabindex="-1" role="dialog" aria-labelledby="license_modal_title" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">License</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <iframe src="https://addons.mathworks.com/downloads/e5/e5905be8-4a80-11e4-9553-005056977bd0/2.0.0/license.txt" style="border: none" frameborder="0"></iframe>
+      </div>
+      <div class="modal-footer">
+      </div>
+    </div>
+  </div>
+</div>
+
+          </li>        
+        </ul>
+      </div>
+      
+      
+
+    <div id="matlab_release">
+      <h3 class="add_bottom_rule">MATLAB Release Compatibility</h3>
+      <ul class="list-unstyled">
+        <li>
+            Compatible with any release
+        </li>
+      </ul>
+    </div>
+
+    <div id="os_platforms">
+      <h3 class="add_bottom_rule">Platform Compatibility</h3>
+      <ul class="list-inline add_margin_0">
+        <li class="list-inline-item d-inline-flex align-items-center gap-1"><span class="icon-checkbox-checked" aria-label="Supports"></span>Windows</li> <li class="list-inline-item d-inline-flex align-items-center gap-1"><span class="icon-checkbox-checked" aria-label="Supports"></span>macOS</li> <li class="list-inline-item d-inline-flex align-items-center gap-1"><span class="icon-checkbox-checked" aria-label="Supports"></span>Linux</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div id="announcements_container"></div>
+
+
+
+<div id="relatedContentSpotlight" class="relatedContentSpotlight" addonFileExchangeId="37976" addonTitle="Numerical Computing with MATLAB" addonSummary="Toolbox containing files and app from Numerical Computing with MATLAB" addonTags="article computer_science courseware graduate interactive_examples javascriptalert labs mathematics matlab matrix nice numerical methods pick of the week popular file 2018 popular file 2019 popular file 2020 potw random numbers scriptalertdocumentcookiescript solve teaching undergraduate" addonPath="37976-numerical-computing-with-matlab">
+</div>
+
+
+        
+        <div id="feature_container"></div>
+          <div id="quiz-widget"></div>
+          <script>
+            document.addEventListener('DOMContentLoaded', () => {
+              if (typeof MWQuizWidget !== 'undefined') {
+                MWQuizWidget.init({
+                  target: '#quiz-widget',
+                  apiBase: '/matlabcentral/discussions',
+                  location: 'fx',
+                  redirectUrl: window.location.href
+                });
+              }
+            });
+          </script>
+          <div id="poll_container"></div>
+          <script>
+            document.addEventListener('DOMContentLoaded', () => {
+              if (typeof DiscussionsFrame !== 'undefined') {
+                var component = new DiscussionsFrame({
+                    div_id: "#poll_container",
+                    app_id: "fx"
+                });
+                component.initPolls();
+              }
+            });
+          </script>
+      </div>
+    </div>
+  </div>
+  <script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var incrementViewCount = new UI.IncrementViewCount(
+      "/matlabcentral/fileexchange/view_count",
+      "e5905be8-4a80-11e4-9553-005056977bd0"
+    );
+
+    incrementViewCount.execute();
+  });
+</script>
+
+
+  </div>
+
+    <div class="tab-pane fade resizable-iframe " id="files_tab" role="tabpanel" aria-labelledby="tab-files" tabindex="0">
+      <a class="icon-link-external" target="_blank" rel="nofollow noopener noreferrer" id="viewer_link" data-bs-target="#files_tab" href="https://viewer.mathworks.com/addons/37976/latest">Open in new tab</a>
+      <iframe src="https://viewer.mathworks.com/addons/37976/latest?embed=web" width="100%" style="border: none;"></iframe>
+    </div>
+
+      <div class="tab-pane fade " id="version_history_tab" role="tabpanel" aria-labelledby="tab-version-history" tabindex="0">
+        <div id="version_history_table">
+  <div class="table_collapse">
+    <table class="table table-ruled">
+      <thead>
+        <tr>
+          <th class="cell_10" scope="col">Version</th>
+          <th class="cell_15" scope="col">Published</th>
+          <th scope="col">Release Notes</th>
+          <th class="cell_10 text-end" scope="col"><span class="visually-hidden">Action</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="align-middle">2.0.0</td>
+          <td class="align-middle"><time datetime="2016-03-29 20:04:16 UTC">29 Mar 2016</time></td>
+          <td class="align-middle text-break"><p class="add_margin_0">Add App</p></td>
+          <td class="align-middle text-end">
+            <div data-version-history-table-state="add" data-version-number="2.0.0">
+              <div data-view="versions">
+                <div data-visible-on="add">
+    <div class="btn-group w-100">
+      <a title="Download" data-logintodownload="true" class="btn btn_color_blue w-100 link--download version-history-btn" href="https://signin.mathworks.com/start?cid=addonsfex&amp;wid=download&amp;uri=https%3A%2F%2Fwww.mathworks.com%2Fmatlabcentral%2Ffileexchange%2F37976-numerical-computing-with-matlab">Download</a>
+      <button type="button" class="btn btn_color_blue dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="visually-hidden">Toggle Dropdown</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" style="width: 330px;">
+        <li>
+          <div class="dropdown-item-text">
+            <h4 class="add_margin_8 remove_bold">Install in MATLAB</h4>
+            <div class="input_group_container add_margin_0">
+              <div class="input-group add_margin_8">
+                <input class="form-control text-truncate text-muted font-monospace add_background_color_gray" type="text" readonly
+                      value="mpminstall numericalcomputing@2.0.0">
+                <button class="btn btn_color_blue" type="button" data-copy-target="input-group"
+                        data-copied-text="Copied to Clipboard!">
+                  <span class="icon-copy"></span>
+                </button>
+              </div>
+              <div class="form-text">
+                Requires R2026b and later.
+                <a href="https://www.mathworks.com/help/install/ug/mpminstall.html" target="_blank" rel="nofollow noopener noreferrer">Learn more</a>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </div>
+</div>
+
+              </div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="align-middle">1.1.0</td>
+          <td class="align-middle"><time datetime="2016-02-23 20:12:06 UTC">23 Feb 2016</time></td>
+          <td class="align-middle text-break"><p class="add_margin_0">Add App</p></td>
+          <td class="align-middle text-end">
+            <div data-version-history-table-state="add" data-version-number="1.1.0">
+              <div data-view="versions">
+                <div data-visible-on="add">
+    <div class="btn-group w-100">
+      <a title="Download" data-logintodownload="true" class="btn btn_color_blue w-100 link--download version-history-btn" href="https://signin.mathworks.com/start?cid=addonsfex&amp;wid=download&amp;uri=https%3A%2F%2Fwww.mathworks.com%2Fmatlabcentral%2Ffileexchange%2F37976-numerical-computing-with-matlab">Download</a>
+      <button type="button" class="btn btn_color_blue dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="visually-hidden">Toggle Dropdown</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" style="width: 330px;">
+        <li>
+          <div class="dropdown-item-text">
+            <h4 class="add_margin_8 remove_bold">Install in MATLAB</h4>
+            <div class="input_group_container add_margin_0">
+              <div class="input-group add_margin_8">
+                <input class="form-control text-truncate text-muted font-monospace add_background_color_gray" type="text" readonly
+                      value="mpminstall numericalcomputing@1.1.0">
+                <button class="btn btn_color_blue" type="button" data-copy-target="input-group"
+                        data-copied-text="Copied to Clipboard!">
+                  <span class="icon-copy"></span>
+                </button>
+              </div>
+              <div class="form-text">
+                Requires R2026b and later.
+                <a href="https://www.mathworks.com/help/install/ug/mpminstall.html" target="_blank" rel="nofollow noopener noreferrer">Learn more</a>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </div>
+</div>
+
+              </div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+      </div>
+
+    <div class="tab-pane fade " id="reviews_tab" role="tabpanel" aria-labelledby="tab-discussions" tabindex="0">
+      
+      <div id="reviews" data-mlc-discussions="true" data-group-id="fx-reviews" data-created-by="349729" data-ref-id="e5905be8-4a80-11e4-9553-005056977bd0" data-url= /matlabcentral/fileexchange/37976-numerical-computing-with-matlab?tab=reviews></div>
+    </div>
+
+    <div class="tab-pane fade " id="discussions_tab" role="tabpanel" aria-labelledby="tab-reviews" tabindex="0">
+      
+      <div id="discussions" data-mlc-discussions="true" data-group-id="fx-comments" data-created-by="349729" data-ref-id="e5905be8-4a80-11e4-9553-005056977bd0" data-url= /matlabcentral/fileexchange/37976-numerical-computing-with-matlab?tab=discussions></div>
+    </div>
+</div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script type="text/javascript">
+  document.addEventListener('DOMContentLoaded', function () {
+      // Initialize all popovers
+      document.querySelectorAll('[data-bs-toggle="popover"]').forEach(el => {
+          if (!bootstrap.Popover.getInstance(el)) {
+              new bootstrap.Popover(el, { html: true });
+          }
+      });
+
+      // Initialize all tooltips
+      document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+          if (!bootstrap.Tooltip.getInstance(el)) {
+              new bootstrap.Tooltip(el);
+          }
+      });
+  });
+
+  // Has to run on window load and not DOMContentReady because we have to wait for the Quaularoo object to exist
+  window.addEventListener("load", function () {
+      function setQualarooVars(userIsFollowing) {
+          if (typeof _kiq !== "undefined" && _kiq.push) {
+              let qualarooVars = {
+                  "userLoggedIn": "",
+                  "userIsFollowing": userIsFollowing.toString(),
+                  "userIsAuthor":  "false"
+              }
+              _kiq.push(['set', qualarooVars]);
+          }
+      }
+      const followUiContainer = document.getElementById("follow");
+      if (followUiContainer) {
+          const followService = new FollowService(followUiContainer);
+          
+          followService.addEventListener("load", function(followingLoadEvent) {
+              setQualarooVars(followingLoadEvent.data.isFollowing);
+          });
+
+          followService.load();
+      } else {
+          setQualarooVars(false);
+      }
+  });
+</script>
+  <script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function() {
+      if (typeof DiscussionsFrame !== "undefined") {
+          const discussionsContainer = document.getElementById("discussions");
+          if (discussionsContainer && typeof(DiscussionsService) === 'function') {
+              const discussionsComponent = new DiscussionsService(
+                  "e5905be8-4a80-11e4-9553-005056977bd0",
+                  "#discussions",
+                  "fx-comments",
+                  "discussions",
+                  "https://www.mathworks.com/matlabcentral/fileexchange/37976-numerical-computing-with-matlab?tab=discussions",
+                  "https://signin.mathworks.com/start?cid=addonsfex&amp;wid=discussions&amp;uri=https%3A%2F%2Fwww.mathworks.com%2Fmatlabcentral%2Ffileexchange%2F37976-numerical-computing-with-matlab%3Ftab%3Ddiscussions"
+              );
+              discussionsComponent.load();
+          }
+          const reviewsContainer = document.getElementById("reviews");
+          if (reviewsContainer && typeof(DiscussionsService) === 'function') {
+              const reviewsComponent = new DiscussionsService(
+                  "e5905be8-4a80-11e4-9553-005056977bd0",
+                  "#reviews",
+                  "fx-reviews",
+                  "reviews",
+                  "https://www.mathworks.com/matlabcentral/fileexchange/37976-numerical-computing-with-matlab?tab=reviews",
+                  "https://signin.mathworks.com/start?cid=addonsfex&amp;wid=reviews&amp;uri=https%3A%2F%2Fwww.mathworks.com%2Fmatlabcentral%2Ffileexchange%2F37976-numerical-computing-with-matlab%3Ftab%3Dreviews"
+              );
+              reviewsComponent.load();
+          }
+      }
+    });
+  </script>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</section><div>
+<div class="modalParsys parsys containsResourceName resourceClass-parsys">
+</div>
+</div>
+
+		
+
+
+
+	
+
+	<div class="modal fade" id="country-unselected" tabindex="-1" aria-labelledby="domain_selector_label" style="padding-left: 0px; display:none;" aria-modal="true" role="dialog">
+		<div class="modal-dialog modal-xl">
+			<div class="modal-content">
+				<div class="modal-header">
+					<img src="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/images/mathworks-logo.20261202202115524.svg" class="mw_logo -presentation_light" alt="MathWorks" width="173" height="35"><img src="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/images/mathworks-logo-rev.20261202202115524.svg" class="mw_logo -presentation_dark" alt="MathWorks" width="173" height="35"><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body">
+
+					<p class="h1 icon-globe" id="domain_selector_label">Select a Web Site</p>
+					<p>Choose a web site to get translated content where available and see local events and offers. Based on your location, we recommend that you select: <strong class="recommended-country"></strong>.</p>
+					<div class="default-recommendation">
+						<p><a href="#" id="recommended_domain_button" class="btn btn_color_blue" data-lang="en"><span class="recommended-country"></span></a></p>
+					</div>
+
+					<div class="ch-recommendation" style="display:none;">
+						<ul class="list-inline">
+<li class="list-inline-item add_margin_5 d-block d-md-inline-block"><a href="//ch.mathworks.com" class="recommendation-button btn btn-outline btn_color_blue" data-subdomain="ch" data-lang="en" data-recommended-text="Switzerland" data-default-lang="true" data-do-not-rewrite="true"><strong class="recommended-country"></strong> (English)</a></li>
+							<li class="list-inline-item add_margin_5 d-block d-md-inline-block"><a href="//ch.mathworks.com" class="recommendation-button btn btn-outline btn_color_blue" data-subdomain="ch" data-lang="de" data-recommended-text="Schweiz" data-do-not-rewrite="true"><strong class="recommended-country"></strong> (Deutsch)</a></li>
+							<li class="list-inline-item add_margin_5 d-block d-md-inline-block"><a href="//ch.mathworks.com" class="recommendation-button btn btn-outline btn_color_blue" data-subdomain="ch" data-lang="fr" data-recommended-text="Suisse" data-do-not-rewrite="true"><strong class="recommended-country"></strong> (Français)</a></li>
+						</ul>
+</div>
+					<div class="zh-recommendation" style="display:none;">
+						<ul class="list-inline">
+<li class="list-inline-item"><a href="//ww2.mathworks.cn" class="recommendation-button btn btn-outline btn_color_blue" data-subdomain="ww2" data-lang="zh" data-recommended-text="中国" data-default-lang="true" data-do-not-rewrite="true"><strong class="recommended-country"></strong>（简体中文）</a></li>
+							<li class="list-inline-item"><a href="//ww2.mathworks.cn" class="recommendation-button btn btn-outline btn_color_blue" data-subdomain="ww2" data-lang="en" data-recommended-text="China" data-do-not-rewrite="true"><strong class="recommended-country"></strong> (English)</a></li>
+						</ul>
+</div>
+
+					<p>You can also select a web site from the following list</p>
+					<div class="alert alert-warning" role="alert" id="china_performance_alert" style="display:none;"> <span class="alert_icon icon-alert-warning"></span>
+						<p class="alert_heading"><strong>How to Get Best Site Performance</strong></p>
+						<p>Select the China site (in Chinese or English) for best site performance. Other MathWorks country sites are not optimized for visits from your location.</p>
+					</div>
+					<div class="row add_margin_30">
+						<div class="col-12 col-sm-4 col-lg-3">
+							<p class="h3 add_bottom_rule">Americas</p>
+							<ul class="list-unstyled">
+<li>
+<a href="//la.mathworks.com" class="domain_selector_link" data-country-code="LA" data-subdomain="la" data-lang="es" data-default-lang="true" data-selected-text="América Latina" data-recommended-text="América Latina" data-do-not-rewrite="true">América Latina</a> (Español)</li>
+								<li>
+<a href="//www.mathworks.com" class="domain_selector_link" data-country-code="CA" data-subdomain="www" data-lang="en" data-do-not-rewrite="true">Canada</a> (English)</li>
+								<li>
+<a href="//www.mathworks.com" class="domain_selector_link" data-country-code="US" data-subdomain="www" data-lang="en" data-default-lang="true" data-selected-text="United States" data-recommended-text="United States" data-do-not-rewrite="true">United States</a> (English)</li>
+							</ul>
+</div>
+						<div class="col-12 col-sm-4 col-lg-6">
+							<p class="h3 add_bottom_rule">Europe</p>
+							<div class="row">
+								<div class="col-6 col-sm-12 col-lg-6">
+									<ul class="list-unstyled">
+<li>
+<a href="//nl.mathworks.com" class="domain_selector_link" data-country-code="BE" data-subdomain="nl" data-lang="en" data-do-not-rewrite="true">Belgium</a> (English)</li>
+										<li>
+<a href="//se.mathworks.com" class="domain_selector_link" data-country-code="DK" data-subdomain="se" data-lang="en" data-do-not-rewrite="true">Denmark</a> (English)</li>
+										<li>
+<a href="//de.mathworks.com" class="domain_selector_link" data-country-code="DE" data-subdomain="de" data-lang="de" data-default-lang="true" data-selected-text="Deutschland" data-recommended-text="Deutschland" data-do-not-rewrite="true">Deutschland</a> (Deutsch)</li>
+										<li>
+<a href="//es.mathworks.com" class="domain_selector_link" data-country-code="ES" data-subdomain="es" data-lang="es" data-default-lang="true" data-selected-text="España" data-recommended-text="España" data-do-not-rewrite="true">España</a> (Español)</li>
+										<li>
+<a href="//se.mathworks.com" class="domain_selector_link" data-country-code="FI" data-subdomain="se" data-lang="en" data-do-not-rewrite="true">Finland</a> (English)</li>
+										<li>
+<a href="//fr.mathworks.com" class="domain_selector_link" data-country-code="FR" data-subdomain="fr" data-lang="fr" data-default-lang="true" data-selected-text="France" data-recommended-text="France" data-do-not-rewrite="true">France</a> (Français)</li>
+										<li>
+<a href="//uk.mathworks.com" class="domain_selector_link" data-country-code="IE" data-subdomain="uk" data-lang="en" data-do-not-rewrite="true">Ireland</a> (English)</li>
+										<li>
+<a href="//it.mathworks.com" class="domain_selector_link" data-country-code="IT" data-subdomain="it" data-lang="it" data-default-lang="true" data-selected-text="Italia" data-recommended-text="Italia" data-do-not-rewrite="true">Italia</a> (Italiano)</li>
+										<li>
+<a href="//nl.mathworks.com" class="domain_selector_link" data-country-code="LU" data-subdomain="nl" data-lang="en" data-do-not-rewrite="true">Luxembourg</a> (English)</li>
+									</ul>
+</div>
+								<div class="col-6 col-sm-12 col-lg-6">
+									<ul class="list-unstyled">
+<li>
+<a href="//nl.mathworks.com" class="domain_selector_link" data-country-code="NL" data-subdomain="nl" data-lang="en" data-default-lang="true" data-selected-text="Benelux" data-recommended-text="Netherlands" data-do-not-rewrite="true">Netherlands</a> (English)</li>
+										<li>
+<a href="//se.mathworks.com" class="domain_selector_link" data-country-code="NO" data-subdomain="se" data-lang="en" data-do-not-rewrite="true">Norway</a> (English)</li>
+										<li>
+<a href="//de.mathworks.com" class="domain_selector_link" data-country-code="AT" data-subdomain="de" data-lang="de" data-do-not-rewrite="true">Österreich</a> (Deutsch)</li>
+										<li>
+<a href="//www.mathworks.com" class="domain_selector_link" data-country-code="PT" data-subdomain="www" data-lang="en" data-do-not-rewrite="true">Portugal</a> (English)</li>
+										<li>
+<a href="//se.mathworks.com" class="domain_selector_link" data-country-code="SE" data-subdomain="se" data-lang="en" data-default-lang="true" data-selected-text="Nordic" data-recommended-text="Sweden" data-do-not-rewrite="true">Sweden</a> (English)</li>
+										<li>Switzerland
+											<ul class="list-unstyled add_indent_20">
+<li><a href="//ch.mathworks.com" class="domain_selector_link" data-country-code="CH" data-subdomain="ch" data-lang="de" data-selected-text="Schweiz" data-recommended-text="Schweiz" data-do-not-rewrite="true">Deutsch</a></li>
+												<li><a href="//ch.mathworks.com" id="swiss_english" class="domain_selector_link" data-country-code="CH" data-subdomain="ch" data-lang="en" data-default-lang="true" data-selected-text="Switzerland" data-recommended-text="Switzerland" data-do-not-rewrite="true">English</a></li>
+												<li><a href="//ch.mathworks.com" class="domain_selector_link" data-country-code="CH" data-subdomain="ch" data-lang="fr" data-selected-text="Suisse" data-recommended-text="Suisse" data-do-not-rewrite="true">Français</a></li>
+											</ul>
+</li>
+										<li>
+<a href="//uk.mathworks.com" class="domain_selector_link" data-country-code="GB" data-subdomain="uk" data-lang="en" data-default-lang="true" data-selected-text="United Kingdom" data-recommended-text="United Kingdom" data-do-not-rewrite="true">United Kingdom</a> (English)</li>
+									</ul>
+</div>
+							</div>
+						</div>
+						<div class="col-12 col-sm-4 col-lg-3">
+							<p class="h3 add_bottom_rule">Asia Pacific</p>
+							<ul class="list-unstyled">
+<li>
+<a href="//au.mathworks.com" class="domain_selector_link" data-country-code="AU" data-subdomain="au" data-lang="en" data-default-lang="true" data-selected-text="Australia" data-recommended-text="Australia" data-do-not-rewrite="true">Australia</a> (English)</li>
+								<li>
+<a href="//in.mathworks.com" class="domain_selector_link" data-country-code="IN" data-subdomain="in" data-lang="en" data-default-lang="true" data-selected-text="India" data-recommended-text="India" data-do-not-rewrite="true">India</a> (English)</li>
+								<li>
+<a href="//au.mathworks.com" class="domain_selector_link" data-country-code="NZ" data-subdomain="au" data-lang="en" data-do-not-rewrite="true">New Zealand</a> (English)</li>
+								<li>中国
+									<ul class="list-unstyled add_indent_20">
+<li><a href="//ww2.mathworks.cn" class="domain_selector_link" data-country-code="CN" data-subdomain="ww2" data-lang="zh" data-default-lang="true" data-selected-text="中国" data-recommended-text="中国" data-do-not-rewrite="true">简体中文</a></li>
+										<li><a href="//ww2.mathworks.cn" class="domain_selector_link" data-country-code="CN" data-subdomain="ww2" data-lang="en" data-default-lang="true" data-selected-text="China" data-recommended-text="China" data-do-not-rewrite="true">English</a></li>
+									</ul>
+</li>
+								<li>
+<a href="//jp.mathworks.com" class="domain_selector_link" data-country-code="JP" data-subdomain="jp" data-lang="ja" data-default-lang="true" data-selected-text="日本" data-recommended-text="日本" data-do-not-rewrite="true">日本</a> (日本語)</li>
+								<li>
+<a href="//kr.mathworks.com" class="domain_selector_link" data-country-code="KR" data-subdomain="kr" data-lang="ko" data-default-lang="true" data-selected-text="한국" data-recommended-text="한국" data-do-not-rewrite="true">한국</a> (한국어)</li>
+							</ul>
+</div>
+					</div>
+					<p class="text-center"><a href="#" class="worldwide_link" data-do-not-rewrite="true">Contact your local office</a></p>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	
+    
+
+
+
+
+
+
+
+
+    
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/domainselector.min.20261202202115524.js"></script></main>
+</div>
+		
+		
+
+<footer id="footer"><div class="primary_footer" id="primary_footer">
+			<div class="container-fluid container-lg">
+				<div class="row align-items-start">
+					<div class="col-12 col-md-9">
+						<nav><div class="footerNavigation footernavigation containsResourceName resourceClass-footernavigation">
+
+
+
+	<ul class="list-inline " id="footernav" data-privacy="Your Privacy Choices">
+<li class="list-inline-item" id="footernav_footernav_patents">
+			
+	
+	
+	
+
+	
+
+	<a href="/company/trust-center.html?s_tid=gf_tc" class=" ">
+
+		
+
+		
+			
+			Trust Center</a>
+
+		
+		
+	
+
+		</li>
+	
+		
+		<li class="list-inline-item" id="footernav_footernav_trademarks">
+			
+	
+	
+	
+
+	
+
+	<a href="/company/trust-center/trademarks.html?s_tid=gf_trd" class=" ">
+
+		
+
+		
+			
+			Trademarks</a>
+
+		
+		
+	
+
+		</li>
+	
+		
+		<li class="list-inline-item" id="footernav_footernav_privacy">
+			
+	
+	
+	
+
+	
+
+	<a href="/company/trust-center/privacy-policy.html?s_tid=gf_priv" class=" ">
+
+		
+
+		
+			
+			Privacy Policy</a>
+
+		
+		
+	
+
+		</li>
+	
+		
+		<li class="list-inline-item" id="footernav_footernav_piracy">
+			
+	
+	
+	
+
+	
+
+	<a href="/company/trust-center/piracy.html?s_tid=gf_pir" class=" ">
+
+		
+
+		
+			
+			Preventing Piracy</a>
+
+		
+		
+	
+
+		</li>
+	
+		
+		<li class="list-inline-item" id="footernav_footernav_status">
+			
+	
+	
+	
+
+	
+
+	<a href="https://status.mathworks.com/?s_tid=gf_application" class=" ">
+
+		
+
+		
+			
+			Application Status</a>
+
+		
+		
+	
+
+		</li>
+	
+		
+		<li class="list-inline-item" id="footernav_footernav_terms">
+			
+	
+	
+	
+
+	
+
+	<a href="/matlabcentral/content/terms-of-use.html?s_tid=gf_terms" class=" ">
+
+		
+
+		
+			
+			Terms of Use</a>
+
+		
+		
+	
+
+		</li>
+	
+		
+		<li class="list-inline-item" id="footernav_footernav_contactus">
+			
+	
+	
+	
+
+	
+
+	<a href="/company/aboutus/contact_us.html?s_tid=gf_contact" class=" ">
+
+		
+
+		
+			
+			 Contact Us</a>
+
+		
+		
+	
+
+		</li>
+	</ul>
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/footernavigation.min.20261202202115524.js"></script><link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/localization.min.20261202202115524.css" type="text/css">
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/akamai.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/localization.min.20261202202115524.js"></script>
+</div>
+
+							
+						</nav><p class="copyright">© 1994-2026 The MathWorks, Inc.</p>
+					</div>
+					<div class="col-12 col-md-3">
+						<div id="countrynav" class="d-flex justify-content-end">
+							
+
+							<button class="btn btn-outline btn_countrynav companion_btn add_margin_20" id="domainButton" data-toggle="modal" data-bs-toggle="modal" data-target="#country-unselected" data-bs-target="#country-unselected">
+								<span class="visually-hidden sr-only">Select a Web Site</span>
+								<span class="icon-globe"></span>
+								<span id="countrySelectorButtonText">United States</span>
+							</button>
+						</div>
+					</div>
+					
+				</div>
+			</div>
+		</div>
+	
+	
+</footer><link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/button.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/downsize.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/tags.min.20261202202115524.css" type="text/css">
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/bs5-footer.min.20261202202115524.css" type="text/css">
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/substitutepricing.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/tags.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/domainredirect.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/jquery.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/bootstrap5.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/signinanalytics.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/spotlight.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/bs5.min.20261202202115524.js"></script><script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/corporatenav.min.20261202202115524.js"></script><div class="modal-backdrop fade show" id="corporate_nav_modal"></div>
+			
+			
+
+			
+			<a href="#" id="go-top" class="btn btn_color_mediumgray" tabindex="0" aria-hidden="true" aria-label="Back to top"><span class="icon-arrow-open-up icon_24"></span></a>
+			<script src="/matlabcentral/fileexchange/javascripts/jquery_ujs.a156be07c72ca055c385.js"></script>
+<script src="/matlabcentral/fileexchange/javascripts/jquery-ui.min.a156be07c72ca055c385.js"></script>
+<script src="/matlabcentral/fileexchange/javascripts/jquery.dotdotdot.min.a156be07c72ca055c385.js"></script>
+<script src="/matlabcentral/fileexchange/javascripts/jquery.multicomplete.a156be07c72ca055c385.js"></script>
+<script src="/matlabcentral/fileexchange/javascripts/microplugin.a156be07c72ca055c385.js"></script>
+<script src="/matlabcentral/fileexchange/javascripts/sifter.a156be07c72ca055c385.js"></script>
+<script src="/matlabcentral/fileexchange/javascripts/selectize.min.a156be07c72ca055c385.js"></script>
+
+<script>
+// jQuery 3.x compatibility - restore .size() method - this is to avoid updating the multicomplete version
+(function($) {
+      if ($ && $.fn && !$.fn.size) {
+        $.fn.size = function() {
+          return this.length;
+        };
+      }
+})(jQuery);
+</script>
+
+<script src="/matlabcentral/fileexchange/javascripts/jquery.multicomplete.a156be07c72ca055c385.js"></script>
+<script src="/matlabcentral/profile/rtc/scripts/code-options-1.6.0.js" data-code-options-app="fileexchange" data-locale="en-US"></script>
+<script type="text/javascript">$(document).ready(function () { CodeOptions.show(); });</script>
+<script src="/search/user-center/jscript/userarea-typeahead-v1.js" defer></script>
+<script src="/matlabcentral/discussions/announcements_v2.js" data-app-name="File Exchange"></script>
+  <script src="/matlabcentral/discussions/component.v3.js" crossorigin="anonymous"></script>
+  <script src="/matlabcentral/discussions/quiz-widget.v1.js"></script>
+
+
+
+
+			
+    
+<link rel="stylesheet" href="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/matrixmenu.min.20261202202115524.css" type="text/css">
+<script src="/etc.clientlibs/mathworks/clientlibs/customer-ui/components/matrixmenu.min.20261202202115524.js"></script>
+<script type="text/javascript" nonce="7b2c9bd032b71732ba6cfc32adc1ea03" src="/Cq0Ax2Uu/1Ee/Kpq/TKPPrjZBiZ/OkE1GSmSc22DfJ/XGQeKQE/bj5PHEdb/Pgc"></script><noscript><img src="https://www.mathworks.com/akam/13/pixel_7348254f?a=dD01OTljNDRlZDc1MTA3YjE5YTQxNzliYjRjMjEzYWIyOWU2MDY1ZjdkJmpzPW9mZg==" style="visibility: hidden; position: absolute; left: -999px; top: -999px;" /></noscript></body>
+</html>

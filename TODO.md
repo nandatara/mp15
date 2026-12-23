@@ -1,6 +1,6 @@
 # Calculator+ — TODO for next time
 
-Status on 21 December 2026: phases 1–11b done, 170 tests passing. New: the MATLAB tab (11a) and its editor, figures, digits(n) and APL bridge (11b).
+Status on 22 December 2026: phases 1–11c done, 175 tests passing. New: the MATLAB tab (11a), its editor, figures, digits(n) and APL bridge (11b), and the functions for ten engineering problems (11c, `examples/matlab`).
 The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātupāṭha browser, and the Aṣṭādhyāyī with page images and commentaries.
 
 ## Waiting for your input
@@ -17,7 +17,9 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 ## MATLAB tab (phase 11)
 - [ ] Run your Chapra 5th-edition M-files against the book's worked examples; report anything that fails or prints differently.
 - [x] 11b: editor line numbers and error jump; `%%` sections; `subplot`, `figure(n)`, `stem/bar/stairs`; Save PNG and session; `digits(n)`; the APL bridge.
-- [ ] Next, as your files need them: complex `\` and `inv`, eigenvectors of complex eigenvalues, `spline` pp-form and `ppval`, `quiver`, `meshgrid` and 3-D plots, `fminsearch`, `ode23s`/`ode15s`.
+- [x] 11c: sparse helpers, `pcg`/`ichol`, full `svd`, `odeset`, `ode23`, `ode23s`/`ode15s`, `fft`/`ifft`, `butter`/`filter`/`filtfilt`, `smoothdata`, `surf`/`mesh`/`contour`/`imagesc`/`quiver`, data, image and WAV files; ten worked problems in `examples/matlab`.
+- [ ] Next, as your files need them: complex `\` and `inv`, eigenvectors of complex eigenvalues, `spline` pp-form and `ppval`, true sparse storage (beyond ~5000 unknowns), a BDF `ode15s`, `gmres`/`bicgstab`, `fft2`, colour images (3-D arrays), lighting on surfaces.
+- [ ] Phase 12 idea: PSpice/SPICE — read Probe CSV exports into the MATLAB tab; later an ngspice (WebAssembly) tab for netlists.
 - [ ] Multiprecision: more functions in decimal (`polyval`, `norm`, `roots` …); elementary functions on the decimal path with complex results.
 - [ ] Dhātupāṭha: the full JSON (now 1,396 entries, ~600 to go) — build `Dhatu.apln` from the JSON alone.
 

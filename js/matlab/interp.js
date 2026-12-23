@@ -181,7 +181,9 @@ export class Interp {
       s.f.set(name, v); nv = s;
     } else {
       const idx = await this.indexArgs(node.args, pv || empty(), ws);
+      if (parent.t === 'id' && pv && pv.own && node.t !== 'brace' && O.indexSetInPlace(pv, idx, v)) return pv;   // copy on write: this name alone holds it
       nv = O.indexSet(pv, idx, v, { brace: node.t === 'brace' });
+      if (nv && nv.type === 'num' && nv !== pv) nv.own = parent.t === 'id';
     }
     if (parent.t === 'id') return nv;
     return this.assignInto(parent, cur, nv, ws);
@@ -218,7 +220,7 @@ export class Interp {
       }
       case 'colon': return [str(':')];
       case 'id': {
-        if (this.hasVar(ws, e.name)) return [this.getVar(ws, e.name)];
+        if (this.hasVar(ws, e.name)) { const v = this.getVar(ws, e.name); if (v && v.own) v.own = false; return [v]; }   // it may now have two names
         return this.callNamed(e.name, [], nout, ws);
       }
       case 'matrix': {
@@ -231,7 +233,7 @@ export class Interp {
         for (const row of e.rows) { const items = []; for (const x of row) { for (const v of await this.multi(x, ws, 1)) items.push(v.type === 'cell' ? v : new Cell(1, 1, [v])); } rows.push(O.hcat(items)); }
         const R = O.vcat(rows); return [R.type === 'cell' ? R : new Cell(0, 0)];
       }
-      case 'lambda': return [new Handle({ params: e.params, body: e.body, src: e.src, vars: new Map(ws.vars), file: ws.file })];
+      case 'lambda': { for (const v of ws.vars.values()) if (v && v.own) v.own = false; return [new Handle({ params: e.params, body: e.body, src: e.src, vars: new Map(ws.vars), file: ws.file })]; }
       case 'fhandle': return [new Handle({ name: e.name, file: ws.file })];
       case 'bin': return [await this.binary(e, ws)];
       case 'un': {
@@ -299,8 +301,8 @@ export class Interp {
   async callOrIndex(e, ws, nout) {
     const f = e.f;
     if (f.t === 'id' && !this.hasVar(ws, f.name)) return this.callNamed(f.name, await this.callArgs(e.args, ws), nout, ws);
-    const base = await this.value(f, ws);
-    if (base.type === 'fh') return this.callHandle(base, await this.callArgs(e.args, ws), nout);
+    const base = f.t === 'id' && e.args.length ? this.getVar(ws, f.name) : await this.value(f, ws);   // x(i) reads x without sharing it
+    if (base.type === 'fh') { if (base.own) base.own = false; return this.callHandle(base, await this.callArgs(e.args, ws), nout); }
     return [O.indexGet(base, await this.indexArgs(e.args, base, ws))];
   }
 
@@ -384,7 +386,7 @@ export class Interp {
           if (k < nout || (k === 0 && nout === 1)) throw new MError(`Output argument "${o}" (and possibly others) not assigned a value in the execution with "${fn.name}" function.`);
           break;
         }
-        outs.push(ws.vars.get(o));
+        { const v = ws.vars.get(o); if (v && v.own) v.own = false; outs.push(v); }
       }
       return outs.slice(0, n);
     } finally { this.depth--; }

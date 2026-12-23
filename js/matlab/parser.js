@@ -5,7 +5,7 @@ const KW = new Set(['if', 'elseif', 'else', 'end', 'for', 'while', 'switch', 'ca
 const ENDS = new Set(['end', 'endif', 'endfor', 'endwhile', 'endfunction', 'endswitch']);
 const OPS = ['...', '.^', ".'", '.*', './', '.\\', '==', '~=', '!=', '<=', '>=', '&&', '||', '+', '-', '*', '/', '\\', '^', "'", '<', '>', '&', '|', '~', '!', '=', ':', ',', ';', '(', ')', '[', ']', '{', '}', '@', '.'];
 // words used with command syntax: hold on, format long, clear x y …
-export const COMMANDS = new Set(['clear', 'clc', 'format', 'hold', 'grid', 'close', 'clf', 'figure', 'axis', 'more', 'echo', 'warning', 'disp', 'type', 'help', 'who', 'whos', 'pkg', 'clearvars', 'box', 'shg', 'diary', 'beep', 'cd', 'dir', 'ls', 'what', 'which', 'edit', 'run']);
+export const COMMANDS = new Set(['clear', 'clc', 'format', 'hold', 'grid', 'close', 'clf', 'figure', 'axis', 'more', 'echo', 'warning', 'disp', 'type', 'help', 'who', 'whos', 'pkg', 'clearvars', 'box', 'shg', 'diary', 'beep', 'cd', 'dir', 'ls', 'what', 'which', 'edit', 'run', 'load', 'shading', 'colormap', 'colorbar', 'view']);
 
 export function lex(src) {
   // text copied from a PDF or a web page: curly quotes, minus signs and non-breaking spaces

@@ -163,6 +163,7 @@ export function mldivide(A, B, warn) {
   if (A.im || B.im) throw new MError('\\ with complex matrices is not supported yet.');
   if (A.r !== B.r) throw new MError('Matrix dimensions must agree.');
   if (anyMP(A, B) && A.r === A.c) { const M = MP.mldivide(A, B); if (M) return M; }
+  if (A.r === A.c && A.r > 150) { const X = bandSolve(A, B); if (X) return X; }
   const a = toRows(A), b = toRows(B);
   if (A.r !== A.c) return fromRowsArr(lstsq(a, b), A.c, B.c);
   const d = luDecomp(a), n = A.r;
@@ -176,6 +177,32 @@ export function mldivide(A, B, warn) {
     for (let i = 0; i < n; i++) X[i][col] = y[i];
   }
   return fromRowsArr(X, n, B.c);
+}
+/** A\B for a large banded matrix (finite-difference stencils, splines, tridiagonal systems): LU without pivoting
+ *  inside the band, O(n·p·q). Returns null (the dense solver takes over) when the band is wide or a pivot is small. */
+function bandSolve(A, B) {
+  const n = A.r, a = A.re; let p = 0, q = 0, amax = 0;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = a[i + j * n]; if (v !== 0) { if (i > j) { if (i - j > p) p = i - j; } else if (j - i > q) q = j - i; const m = Math.abs(v); if (m > amax) amax = m; } }
+  if ((p + q + 1) * 4 > n || !amax) return null;
+  const w = p + q + 1, band = new Float64Array(n * w);                 // band[i*w + (j-i+p)] = A(i,j)
+  for (let i = 0; i < n; i++) for (let j = Math.max(0, i - p); j <= Math.min(n - 1, i + q); j++) band[i * w + j - i + p] = a[i + j * n];
+  for (let k = 0; k < n; k++) {
+    const piv = band[k * w + p];
+    let cmax = 0; for (let i = k; i <= Math.min(n - 1, k + p); i++) cmax = Math.max(cmax, Math.abs(band[i * w + k - i + p]));
+    if (!(Math.abs(piv) > 1e-3 * cmax) || Math.abs(piv) < 1e-14 * amax) return null;   // would need pivoting: dense LU
+    for (let i = k + 1; i <= Math.min(n - 1, k + p); i++) {
+      const f = band[i * w + k - i + p] /= piv; if (!f) continue;
+      for (let j = k + 1; j <= Math.min(n - 1, k + q); j++) band[i * w + j - i + p] -= f * band[k * w + j - k + p];
+    }
+  }
+  const X = new Mat(n, B.c);
+  for (let col = 0; col < B.c; col++) {
+    const y = B.re.slice(col * n, col * n + n);
+    for (let i = 0; i < n; i++) { let s = y[i]; for (let k = Math.max(0, i - p); k < i; k++) s -= band[i * w + k - i + p] * y[k]; y[i] = s; }
+    for (let i = n - 1; i >= 0; i--) { let s = y[i]; for (let k = i + 1; k <= Math.min(n - 1, i + q); k++) s -= band[i * w + k - i + p] * y[k]; y[i] = s / band[i * w + p]; }
+    X.re.set(y, col * n);
+  }
+  return X;
 }
 export function mrdivide(A, B, warn) {
   A = asNum(A, '/'); B = asNum(B, '/');
@@ -246,6 +273,24 @@ function grow(V, r, c) {
   R.char = V.char; R.logical = V.logical; return R;
 }
 /** V(idx) = Rhs; returns the new value. Rhs = [] deletes. cellRhs: V{idx} = value */
+/** V(idx) = Rhs written into V itself, when nothing about V changes but values: no growth, deletion, type or
+ *  complexity change. The interpreter calls it only for a variable no other name can see (copy on write). */
+export function indexSetInPlace(V, idx, Rhs) {
+  if (V.type !== 'num' || Rhs.type !== 'num' || V.mp || Rhs.mp || Rhs.im || V.char || V.logical || Rhs.char || !Rhs.n || V.sparseView) return false;
+  try {
+    let pos;
+    if (idx.length === 1) { pos = positions(idx[0], V.n); for (const k of pos) if (k >= V.n) return false; }
+    else if (idx.length === 2) {
+      const ri = positions(idx[0], V.r), ci = positions(idx[1], V.c);
+      for (const k of ri) if (k >= V.r) return false; for (const k of ci) if (k >= V.c) return false;
+      if (ri.length === 1 && ci.length === 1) { if (Rhs.n !== 1) return false; const k = ri[0] + ci[0] * V.r; V.re[k] = Rhs.re[0]; if (V.im) V.im[k] = 0; return true; }
+      pos = []; for (const j of ci) for (const i of ri) pos.push(i + j * V.r);
+    } else return false;
+    if (Rhs.n !== 1 && Rhs.n !== pos.length) return false;
+    for (let k = 0; k < pos.length; k++) { V.re[pos[k]] = Rhs.re[Rhs.n === 1 ? 0 : k]; if (V.im) V.im[pos[k]] = 0; }
+    return true;
+  } catch { return false; }
+}
 export function indexSet(V, idx, Rhs, { brace = false } = {}) {
   if (!V) V = brace || (Rhs && Rhs.type === 'cell' && !brace) ? new Cell(0, 0) : new Mat(0, 0);
   if (brace && V.type !== 'cell') { if (V.type === 'num' && V.n === 0) V = new Cell(0, 0); else throw new MError('Brace indexing is not supported for variables of this type.'); }

@@ -1,6 +1,7 @@
 // MATLAB built-in functions. Each is async (args, nargout, ctx) → value | [values] | undefined.
 import { Mat, Cell, Handle, Struct, MError, num, bool, str, empty, cplx, rowVec, colVec, isStr, toStr, rowsOfStr, scalar, copyMat, dropIm, displayLines, handleText, className, fmt, scalarText } from './value.js';
 import * as O from './ops.js';
+import { installNumerics, svdValues } from './numerics.js';
 
 const B = {};
 export const BUILTINS = B;
@@ -397,7 +398,7 @@ B.eig = (args, nout) => {
   const R = new Mat(n, 1); R.im = new Float64Array(n); idx.forEach((k, i) => { R.re[i] = wr[k]; R.im[i] = wi[k]; });
   return dropIm(R);
 };
-function svdVals(A) { const At = O.toRows(A); const n = A.c; const ata = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => { let s = 0; for (let k = 0; k < A.r; k++) s += At[k][i] * At[k][j]; return s; })); return symEig(ata).vals.map(x => Math.sqrt(Math.max(0, x))).sort((a, b) => b - a); }
+function svdVals(A) { return svdValues(A); }
 B.svd = args => colVec(svdVals(N(args[0], 'svd')));
 B.norm = args => {
   const A = N(args[0], 'norm'); const p = args.length > 1 ? (isStr(args[1]) ? toStr(args[1]) : S(args[1], 'norm')) : 2;
@@ -494,6 +495,12 @@ function pchip(x, y) {
   return { eval(t) { let i = 0; while (i < n - 2 && t > x[i + 1]) i++; const s = (t - x[i]) / h[i], h00 = (1 + 2 * s) * (1 - s) ** 2, h10 = s * (1 - s) ** 2, h01 = s * s * (3 - 2 * s), h11 = s * s * (s - 1); return h00 * y[i] + h10 * h[i] * d[i] + h01 * y[i + 1] + h11 * h[i] * d[i + 1]; } };
 }
 
+B.pchip = args => {
+  const x = Array.from(N(args[0], 'pchip').re), y = Array.from(N(args[1], 'pchip').re);
+  if (x.length !== y.length) throw new MError('pchip: x and y must have the same number of points.');
+  if (args.length < 3) throw new MError('pchip: give the points to evaluate at: pchip(x, y, xx).');
+  const P = pchip(x, y), X = N(args[2], 'pchip'), R = new Mat(X.r, X.c); for (let k = 0; k < X.n; k++) R.re[k] = P.eval(X.re[k]); return R;
+};
 /* ---------- functions of functions ---------- */
 const f1 = async (ctx, f, x, extra = []) => { const r = await ctx.call(f, [num(x), ...extra], 1); return scalar(r[0], 'function value'); };
 B.feval = async (args, nout, ctx) => ctx.call(args[0], args.slice(1), nout);
@@ -534,26 +541,30 @@ async function fvec(ctx, f, xs, extra) {     // f evaluated at many points: vect
   try { const r = (await ctx.call(f, [rowVec(xs), ...extra], 1))[0]; if (r.n === xs.length) return Array.from(r.re); } catch (e) { /* not vectorized */ }
   const out = []; for (const x of xs) out.push(await f1(ctx, f, x, extra)); return out;
 }
-async function adaptQuad(ctx, f, a, b, tol, extra) {   // adaptive Gauss–Kronrod 7–15
+async function adaptQuad(ctx, f, a, b, tol, extra, rtol = 1e-6, way = []) {   // adaptive Gauss–Kronrod 7–15, starting from 10 panels as MATLAB
   const xg = [0.991455371120813, 0.949107912342759, 0.864864423359769, 0.741531185599394, 0.586087235467691, 0.405845151377397, 0.207784955007898, 0];
   const wk = [0.022935322010529, 0.063092092629979, 0.104790010322250, 0.140653259715525, 0.169004726639267, 0.190350578064785, 0.204432940075298, 0.209482141084728];
   const wg = [0, 0.129484966168870, 0, 0.279705391489277, 0, 0.381830050505119, 0, 0.417959183673469];
-  let total = 0, evals = 0; const stack = [[a, b]];
+  let total = 0, evals = 0; const stack = [];
+  const cuts = [a, ...way.filter(w => (w - a) * (b - w) > 0).sort((x, y) => (x - y) * Math.sign(b - a)), b];
+  for (let q = 0; q + 1 < cuts.length; q++) { const n = Math.max(1, Math.round(10 * (cuts[q + 1] - cuts[q]) / (b - a))); for (let k = n - 1; k >= 0; k--) stack.push([cuts[q] + (cuts[q + 1] - cuts[q]) * k / n, cuts[q] + (cuts[q + 1] - cuts[q]) * (k + 1) / n]); }
   while (stack.length) {
     const [lo, hi] = stack.pop(), c = (lo + hi) / 2, h = (hi - lo) / 2;
     const xs = []; for (let i = 0; i < 7; i++) { xs.push(c - h * xg[i], c + h * xg[i]); } xs.push(c);
     const ys = await fvec(ctx, f, xs, extra); evals += 15;
     let K = wk[7] * ys[14], G = wg[7] * ys[14]; for (let i = 0; i < 7; i++) { K += wk[i] * (ys[2 * i] + ys[2 * i + 1]); G += wg[i] * (ys[2 * i] + ys[2 * i + 1]); }
     K *= h; G *= h;
-    if (Math.abs(K - G) <= Math.max(tol * (hi - lo) / (b - a), 1e-15 * Math.abs(K)) || hi - lo < 1e-12 * Math.abs(b - a) || evals > 200000) total += K;
+    if (Math.abs(K - G) <= Math.max(tol * (hi - lo) / (b - a), rtol * Math.abs(K), 1e-15 * Math.abs(K)) || Math.abs(hi - lo) < 1e-12 * Math.abs(b - a) || evals > 200000) total += K;
     else stack.push([lo, c], [c, hi]);
   }
   return total;
 }
 B.integral = B.quad = B.quadl = B.quadgk = async (args, nout, ctx) => {
   const f = args[0], a = S(args[1], 'integral'), b = S(args[2], 'integral');
-  const tol = args.length > 3 && !isStr(args[3]) && args[3].n ? S(args[3], 'tol') : 1e-10;
+  let tol = args.length > 3 && !isStr(args[3]) && args[3].n ? S(args[3], 'tol') : 1e-10, rtol = 1e-6, way = [];
   const extra = args.length > 4 && !isStr(args[3]) ? args.slice(5) : [];
+  for (let k = 3; k + 1 < args.length; k++) if (isStr(args[k])) { const w = toStr(args[k]).toLowerCase(); if (w === 'abstol') tol = S(args[k + 1], 'AbsTol'); if (w === 'reltol') rtol = S(args[k + 1], 'RelTol'); if (w === 'waypoints') way = Array.from(N(args[k + 1], 'Waypoints').re); }
+  if (args.length === 4 && !isStr(args[3])) rtol = 0;          // quad(f, a, b, tol): an absolute tolerance only
   if (!Number.isFinite(a) || !Number.isFinite(b)) {     // map an infinite interval to a finite one
     const g = new Handle({ name: null, params: ['t'], body: null });
     const tf = async t => { const x = t / (1 - t * t); return (await f1(ctx, f, x, extra)) * (1 + t * t) / (1 - t * t) ** 2; };
@@ -562,7 +573,7 @@ B.integral = B.quad = B.quadl = B.quadgk = async (args, nout, ctx) => {
     const A = Number.isFinite(a) ? 2 * a / (1 + Math.sqrt(1 + 4 * a * a)) : -1, Bb = Number.isFinite(b) ? 2 * b / (1 + Math.sqrt(1 + 4 * b * b)) : 1;
     const n = 400; let s = 0; for (let k = 0; k < n; k++) { const t0 = A + (Bb - A) * (k + 0.5) / n; s += await tf(t0); } return num(s * (Bb - A) / n);
   }
-  return num(await adaptQuad(ctx, f, a, b, tol, extra));
+  return num(await adaptQuad(ctx, f, a, b, tol, extra, rtol, way));
 };
 B.ode45 = B.ode23 = async (args, nout, ctx) => {
   const f = args[0], tspan = N(args[1], 'ode45'), y0 = N(args[2], 'ode45'), extra = args.length > 4 ? args.slice(4) : [];
@@ -870,6 +881,7 @@ B.version = () => str('Calculator+ MATLAB subset');
 
 /* ---------- graphics: figures of axes in a grid (subplot), drawn by the tab ---------- */
 // I.figs: Map id → { id, rows, cols, axes: Map key → axes, cur: key };  I.cur: the current figure's id
+const AX2D = { is3d: false, ydir: null, tight: false, equal: false, off: false };
 function newAxes(cells) { return { cells, series: [], hold: false, title: '', xlabel: '', ylabel: '', grid: false, legend: null, axis: null, logx: false, logy: false }; }
 function figs(I) { if (!I.figs) I.figs = new Map(); return I.figs; }
 function getFig(I, id) {
@@ -892,7 +904,7 @@ function parseStyle(s) {
 }
 function plotArgs(args, I, opts = {}) {
   const ax = curAx(I); Object.assign(ax, { logx: !!opts.x, logy: !!opts.y });
-  if (!ax.hold) { ax.series = []; ax.legend = null; }
+  if (!ax.hold) { ax.series = []; ax.legend = null; Object.assign(ax, AX2D); }
   let k = 0;
   while (k < args.length) {
     if (isStr(args[k])) { k++; continue; }
@@ -940,12 +952,12 @@ const axSet = (key, val) => (args, n, ctx) => { const ax = curAx(ctx.I); ax[key]
 B.title = axSet('title', a => (a.length ? (a[0].type === 'cell' ? a[0].d.map(toStr) : rowsOfStr(a[0])).join(' ') : ''));
 B.xlabel = axSet('xlabel', a => (a.length ? toStr(a[0]) : ''));
 B.ylabel = axSet('ylabel', a => (a.length ? toStr(a[0]) : ''));
-B.zlabel = () => {};
+B.zlabel = axSet('zlabel', a => (a.length ? toStr(a[0]) : ''));
 B.legend = axSet('legend', a => (a.length && a[0].type === 'cell' ? a[0].d.map(toStr) : a.filter(isStr).map(toStr).filter(s => !/^(location|northeast|northwest|southeast|southwest|best|off|show|boxoff|orientation|horizontal|vertical)$/i.test(s))));
 B.grid = axSet('grid', a => !a.length || toStr(a[0]) !== 'off');
 B.hold = (args, n, ctx) => { const ax = curAx(ctx.I); const w = args.length ? toStr(args[0]) : (ax.hold ? 'off' : 'on'); ax.hold = w === 'on' || w === 'all'; };
 B.ishold = (args, n, ctx) => bool(curAx(ctx.I).hold);
-B.axis = (args, n, ctx) => { const ax = curAx(ctx.I); if (args.length && !isStr(args[0])) ax.axis = Array.from(N(args[0], 'axis').re); else if (args.length && /auto/.test(toStr(args[0]))) ax.axis = null; else if (args.length && /equal|square/.test(toStr(args[0]))) ax.equal = true; redraw(ctx.I); };
+B.axis = (args, n, ctx) => { const ax = curAx(ctx.I); if (args.length && !isStr(args[0])) ax.axis = Array.from(N(args[0], 'axis').re); else if (args.length && /auto/.test(toStr(args[0]))) ax.axis = null; else if (args.length) { for (const w of args.filter(isStr).map(toStr)) { if (/^(equal|image)$/.test(w)) ax.equal = true; if (w === 'square' || w === 'normal') ax.equal = false; if (w === 'ij') ax.ydir = 'reverse'; if (w === 'xy') ax.ydir = null; if (w === 'tight' || w === 'image') ax.tight = true; if (w === 'off') ax.off = true; if (w === 'on') ax.off = false; } } redraw(ctx.I); };
 B.xlim = (args, n, ctx) => { const ax = curAx(ctx.I); const v = N(args[0], 'xlim').re; ax.axis = [v[0], v[1], ...(ax.axis ? ax.axis.slice(2) : [NaN, NaN])]; redraw(ctx.I); };
 B.ylim = (args, n, ctx) => { const ax = curAx(ctx.I); const v = N(args[0], 'ylim').re; ax.axis = [...(ax.axis ? ax.axis.slice(0, 2) : [NaN, NaN]), v[0], v[1]]; redraw(ctx.I); };
 B.subplot = (args, n, ctx) => {
@@ -978,7 +990,171 @@ B.saveas = B.exportgraphics = async (args, n, ctx) => {
 };
 B.print = async (args, n, ctx) => { const names = args.filter(isStr).map(toStr).filter(s => !s.startsWith('-')); ctx.I.io.savePng && ctx.I.io.savePng((names[0] || 'figure').replace(/\.\w+$/, '') + '.png'); };
 B.text = B.gtext = B.annotation = () => {};
-B.set = B.box = B.colorbar = B.colormap = B.shading = B.view = B.drawnow = B.refresh = () => {};
+B.set = B.box = B.refresh = () => {};
+
+/* ---------- 3-D surfaces, contours, images (phase 11c) ---------- */
+const gridOf = (args, name) => {                    // (Z) | (X, Y, Z) | (x, y, Z) with x, y vectors
+  const nums = args.filter(a => !isStr(a) && a.type === 'num');
+  let X, Y, Z, C = null;
+  if (nums.length >= 3) { [X, Y, Z] = nums; if (nums.length >= 4 && nums[3].n === nums[2].n) C = nums[3]; } else { Z = N(nums[0], name); }
+  const r = Z.r, c = Z.c, xs = new Float64Array(r * c), ys = new Float64Array(r * c);
+  for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) {
+    const k = i + j * r;
+    xs[k] = !X ? j + 1 : X.n === r * c && X.r === r ? X.re[k] : X.re[j];
+    ys[k] = !Y ? i + 1 : Y.n === r * c && Y.r === r ? Y.re[k] : Y.re[i];
+  }
+  return { r, c, X: xs, Y: ys, Z: Float64Array.from(Z.re), C: C ? Float64Array.from(C.re) : null };
+};
+const nv = (args, name) => { for (let k = 0; k + 1 < args.length; k++) if (isStr(args[k]) && toStr(args[k]).toLowerCase() === name) return args[k + 1]; return null; };
+function start3d(ax) { if (!ax.hold) { ax.series = []; ax.legend = null; Object.assign(ax, AX2D); } ax.is3d = true; if (!ax.view) ax.view = [-37.5, 30]; }
+const surfLike = kind => (args, n, ctx) => {
+  const ax = curAx(ctx.I); start3d(ax);
+  const g = gridOf(args, kind), ec = nv(args, 'edgecolor'), fc = nv(args, 'facecolor');
+  ax.series.push({ kind, ...g, edge: ec && isStr(ec) && toStr(ec) === 'none' ? 'none' : ec && isStr(ec) ? toStr(ec) : null, face: fc && isStr(fc) ? toStr(fc) : null });
+  redraw(ctx.I);
+};
+B.surf = B.surfc = B.surface = surfLike('surf');
+B.mesh = B.meshc = B.meshz = B.waterfall = surfLike('mesh');
+B.plot3 = (args, n, ctx) => {
+  const ax = curAx(ctx.I); start3d(ax);
+  for (let k = 0; k + 2 < args.length; ) {
+    const [x, y, z] = [N(args[k], 'plot3'), N(args[k + 1], 'plot3'), N(args[k + 2], 'plot3')]; k += 3;
+    const st = parseStyle(k < args.length && isStr(args[k]) && !/^(linewidth|color|markersize)$/i.test(toStr(args[k])) ? toStr(args[k++]) : '');
+    const lw = nv(args, 'linewidth');
+    ax.series.push({ kind: 'line3', x: Array.from(x.re), y: Array.from(y.re), z: Array.from(z.re), color: st.color || COLORS[ax.series.length % COLORS.length], line: st.line, marker: st.marker, width: lw ? S(lw, 'LineWidth') : 1.5 });
+    while (k < args.length && isStr(args[k])) k += 2;
+  }
+  redraw(ctx.I);
+};
+B.view = (args, n, ctx) => {
+  const ax = curAx(ctx.I); if (!args.length) return rowVec(ax.view || [0, 90]);
+  const v = args.length > 1 ? [S(args[0], 'view'), S(args[1], 'view')] : N(args[0], 'view').n === 1 ? (S(args[0], 'view') === 2 ? [0, 90] : [-37.5, 30]) : Array.from(args[0].re).slice(0, 2);
+  ax.view = v; if (ax.series.some(s => s.kind === 'surf' || s.kind === 'mesh' || s.kind === 'line3')) ax.is3d = true; redraw(ctx.I);
+};
+B.shading = (args, n, ctx) => { curAx(ctx.I).shading = args.length ? toStr(args[0]).toLowerCase() : 'faceted'; redraw(ctx.I); };
+B.colormap = (args, n, ctx) => {
+  const ax = curAx(ctx.I), f = getFig(ctx.I);
+  if (!args.length) return; const a = args[args.length - 1];
+  const cm = isStr(a) ? toStr(a).toLowerCase() : Array.from({ length: a.r }, (_, i) => [a.re[i], a.re[i + a.r], a.re[i + 2 * a.r]]);
+  f.cmap = cm; for (const x of f.axes.values()) x.cmap = cm; void ax; redraw(ctx.I);
+};
+for (const name of ['parula', 'jet', 'hot', 'gray', 'grey', 'cool', 'bone', 'copper', 'hsv', 'spring', 'summer', 'autumn', 'winter', 'turbo']) {
+  B[name] = args => { const n = args.length ? S(args[0], name) : 256; const M = new Mat(n, 3); for (let i = 0; i < n; i++) { const c = cmapColor(name, n > 1 ? i / (n - 1) : 0); for (let j = 0; j < 3; j++) M.re[i + j * n] = c[j]; } return M; };
+}
+B.colorbar = (args, n, ctx) => { const ax = curAx(ctx.I); ax.colorbar = !(args.length && isStr(args[0]) && toStr(args[0]) === 'off'); redraw(ctx.I); };
+B.caxis = B.clim = (args, n, ctx) => { const ax = curAx(ctx.I); if (!args.length) return rowVec(ax.clim || [0, 1]); ax.clim = isStr(args[0]) ? null : Array.from(N(args[0], 'caxis').re); redraw(ctx.I); };
+B.zlim = (args, n, ctx) => { const ax = curAx(ctx.I); const v = N(args[0], 'zlim').re; const a = ax.axis && ax.axis.length >= 4 ? ax.axis.slice(0, 4) : [NaN, NaN, NaN, NaN]; ax.axis = [...a, v[0], v[1]]; redraw(ctx.I); };
+function niceLevels(lo, hi, n) {
+  if (!(hi > lo)) return [lo];
+  const raw = (hi - lo) / (n + 1), p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw) || raw;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-12 * Math.abs(hi); v += step) if (v > lo && v < hi) out.push(+v.toPrecision(12));
+  return out.length ? out : [(lo + hi) / 2];
+}
+function contourSegs(g, lev) {                       // marching squares on the grid: line segments joined by NaN
+  const { r, c, X, Y, Z } = g, xs = [], ys = [];
+  const P = (i, j) => i + j * r;
+  for (let i = 0; i < r - 1; i++) for (let j = 0; j < c - 1; j++) {
+    const k = [P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)], v = k.map(q => Z[q]);
+    if (v.some(Number.isNaN)) continue;
+    const pts = [];
+    for (let e = 0; e < 4; e++) {
+      const a = e, b = (e + 1) % 4, va = v[a] - lev, vb = v[b] - lev;
+      if ((va < 0) !== (vb < 0)) { const t = va / (va - vb); pts.push([X[k[a]] + t * (X[k[b]] - X[k[a]]), Y[k[a]] + t * (Y[k[b]] - Y[k[a]])]); }
+    }
+    if (pts.length === 2) { xs.push(pts[0][0], pts[1][0], NaN); ys.push(pts[0][1], pts[1][1], NaN); }
+    else if (pts.length === 4) { const ctr = (v[0] + v[1] + v[2] + v[3]) / 4 - lev, sw = (ctr < 0) === (v[0] - lev < 0); const order = sw ? [[0, 1], [2, 3]] : [[0, 3], [2, 1]]; for (const [p1, p2] of order) { xs.push(pts[p1][0], pts[p2][0], NaN); ys.push(pts[p1][1], pts[p2][1], NaN); } }
+  }
+  return [xs, ys];
+}
+const contourFn = filled => (args, n, ctx) => {
+  const ax = curAx(ctx.I); if (!ax.hold) { ax.series = []; ax.legend = null; Object.assign(ax, AX2D); }
+  const nums = args.filter(a => !isStr(a));
+  const g = gridOf(nums.length >= 3 ? nums.slice(0, 3) : nums.slice(0, 1), 'contour');
+  const lvArg = nums.length === 2 || nums.length === 4 ? nums[nums.length - 1] : null;
+  let lo = Infinity, hi = -Infinity; for (const z of g.Z) if (Number.isFinite(z)) { lo = Math.min(lo, z); hi = Math.max(hi, z); }
+  const levels = !lvArg ? niceLevels(lo, hi, 8) : lvArg.n === 1 ? (() => { const m = S(lvArg, 'contour'); return Array.from({ length: m }, (_, k) => lo + (hi - lo) * (k + 1) / (m + 1)); })() : Array.from(lvArg.re);
+  const styleArg = args.find(a => isStr(a) && !/^(linewidth|color|showtext|levellist|linecolor)$/i.test(toStr(a)) && /^[-:.rgbkmcywo+*xsd^v<>ph]+$/.test(toStr(a)));
+  const st = styleArg ? parseStyle(toStr(styleArg)) : null, lw = nv(args, 'linewidth'), lc = nv(args, 'linecolor');
+  if (filled) ax.series.push({ kind: 'image', r: g.r, c: g.c, C: g.Z, levels, x: [g.X[0], g.X[g.X.length - 1]], y: [g.Y[0], g.Y[g.Y.length - 1]], smooth: false });
+  for (const lev of levels) {
+    const [xs, ys] = contourSegs(g, lev); if (!xs.length) continue;
+    ax.series.push({ x: xs, y: ys, kind: 'contour', level: lev, lmin: levels[0], lmax: levels[levels.length - 1], color: filled ? '#000000' : (st && st.color) || (lc && isStr(lc) ? NAMED[toStr(lc)[0]] : null), line: (st && st.line !== 'none' && st.line) || '-', marker: null, width: lw ? S(lw, 'LineWidth') : filled ? 0.6 : 1 });
+  }
+  ax.tight = true; ax.clim0 = [lo, hi]; redraw(ctx.I);
+};
+B.contour = B.contour3 = contourFn(false);
+B.contourf = contourFn(true);
+B.clabel = () => {};
+function imageSeries(args, ctx, opts) {
+  const ax = curAx(ctx.I); if (!ax.hold) { ax.series = []; ax.legend = null; Object.assign(ax, AX2D); }
+  const nums = args.filter(a => !isStr(a) && a.type === 'num');
+  const C = N(nums.length >= 3 ? nums[2] : nums[0], opts.name), r = C.r, c = C.c;
+  let x = [1, c], y = [1, r];
+  if (nums.length >= 3) { const X = nums[0], Y = nums[1]; x = [X.re[0], X.re[X.r === r && X.n === r * c ? X.n - 1 : X.n - 1]]; y = [Y.re[0], Y.re[Y.n - 1]]; if (Y.n === r * c) y = [Y.re[0], Y.re[r - 1]]; }
+  const s = { kind: 'image', r, c, C: Float64Array.from(C.re), x, y, smooth: !!opts.smooth };
+  if (opts.clim) s.clim = opts.clim;
+  else if (nums.length === 2 || (nums.length === 4)) { const L = nums[nums.length - 1]; if (L.n === 2) s.clim = [L.re[0], L.re[1]]; }
+  ax.series.push(s); ax.tight = true; ax.ydir = opts.ydir || null;
+  if (opts.gray) ax.cmap = 'gray'; if (opts.equal) ax.equal = true; if (opts.off) ax.off = true;
+  redraw(ctx.I);
+}
+B.imagesc = (args, n, ctx) => imageSeries(args, ctx, { name: 'imagesc', ydir: 'reverse' });
+B.image = B.imagesc;
+B.pcolor = (args, n, ctx) => imageSeries(args, ctx, { name: 'pcolor', smooth: curAx(ctx.I).shading === 'interp' });
+B.imshow = (args, n, ctx) => {
+  const A = N(args.find(a => !isStr(a)), 'imshow'); const lim = args.filter(a => !isStr(a))[1];
+  let mx = 0; for (const v of A.re) if (v > mx) mx = v;
+  imageSeries([A], ctx, { name: 'imshow', ydir: 'reverse', gray: true, equal: true, off: true, clim: lim && lim.n === 2 ? [lim.re[0], lim.re[1]] : lim && !lim.n ? null : A.uint8 || (mx > 1 && mx <= 255 && A.re.every(v => Number.isInteger(v) && v >= 0)) ? [0, 255] : [0, 1] });   // doubles are 0–1, grey levels 0–255
+};
+B.spy = (args, n, ctx) => {
+  const A = N(args[0], 'spy'), xs = [], ys = [];
+  for (let j = 0; j < A.c; j++) for (let i = 0; i < A.r; i++) if (A.re[i + j * A.r] !== 0) { xs.push(j + 1); ys.push(i + 1); }
+  const ax = curAx(ctx.I); if (!ax.hold) { ax.series = []; Object.assign(ax, AX2D); }
+  ax.series.push({ x: xs, y: ys, color: '#0072bd', line: 'none', marker: '.', width: 1 });
+  ax.axis = [0, A.c + 1, 0, A.r + 1]; ax.ydir = 'reverse'; ax.equal = true; ax.xlabel = `nz = ${xs.length}`; redraw(ctx.I);
+};
+B.quiver = (args, n, ctx) => {
+  const nums = args.filter(a => !isStr(a));
+  let X, Y, U, V, sc = 1;
+  if (nums.length >= 4) { [X, Y, U, V] = nums; if (nums.length > 4) sc = S(nums[4], 'quiver'); } else { [U, V] = nums; X = null; Y = null; }
+  const xs = [], ys = [], m = U.n, xa = k => (X ? (X.n === m ? X.re[k] : X.re[Math.floor(k / U.r)]) : Math.floor(k / U.r) + 1), ya = k => (Y ? (Y.n === m ? Y.re[k] : Y.re[k % U.r]) : k % U.r + 1);
+  let len = 0; for (let k = 0; k < m; k++) len = Math.max(len, Math.hypot(U.re[k], V.re[k]));
+  let dx = Infinity; for (let k = 1; k < m; k++) { const d = Math.hypot(xa(k) - xa(k - 1), ya(k) - ya(k - 1)); if (d > 0) dx = Math.min(dx, d); }
+  const f = sc && len ? 0.9 * (Number.isFinite(dx) ? dx : 1) / len * sc : 1;
+  for (let k = 0; k < m; k++) {
+    const x = xa(k), y = ya(k), u = U.re[k] * f, v = V.re[k] * f, x2 = x + u, y2 = y + v, a = Math.atan2(v, u), h = 0.3 * Math.hypot(u, v);
+    xs.push(x, x2, NaN, x2 - h * Math.cos(a - 0.4), x2, x2 - h * Math.cos(a + 0.4), NaN); ys.push(y, y2, NaN, y2 - h * Math.sin(a - 0.4), y2, y2 - h * Math.sin(a + 0.4), NaN);
+  }
+  const st = parseStyle(args.filter(isStr).map(toStr).find(s => /^[-:.rgbkmcyw]+$/.test(s)) || '');
+  plotArgs([rowVec(xs), rowVec(ys), ...(st.color ? [str(Object.keys(NAMED).find(k => NAMED[k] === st.color))] : [])], ctx.I);
+};
+B.drawnow = async (args, n, ctx) => {
+  redraw(ctx.I);
+  await new Promise(r => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
+  if (ctx.I.stop) throw new MError('Operation terminated by user.');
+};
+/** colormaps: t in [0,1] → [r,g,b] in [0,1] (shared with the tab's drawing code) */
+const PARULA = [[0.2422, 0.1504, 0.6603], [0.2810, 0.2869, 0.9260], [0.2083, 0.4226, 0.9925], [0.1230, 0.5525, 0.9081], [0.0617, 0.6604, 0.8139], [0.1576, 0.7293, 0.6604], [0.4191, 0.7746, 0.4387], [0.7027, 0.7607, 0.2625], [0.9346, 0.7302, 0.2131], [0.9828, 0.8209, 0.1716], [0.9763, 0.9831, 0.0538]];
+export function cmapColor(name, t) {
+  t = Math.max(0, Math.min(1, Number.isFinite(t) ? t : 0)); const cl = x => Math.max(0, Math.min(1, x));
+  if (Array.isArray(name)) { const n = name.length, x = t * (n - 1), i = Math.min(n - 2, Math.floor(x)), f = x - i; return n === 1 ? name[0] : name[i].map((v, k) => v + f * (name[i + 1][k] - v)); }
+  switch (name) {
+    case 'jet': return [cl(1.5 - Math.abs(4 * t - 3)), cl(1.5 - Math.abs(4 * t - 2)), cl(1.5 - Math.abs(4 * t - 1))];
+    case 'turbo': return [cl(0.19 + t * (4.5 - t * 4.2) + (t > 0.6 ? 0 : 0)), cl(Math.sin(Math.PI * t) * 1.05), cl(0.6 + 1.6 * t * (1 - 2.1 * t))];
+    case 'hot': return [cl(3 * t), cl(3 * t - 1), cl(3 * t - 2)];
+    case 'gray': case 'grey': return [t, t, t];
+    case 'cool': return [t, 1 - t, 1];
+    case 'bone': return [0.875 * t + 0.125 * cl(3 * t - 2), 0.875 * t + 0.125 * cl(3 * t - 1), 0.875 * t + 0.125 * cl(3 * t)];
+    case 'copper': return [cl(1.25 * t), 0.7812 * t, 0.4975 * t];
+    case 'hsv': { const h = 6 * t, x = 1 - Math.abs((h % 2) - 1); return [[1, x, 0], [x, 1, 0], [0, 1, x], [0, x, 1], [x, 0, 1], [1, 0, x], [1, 0, 0]][Math.min(6, Math.floor(h))]; }
+    case 'spring': return [1, t, 1 - t];
+    case 'summer': return [t, 0.5 + 0.5 * t, 0.4];
+    case 'autumn': return [1, t, 0];
+    case 'winter': return [0, t, 1 - 0.5 * t];
+    default: return cmapColor(PARULA, t);
+  }
+}
+
 export { fmtG };
 
 /* ---------- the multiprecision mode ---------- */
@@ -1020,3 +1196,5 @@ B.apl = async (args, nout, ctx) => {
   if (!r || !r.v || r.v.k !== 'A') { if (nout > 0) throw new MError('apl: the expression gave no array.'); return; }
   return Br.toMatlab(r.v.v);
 };
+
+installNumerics(B, { plot: (args, I) => plotArgs(args, I), labels: (I, x, y) => { const ax = curAx(I); ax.xlabel = x; ax.ylabel = y; redraw(I); } });
