@@ -24,7 +24,12 @@
         "p5-approximation.md",
         "p6-quadrature.md",
         "p7-odes.md",
-        "p8-pdes.md"
+        "p8-pdes.md",
+        "p09-direct.md",
+        "p10-orthogonal.md",
+        "p11-iterative.md",
+        "p12-eigen.md",
+        "p13-applications.md"
       ]
     },
     {
@@ -37,7 +42,12 @@
         "s5-approximation.md",
         "s6-quadrature.md",
         "s7-odes.md",
-        "s8-pdes.md"
+        "s8-pdes.md",
+        "s9-direct.md",
+        "s10-orthogonal.md",
+        "s11-iterative.md",
+        "s12-eigen.md",
+        "s13-applications.md"
       ]
     }
   ]

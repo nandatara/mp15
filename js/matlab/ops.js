@@ -137,10 +137,15 @@ function invFromLU({ lu, piv, singular }, n) {
   }
   return inv;
 }
+/* complex A\B and inv(A) through the real embedding [X -Y; Y X] [U; V] = [Br; Bi] */
+function cembed(A) { const m = A.r, n = A.c, M = new Mat(2 * m, 2 * n); for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const x = A.re[i + j * m], y = A.im ? A.im[i + j * m] : 0; M.re[i + j * 2 * m] = x; M.re[i + m + (j + n) * 2 * m] = x; M.re[i + m + j * 2 * m] = y; M.re[i + (j + n) * 2 * m] = -y; } return M; }
+function cstack(B) { const m = B.r, n = B.c, M = new Mat(2 * m, n); for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { M.re[i + j * 2 * m] = B.re[i + j * m]; M.re[i + m + j * 2 * m] = B.im ? B.im[i + j * m] : 0; } return M; }
+function cunstack(X, n, c) { const R = new Mat(n, c); R.im = new Float64Array(n * c); for (let i = 0; i < n; i++) for (let j = 0; j < c; j++) { R.re[i + j * n] = X.re[i + j * 2 * n]; R.im[i + j * n] = X.re[i + n + j * 2 * n]; } return R; }
+function dropI(R) { if (R.im && R.im.every(v => v === 0)) R.im = null; return R; }
 export function inverse(A, warn) {
   if (A.mp && A.r === A.c) { const M = MP.inv(A); if (M) return M; }
-  if (A.im) throw new MError('inv of a complex matrix is not supported yet.');
   if (A.r !== A.c) throw new MError('Matrix must be square.');
+  if (A.im) { const n = A.r, E = new Mat(n, n); for (let i = 0; i < n; i++) E.re[i * (n + 1)] = 1; return dropI(cunstack(mldivide(cembed(A), cstack(E), warn), n, n)); }
   const a = toRows(A), d = luDecomp(a), n = A.r;
   if (d.singular) { warn && warn('Matrix is singular to working precision.'); return Object.assign(new Mat(n, n), { re: new Float64Array(n * n).fill(Infinity) }); }
   const rc = rcondEst(a, d);
@@ -165,8 +170,8 @@ function lstsq(a, B) {
 export function mldivide(A, B, warn) {
   A = asNum(A, '\\'); B = asNum(B, '\\');
   if (A.n === 1) return rdivide(B, A);
-  if (A.im || B.im) throw new MError('\\ with complex matrices is not supported yet.');
   if (A.r !== B.r) throw new MError('Matrix dimensions must agree.');
+  if (A.im || B.im) return dropI(cunstack(mldivide(cembed(A), cstack(B), warn), A.c, B.c));
   if (anyMP(A, B) && A.r === A.c) { const M = MP.mldivide(A, B); if (M) return M; }
   if ((A.single || B.single) && A.r === A.c) return singleSolve(A, B, warn);
   if (A.r === A.c && A.r > 150) { const X = bandSolve(A, B); if (X) return X; }

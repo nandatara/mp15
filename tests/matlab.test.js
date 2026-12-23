@@ -229,3 +229,24 @@ test('matlab 11f: the problem set programs (docs/handbooks/matlab/problemset) ru
   assert.equal(ax.series.length, 2); assert.equal(ax.series[0].width, 1.2); assert.equal(ax.series[1].marker, 'o');
   near(S.num('yy'), 3.375, 1e-12);                    // clamped spline through x^3 with the exact end slopes reproduces it
 });
+
+test('matlab 11g: gmres, bicgstab, SVD pinv, tril/triu, the all option, complex eig/det/sort/solve; problem set 2 runs', async () => {
+  const S = session(); S.I.io.figure = () => {};
+  await S.run("n = 200; A = spdiags([-1.2*ones(n,1), 2.5*ones(n,1), -0.8*ones(n,1)], -1:1, n, n); b = ones(n,1);" +
+    "[x1, f1, r1] = gmres(A, b, 20, 1e-10, 50); [x2, f2, r2, it2] = bicgstab(A, b, 1e-10, 200); e1 = norm(A*x1 - b)/norm(b); e2 = norm(A*x2 - b)/norm(b);");
+  assert.equal(S.num('f1'), 0); assert.equal(S.num('f2'), 0); assert.ok(S.num('e1') < 1e-9 && S.num('e2') < 1e-9);
+  await S.run("P = pinv([1 2 3; 4 5 6; 7 8 9]); M = [1 2 3; 4 5 6; 7 8 9]; pe = norm(M*P*M - M); L = tril(magic(3)); U = triu(magic(3), 1); mx = max(magic(4), [], 'all'); sm = sum(magic(3), 'all');");
+  assert.ok(S.num('pe') < 1e-13); assert.deepEqual(S.vec('L'), [8, 3, 4, 0, 5, 9, 0, 0, 2]); assert.deepEqual(S.vec('U'), [0, 0, 0, 1, 0, 0, 6, 7, 0]);
+  assert.equal(S.num('mx'), 16); assert.equal(S.num('sm'), 45);
+  await S.run("C = [1 2; 3 4] + 1i*eye(2); ec = eig(C) - (eig([1 2; 3 4]) + 1i); ce = norm(ec); dd = det([1 1i; 1i 1]); z = sort([3-1i 2i 1+2i]); za = abs(z);" +
+    "rng(3); G = randn(8) + 1i*randn(8); g = norm(G*(G\\(1:8)') - (1:8)'); tg = abs(sum(eig(G)) - trace(G)); dg = imag(diag(G)); dg1 = dg(1) - imag(G(1,1));");
+  assert.ok(S.num('ce') < 1e-14); assert.equal(S.num('dd'), 2); assert.deepEqual(S.vec('za').map(v => +v.toFixed(6)), [2, 2.236068, 3.162278]);
+  assert.ok(S.num('g') < 1e-12); assert.ok(S.num('tg') < 1e-12); assert.equal(S.num('dg1'), 0);
+  const dir = new URL('../docs/handbooks/matlab/problemset2/', import.meta.url);
+  for (const f of readdirSync(dir).filter(n => /^s2_p\d\d_.*\.m$/.test(n))) {
+    const T = session(); T.I.io.figure = () => {};
+    const name = f.replace(/\.m$/, '');
+    T.I.addFile(name, readFileSync(new URL(f, dir), 'utf8'));
+    await T.run(name);
+  }
+});

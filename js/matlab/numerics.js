@@ -494,6 +494,119 @@ export function installNumerics(B, G) {
     return [X, num(flag), num(relres), num(iret), colVec(resvec)].slice(0, Math.max(1, nout));
   };
 
+
+  /* ---- Krylov solvers for nonsymmetric systems: gmres and bicgstab (MATLAB's interfaces) ---- */
+  const krylovSetup = async (args, name, ctx) => {
+    const Aa = args[0], b = Float64Array.from(N(args[1], name).re), n = b.length;
+    let Av;
+    if (Aa.type === 'fh') Av = async x => Float64Array.from((await ctx.call(Aa, [colVec(Array.from(x))], 1))[0].re);
+    else { const C = csr(N(Aa, name)); Av = async x => spmv(C, x, new Float64Array(n)); }
+    return { b, n, Av };
+  };
+  const precOf = async (args, from, ctx) => {
+    const prec = [];
+    for (const k of [from, from + 1]) {
+      if (args.length <= k || (args[k].type === 'num' && !args[k].n)) continue;
+      const M = args[k];
+      if (M.type === 'fh') prec.push(async r => Float64Array.from((await ctx.call(M, [colVec(Array.from(r))], 1))[0].re));
+      else { const f = precSolver(N(M, 'preconditioner')); prec.push(async r => f(r)); }
+    }
+    return async r => { let z = r; for (const f of prec) z = await f(z); return z; };
+  };
+  const dotv = (u, v) => { let t = 0; for (let i = 0; i < u.length; i++) t += u[i] * v[i]; return t; };
+  const nrm = u => Math.sqrt(dotv(u, u));
+  const tolStr = tol => (tol < 1e-3 ? tol.toExponential().replace(/e([+-])(\d)$/, 'e$10$2') : String(tol));
+  B.gmres = async (args, nout, ctx) => {
+    const { b, n, Av } = await krylovSetup(args, 'gmres', ctx);
+    const restarted = args.length > 2 && args[2].n > 0;
+    const m = restarted ? Math.min(n, S(args[2], 'gmres')) : n;
+    const tol = args.length > 3 && args[3].n ? S(args[3], 'gmres') : 1e-6;
+    const maxit = args.length > 4 && args[4].n ? S(args[4], 'gmres') : restarted ? Math.min(Math.ceil(n / m), 10) : Math.min(n, 10);
+    const Minv = await precOf(args, 5, ctx);
+    let x = args.length > 7 && args[7].n ? Float64Array.from(args[7].re) : new Float64Array(n);
+    const nb = nrm(b) || 1, resvec = []; let flag = 1, outer = 0, inner = 0, relres = 1;
+    const outerMax = restarted ? maxit : 1, innerMax = restarted ? m : Math.min(n, maxit);
+    for (outer = 1; outer <= outerMax; outer++) {
+      const Ax = await Av(x); let r = await Minv(b.map((v, i) => v - Ax[i])); const beta = nrm(r);
+      if (outer === 1) resvec.push(beta);
+      if (beta / nb <= tol && outer === 1) { flag = 0; inner = 0; relres = nrm(b.map((v, i) => v - Ax[i])) / nb; break; }
+      const V = [r.map(v => v / beta)], H = [], cs = [], sn = [], g = [beta];
+      let j;
+      for (j = 0; j < innerMax; j++) {
+        let w = await Minv(await Av(V[j])); const h = new Float64Array(j + 2);
+        for (let i = 0; i <= j; i++) { h[i] = dotv(w, V[i]); for (let q = 0; q < n; q++) w[q] -= h[i] * V[i][q]; }
+        h[j + 1] = nrm(w); const hnext = h[j + 1];
+        for (let i = 0; i < j; i++) { const t = cs[i] * h[i] + sn[i] * h[i + 1]; h[i + 1] = -sn[i] * h[i] + cs[i] * h[i + 1]; h[i] = t; }
+        const d = Math.hypot(h[j], h[j + 1]); cs[j] = d ? h[j] / d : 1; sn[j] = d ? h[j + 1] / d : 0;
+        h[j] = d; h[j + 1] = 0; g[j + 1] = -sn[j] * g[j]; g[j] = cs[j] * g[j];
+        H.push(h); resvec.push(Math.abs(g[j + 1]));
+        if (h[j] === 0 || hnext === 0 || Math.abs(g[j + 1]) / nb <= tol) { j++; break; }   // converged, or the space is exhausted
+        V.push(w.map(v => v / hnext));
+      }
+      const k = Math.min(j, H.length), y = new Float64Array(k);
+      for (let i = k - 1; i >= 0; i--) { let t = g[i]; for (let q = i + 1; q < k; q++) t -= H[q][i] * y[q]; y[i] = t / H[i][i]; }
+      for (let i = 0; i < k; i++) for (let q = 0; q < n; q++) x[q] += y[i] * V[i][q];
+      inner = k;
+      const Ax2 = await Av(x); relres = nrm(b.map((v, i) => v - Ax2[i])) / nb;
+      if (relres <= tol) { flag = 0; break; }
+      if (outer % 5 === 0) { await yieldUI(); if (ctx.I.stop) throw new MError('Operation terminated by user.'); }
+    }
+    if (outer > outerMax) outer = outerMax;
+    const iter = restarted ? [outer, inner] : [1, inner];
+    if (nout < 2) {
+      const nm = restarted ? `gmres(${m})` : 'gmres';
+      ctx.out(flag === 0 ? `${nm} converged at outer iteration ${iter[0]} (inner iteration ${iter[1]}) to a solution with relative residual ${relres.toPrecision(2)}.\n`
+        : `${nm} stopped at outer iteration ${iter[0]} (inner iteration ${iter[1]}) without converging to the desired tolerance ${tolStr(tol)}\nbecause the maximum number of iterations was reached.\nThe iterate returned has relative residual ${relres.toPrecision(2)}.\n`);
+    }
+    return [colVec(Array.from(x)), num(flag), num(relres), rowVec(iter), colVec(resvec)].slice(0, Math.max(1, nout));
+  };
+  B.bicgstab = async (args, nout, ctx) => {
+    const { b, n, Av } = await krylovSetup(args, 'bicgstab', ctx);
+    const tol = args.length > 2 && args[2].n ? S(args[2], 'bicgstab') : 1e-6, maxit = args.length > 3 && args[3].n ? S(args[3], 'bicgstab') : Math.min(n, 20);
+    const Minv = await precOf(args, 4, ctx);
+    let x = args.length > 6 && args[6].n ? Float64Array.from(args[6].re) : new Float64Array(n);
+    const nb = nrm(b) || 1, res = v => nrm(v) / nb;
+    let r = (await Av(x)).map((v, i) => b[i] - v); const rt = r.slice(), resvec = [nrm(r)];
+    let rho = 1, alpha = 1, omega = 1, v = new Float64Array(n), p = new Float64Array(n), flag = 1, iter = 0, best = { rel: res(r), x: x.slice(), it: 0 };
+    if (best.rel <= tol) flag = 0;
+    for (let it = 1; flag && it <= maxit; it++) {
+      const rho1 = dotv(rt, r); if (rho1 === 0) { flag = 4; break; }
+      const beta = (rho1 / rho) * (alpha / omega); rho = rho1;
+      p = p.map((pi, i) => r[i] + beta * (pi - omega * v[i]));
+      const ph = await Minv(p); v = await Av(ph);
+      const rtv = dotv(rt, v); if (rtv === 0) { flag = 4; break; }
+      alpha = rho / rtv;
+      const sv = r.map((ri, i) => ri - alpha * v[i]);
+      const xh = x.map((xi, i) => xi + alpha * ph[i]);
+      if (res(sv) <= tol) { x = xh; iter = it - 0.5; resvec.push(nrm(sv)); flag = 0; break; }   // converged at the half step
+      resvec.push(nrm(sv));
+      const sh = await Minv(sv), t = await Av(sh); const tt = dotv(t, t);
+      omega = tt ? dotv(t, sv) / tt : 0;
+      x = xh.map((xi, i) => xi + omega * sh[i]); r = sv.map((si, i) => si - omega * t[i]);
+      resvec.push(nrm(r)); iter = it;
+      if (res(r) < best.rel) best = { rel: res(r), x: x.slice(), it };
+      if (res(r) <= tol) { flag = 0; break; }
+      if (omega === 0) { flag = 4; break; }
+      if (it % 50 === 0) { await yieldUI(); if (ctx.I.stop) throw new MError('Operation terminated by user.'); }
+    }
+    if (flag) { x = best.x; iter = best.it; }
+    const relres = nrm((await Av(x)).map((v2, i) => b[i] - v2)) / nb;
+    if (nout < 2) ctx.out(flag === 0 ? `bicgstab converged at iteration ${iter} to a solution with relative residual ${relres.toPrecision(2)}.\n`
+      : `bicgstab stopped at iteration ${iter} without converging to the desired tolerance ${tolStr(tol)}.\nThe iterate returned has relative residual ${relres.toPrecision(2)}.\n`);
+    return [colVec(Array.from(x)), num(flag), num(relres), num(iter), colVec(resvec)].slice(0, Math.max(1, nout));
+  };
+  B.sprandn = args => { const m = S(args[0], 'sprandn'), n = args.length > 2 ? S(args[1], 'sprandn') : m, d = args.length > 2 ? S(args[2], 'sprandn') : S(args[1], 'sprandn'); const R = B.randn([num(m), num(n)]); const U = B.rand([num(m), num(n)]); for (let k = 0; k < R.n; k++) if (U.re[k] > d) R.re[k] = 0; return spFlag(R); };
+
+
+  B.pinv = args => {                                     // the Moore-Penrose pseudoinverse from the SVD, singular values below tol dropped
+    const A = N(args[0], 'pinv'); if (!A.n) return new Mat(A.c, A.r);
+    const d = svdJacobi(A), m = A.r, n = A.c, k = Math.min(m, n);
+    const tol = args.length > 1 ? S(args[1], 'pinv') : Math.max(m, n) * (d.s[0] || 0) * 2.220446049250313e-16;
+    const R = new Mat(n, m);
+    for (let q = 0; q < k; q++) { const sg = d.s[q]; if (!(sg > tol)) continue; for (let j = 0; j < m; j++) { const u = d.U[j + q * m] / sg; if (!u) continue; for (let i = 0; i < n; i++) R.re[i + j * n] += d.V[i + q * n] * u; } }
+    return R;
+  };
+
   /* ---- the SVD ---- */
   B.svd = (args, nout) => {
     const A = N(args[0], 'svd'); if (A.im) throw new MError('svd of a complex matrix is not supported yet.');

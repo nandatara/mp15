@@ -124,12 +124,13 @@ B.transpose = args => O.transpose(args[0], false);
 B.ctranspose = args => O.transpose(args[0], true);
 B.diag = args => {
   const A = N(args[0], 'diag'), k = opt(args, 1, 0);
-  if (A.r === 1 || A.c === 1) { const n = A.n + Math.abs(k), R = new Mat(n, n); for (let i = 0; i < A.n; i++) { const r = k >= 0 ? i : i - k, c = k >= 0 ? i + k : i; R.re[r + c * n] = A.re[i]; } return R; }
-  const d = []; for (let i = 0; i < A.r; i++) { const j = i + k; if (j >= 0 && j < A.c) d.push(A.re[i + j * A.r]); } return colVec(d);
+  if (A.r === 1 || A.c === 1) { const n = A.n + Math.abs(k), R = new Mat(n, n); if (A.im) R.im = new Float64Array(n * n); for (let i = 0; i < A.n; i++) { const r = k >= 0 ? i : i - k, c = k >= 0 ? i + k : i; R.re[r + c * n] = A.re[i]; if (A.im) R.im[r + c * n] = A.im[i]; } return A.im ? dropIm(R) : R; }
+  const d = [], di = []; for (let i = 0; i < A.r; i++) { const j = i + k; if (j >= 0 && j < A.c) { d.push(A.re[i + j * A.r]); di.push(A.im ? A.im[i + j * A.r] : 0); } }
+  const R = colVec(d); if (A.im) { R.im = Float64Array.from(di); return dropIm(R); } return R;
 };
-B.triu = args => { const A = copyMat(N(args[0], 'triu')); A.mp = null; void 0, k = opt(args, 1, 0); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) if (j - i < k) A.re[i + j * A.r] = 0; return A; };
-B.tril = args => { const A = copyMat(N(args[0], 'tril')); A.mp = null; void 0, k = opt(args, 1, 0); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) if (j - i > k) A.re[i + j * A.r] = 0; return A; };
-B.trace = args => { const A = N(args[0], 'trace'); let s = 0; for (let i = 0; i < Math.min(A.r, A.c); i++) s += A.re[i + i * A.r]; return num(s); };
+B.triu = args => { const A = copyMat(N(args[0], 'triu')); A.mp = null; const k = opt(args, 1, 0); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) if (j - i < k) A.re[i + j * A.r] = 0; return A; };
+B.tril = args => { const A = copyMat(N(args[0], 'tril')); A.mp = null; const k = opt(args, 1, 0); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) if (j - i > k) A.re[i + j * A.r] = 0; return A; };
+B.trace = args => { const A = N(args[0], 'trace'); let s = 0, t = 0; for (let i = 0; i < Math.min(A.r, A.c); i++) { s += A.re[i + i * A.r]; if (A.im) t += A.im[i + i * A.r]; } const R = num(s); if (t) R.im = new Float64Array([t]); return R; };
 
 /* ---------- elementary math ---------- */
 B.abs = args => { const A = N(args[0], 'abs'); const R = new Mat(A.r, A.c); for (let k = 0; k < A.n; k++) R.re[k] = A.im ? Math.hypot(A.re[k], A.im[k]) : Math.abs(A.re[k]); return R; };
@@ -196,7 +197,7 @@ B.mtimes = args => O.mtimes(args[0], args[1]);
 /* ---------- reductions ---------- */
 const sumF = xs => xs.reduce((s, x) => s + x, 0);
 B.sum = args => { const A = N(args[0], 'sum'); if (A.single && !A.im) return O.toSingle(reduce(A, dimArg(args, 1), xs => xs.reduce((s, x) => Math.fround(s + x), 0))); return reduce(A, dimArg(args, 1), sumF, (xs, ys) => [sumF(xs), sumF(ys)]); };
-B.prod = args => reduce(N(args[0], 'prod'), dimArg(args, 1), xs => xs.reduce((s, x) => s * x, 1));
+B.prod = args => reduce(N(args[0], 'prod'), dimArg(args, 1), xs => xs.reduce((s, x) => s * x, 1), (xs, ys) => xs.reduce(([a, b], x, k) => [a * x - b * ys[k], a * ys[k] + b * x], [1, 0]));
 B.mean = args => reduce(N(args[0], 'mean'), dimArg(args, 1), xs => sumF(xs) / xs.length, (xs, ys) => [sumF(xs) / xs.length, sumF(ys) / ys.length]);
 B.median = args => reduce(N(args[0], 'median'), dimArg(args, 1), xs => { const s = xs.slice().sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; });
 const variance = (xs, w) => { const n = xs.length, m = sumF(xs) / n; return n === 1 ? 0 : xs.reduce((s, x) => s + (x - m) ** 2, 0) / (w ? n : n - 1); };
@@ -205,14 +206,15 @@ B.std = args => reduce(N(args[0], 'std'), dimArg(args, 2), xs => Math.sqrt(varia
 B.mode = args => reduce(N(args[0], 'mode'), dimArg(args, 1), xs => { const c = new Map(); let best = NaN, bc = 0; for (const x of xs.slice().sort((a, b) => a - b)) { const k = (c.get(x) || 0) + 1; c.set(x, k); if (k > bc) { bc = k; best = x; } } return best; });
 B.any = args => { const R = reduce(N(args[0], 'any'), dimArg(args, 1), xs => +xs.some(x => x !== 0 && !Number.isNaN(x))); if (args[0].n === 0) R.re[0] = 0; R.logical = true; return R; };
 B.all = args => { const R = reduce(N(args[0], 'all'), dimArg(args, 1), xs => +xs.every(x => x !== 0)); R.logical = true; return R; };
-function cumulative(A, dim, f, z) {
-  A = N(A, 'cumulative'); dim = vecOrCols(A, dim); const R = new Mat(A.r, A.c);
-  if (dim === 1) for (let j = 0; j < A.c; j++) { let s = z; for (let i = 0; i < A.r; i++) { s = f(s, A.re[i + j * A.r]); R.re[i + j * A.r] = s; } }
-  else for (let i = 0; i < A.r; i++) { let s = z; for (let j = 0; j < A.c; j++) { s = f(s, A.re[i + j * A.r]); R.re[i + j * A.r] = s; } }
-  return R;
+function cumulative(A, dim, f, z, cf) {
+  A = N(A, 'cumulative'); dim = vecOrCols(A, dim); const R = new Mat(A.r, A.c), cx = A.im && cf; if (cx) R.im = new Float64Array(A.n);
+  const run = ks => { let s = z, t = [z, 0]; for (const k of ks) { if (cx) { t = cf(t, [A.re[k], A.im[k]]); R.re[k] = t[0]; R.im[k] = t[1]; } else { s = f(s, A.re[k]); R.re[k] = s; } } };
+  if (dim === 1) for (let j = 0; j < A.c; j++) { const ks = []; for (let i = 0; i < A.r; i++) ks.push(i + j * A.r); run(ks); }
+  else for (let i = 0; i < A.r; i++) { const ks = []; for (let j = 0; j < A.c; j++) ks.push(i + j * A.r); run(ks); }
+  return cx ? dropIm(R) : R;
 }
-B.cumsum = args => cumulative(args[0], dimArg(args, 1), (s, x) => s + x, 0);
-B.cumprod = args => cumulative(args[0], dimArg(args, 1), (s, x) => s * x, 1);
+B.cumsum = args => cumulative(args[0], dimArg(args, 1), (s, x) => s + x, 0, (s, x) => [s[0] + x[0], s[1] + x[1]]);
+B.cumprod = args => cumulative(args[0], dimArg(args, 1), (s, x) => s * x, 1, (s, x) => [s[0] * x[0] - s[1] * x[1], s[0] * x[1] + s[1] * x[0]]);
 function minmax(args, nout, better, name) {
   const A = N(args[0], name);
   if (args.length >= 2 && args[1].n) return O.elementwise(A, args[1], name, (a, b) => (Number.isNaN(a) ? b : Number.isNaN(b) ? a : better(a, b) ? a : b));
@@ -240,6 +242,7 @@ B.sort = (args, nout) => {
   const outer = dim === 1 ? A.c : A.r, inner = dim === 1 ? A.r : A.c;
   for (let o = 0; o < outer; o++) {
     const ks = []; for (let t = 0; t < inner; t++) ks.push(dim === 1 ? t + o * A.r : o + t * A.r);
+    if (A.im) { const key = k => [Math.hypot(A.re[k], A.im[k]), Math.atan2(A.im[k], A.re[k])]; const order = ks.map((k, t) => [key(k), t]).sort((a, b) => (desc ? (b[0][0] - a[0][0]) || (b[0][1] - a[0][1]) : (a[0][0] - b[0][0]) || (a[0][1] - b[0][1])) || a[1] - b[1]); order.forEach(([, t], q) => { R.re[ks[q]] = A.re[ks[t]]; R.im[ks[q]] = A.im[ks[t]]; I.re[ks[q]] = t + 1; }); continue; }
     const order = ks.map((k, t) => [A.re[k], t]).sort((a, b) => (Number.isNaN(a[0]) ? 1 : Number.isNaN(b[0]) ? -1 : desc ? b[0] - a[0] : a[0] - b[0]) || a[1] - b[1]);
     order.forEach(([x, t], q) => { R.re[ks[q]] = x; I.re[ks[q]] = t + 1; if (A.mp) R.mp[ks[q]] = A.mp[ks[t]]; });
   }
@@ -266,13 +269,19 @@ B.trapz = args => {
   return num(s);
 };
 B.cumtrapz = args => { const x = args.length > 1 ? N(args[0], 'cumtrapz') : null, y = N(args[args.length - 1], 'cumtrapz'); const R = new Mat(y.r, y.c); let s = 0; for (let k = 1; k < y.n; k++) { s += (x ? x.re[k] - x.re[k - 1] : 1) * (y.re[k] + y.re[k - 1]) / 2; R.re[k] = s; } return R; };
-B.dot = args => { const a = N(args[0], 'dot'), b = N(args[1], 'dot'); if (a.n !== b.n) throw new MError('A and B must be the same size.'); let s = 0; for (let k = 0; k < a.n; k++) s += a.re[k] * b.re[k]; return num(s); };
+B.dot = args => { const a = N(args[0], 'dot'), b = N(args[1], 'dot'); if (a.n !== b.n) throw new MError('A and B must be the same size.'); if (a.im || b.im) { let u = 0, v = 0; for (let k = 0; k < a.n; k++) { const ar = a.re[k], ai = a.im ? -a.im[k] : 0, br = b.re[k], bi = b.im ? b.im[k] : 0; u += ar * br - ai * bi; v += ar * bi + ai * br; } const R = num(u); R.im = new Float64Array([v]); return dropIm(R); } let s = 0; for (let k = 0; k < a.n; k++) s += a.re[k] * b.re[k]; return num(s); };
 B.cross = args => { const a = N(args[0], 'cross').re, b = N(args[1], 'cross').re; const v = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; return args[0].r === 1 ? rowVec(v) : colVec(v); };
 B.kron = args => { const A = N(args[0], 'kron'), Bm = N(args[1], 'kron'); const R = new Mat(A.r * Bm.r, A.c * Bm.c); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) for (let k = 0; k < Bm.r; k++) for (let l = 0; l < Bm.c; l++) R.re[(i * Bm.r + k) + (j * Bm.c + l) * R.r] = A.re[i + j * A.r] * Bm.re[k + l * Bm.r]; return R; };
 
 /* ---------- linear algebra ---------- */
 B.inv = (args, n, ctx) => O.inverse(N(args[0], 'inv'), ctx.warn);
-B.det = args => { const A = N(args[0], 'det'); if (A.r !== A.c) throw new MError('Matrix must be square.'); if (!A.n) return num(1); const d = O.luDecomp(O.toRows(A)); let p = d.sign; for (let i = 0; i < A.r; i++) p *= d.lu[i][i]; return num(p); };
+B.det = args => { const A = N(args[0], 'det'); if (A.r !== A.c) throw new MError('Matrix must be square.'); if (!A.n) return num(1);
+  if (A.im) { const n = A.r, R = [], I = []; for (let i = 0; i < n; i++) { R.push([]); I.push([]); for (let j = 0; j < n; j++) { R[i].push(A.re[i + j * n]); I[i].push(A.im[i + j * n]); } } let dr = 1, di = 0;
+    for (let k = 0; k < n; k++) { let p = k; for (let i = k + 1; i < n; i++) if (Math.hypot(R[i][k], I[i][k]) > Math.hypot(R[p][k], I[p][k])) p = i;
+      if (p !== k) { [R[p], R[k]] = [R[k], R[p]]; [I[p], I[k]] = [I[k], I[p]]; dr = -dr; di = -di; }
+      const pr = R[k][k], pi = I[k][k]; [dr, di] = [dr * pr - di * pi, dr * pi + di * pr]; const q = pr * pr + pi * pi; if (!q) return num(0);
+      for (let i = k + 1; i < n; i++) { const fr = (R[i][k] * pr + I[i][k] * pi) / q, fi = (I[i][k] * pr - R[i][k] * pi) / q; for (let j = k; j < n; j++) { R[i][j] -= fr * R[k][j] - fi * I[k][j]; I[i][j] -= fr * I[k][j] + fi * R[k][j]; } } }
+    const D = num(dr); D.im = new Float64Array([di]); return dropIm(D); } const d = O.luDecomp(O.toRows(A)); let p = d.sign; for (let i = 0; i < A.r; i++) p *= d.lu[i][i]; return num(p); };
 B.mldivide = (args, n, ctx) => O.mldivide(args[0], args[1], ctx.warn);
 B.mrdivide = (args, n, ctx) => O.mrdivide(args[0], args[1], ctx.warn);
 B.lu = (args, nout) => {
@@ -408,9 +417,67 @@ function hqrEig(a) {
   }
   return { wr, wi };
 }
+/* eigenvalues of a complex matrix: Hessenberg reduction + single-shift QR (Wilkinson shift) */
+function complexEig(A) {
+  const n = A.r, R = [], I = [];
+  for (let i = 0; i < n; i++) { R.push([]); I.push([]); for (let j = 0; j < n; j++) { R[i].push(A.re[i + j * n]); I[i].push(A.im ? A.im[i + j * n] : 0); } }
+  const cmul = (a, b, c, d) => [a * c - b * d, a * d + b * c];
+  const cdiv = (a, b, c, d) => { const q = c * c + d * d; return [(a * c + b * d) / q, (b * c - a * d) / q]; };
+  const csq = (a, b) => { const m = Math.hypot(a, b); let u = Math.sqrt((m + a) / 2), v = Math.sqrt(Math.max(0, (m - a) / 2)); if (b < 0) v = -v; return [u, v]; };
+  // rotation on rows p,q and columns p,q (unitary similarity) with c real, s complex
+  const rot = (p, q, c, sr, si, lo, hi) => {
+    for (let j = lo; j < n; j++) { // rows: [c s; -conj(s) c]
+      const ar = R[p][j], ai = I[p][j], br = R[q][j], bi = I[q][j];
+      const [t1, t2] = cmul(sr, si, br, bi), [u1, u2] = cmul(sr, -si, ar, ai);
+      R[p][j] = c * ar + t1; I[p][j] = c * ai + t2; R[q][j] = -u1 + c * br; I[q][j] = -u2 + c * bi;
+    }
+    for (let i = 0; i <= Math.min(hi, n - 1); i++) { // columns: times [c -s; conj(s) c]
+      const ar = R[i][p], ai = I[i][p], br = R[i][q], bi = I[i][q];
+      const [t1, t2] = cmul(sr, -si, br, bi), [u1, u2] = cmul(sr, si, ar, ai);
+      R[i][p] = c * ar + t1; I[i][p] = c * ai + t2; R[i][q] = -u1 + c * br; I[i][q] = -u2 + c * bi;
+    }
+  };
+  const giv = (ar, ai, br, bi) => { const na = Math.hypot(ar, ai), nb = Math.hypot(br, bi); if (nb === 0) return [1, 0, 0]; if (na === 0) { const r = nb; return [0, br / r, -bi / r]; } const r = Math.hypot(na, nb), c = na / r; const [ur, ui] = [ar / na, ai / na]; const [sr, si] = cmul(ur, ui, br / r, -bi / r); return [c, sr, si]; };
+  // Hessenberg by Givens
+  for (let k = 0; k < n - 2; k++) for (let i = k + 2; i < n; i++) { const [c, sr, si] = giv(R[k + 1][k], I[k + 1][k], R[i][k], I[i][k]); if (c !== 1 || sr || si) rot(k + 1, i, c, sr, si, 0, n - 1); R[i][k] = 0; I[i][k] = 0; }
+  let hi = n - 1, iter = 0;
+  const wr = new Array(n).fill(0), wi = new Array(n).fill(0);
+  while (hi >= 0) {
+    if (hi === 0) { wr[0] = R[0][0]; wi[0] = I[0][0]; break; }
+    let l = hi;
+    while (l > 0) { const s = Math.hypot(R[l - 1][l - 1], I[l - 1][l - 1]) + Math.hypot(R[l][l], I[l][l]); if (Math.hypot(R[l][l - 1], I[l][l - 1]) <= 2.22e-16 * (s || 1)) break; l--; }
+    if (l === hi) { wr[hi] = R[hi][hi]; wi[hi] = I[hi][hi]; hi--; iter = 0; continue; }
+    if (++iter > 60 * n) throw new MError('eig: QR iteration did not converge.');
+    // Wilkinson shift from trailing 2x2
+    const ar = R[hi - 1][hi - 1], ai = I[hi - 1][hi - 1], br = R[hi - 1][hi], bi = I[hi - 1][hi], cr = R[hi][hi - 1], ci = I[hi][hi - 1], dr = R[hi][hi], di = I[hi][hi];
+    let mr, mi;
+    if (iter % 11 === 10) { mr = dr + Math.abs(cr); mi = di; } else {
+      const hr = (ar - dr) / 2, hi2 = (ai - di) / 2; const [bc1, bc2] = cmul(br, bi, cr, ci); const [h1, h2] = cmul(hr, hi2, hr, hi2);
+      const [q1, q2] = csq(h1 + bc1, h2 + bc2);
+      const s1 = [hr + q1, hi2 + q2], s2 = [hr - q1, hi2 - q2]; const den = Math.hypot(...s1) >= Math.hypot(...s2) ? s1 : s2;
+      if (Math.hypot(...den) === 0) { mr = dr; mi = di; } else { const [t1, t2] = cdiv(bc1, bc2, den[0], den[1]); mr = dr - t1; mi = di - t2; }
+    }
+    // implicit single-shift QR sweep on rows/cols l..hi
+    let xr = R[l][l] - mr, xi = I[l][l] - mi, yr = R[l + 1][l], yi = I[l + 1][l];
+    for (let k = l; k < hi; k++) {
+      const [c, sr, si] = giv(xr, xi, yr, yi);
+      rot(k, k + 1, c, sr, si, Math.max(l, k - 1), Math.min(hi, k + 2));
+      if (k > l) { R[k + 1][k - 1] = 0; I[k + 1][k - 1] = 0; }
+      if (k < hi - 1) { xr = R[k + 1][k]; xi = I[k + 1][k]; yr = R[k + 2][k]; yi = I[k + 2][k]; }
+    }
+  }
+  return { wr, wi };
+}
 B.eig = (args, nout) => {
   const A = N(args[0], 'eig'), a = O.toRows(A), n = A.r;
   if (A.r !== A.c) throw new MError('Matrix must be square.');
+  if (A.im && A.im.some(x => x !== 0)) {
+    if (nout >= 2) throw new MError('eig: eigenvectors of complex matrices are not supported yet.');
+    const { wr, wi } = complexEig(A);
+    const idx = [...Array(n).keys()].sort((i, j) => wr[i] - wr[j] || wi[i] - wi[j]);
+    const R = new Mat(n, 1); R.im = new Float64Array(n); idx.forEach((k, i) => { R.re[i] = wr[k]; R.im[i] = wi[k]; });
+    return dropIm(R);
+  }
   let sym = true; for (let i = 0; i < n && sym; i++) for (let j = 0; j < i; j++) if (Math.abs(a[i][j] - a[j][i]) > 1e-14 * (Math.abs(a[i][j]) + Math.abs(a[j][i]) + 1e-300)) { sym = false; break; }
   if (sym) {
     const { vals, vecs } = symEig(a);
@@ -1267,5 +1334,16 @@ B.apl = async (args, nout, ctx) => {
   if (!r || !r.v || r.v.k !== 'A') { if (nout > 0) throw new MError('apl: the expression gave no array.'); return; }
   return Br.toMatlab(r.v.v);
 };
+
+/* sum(A, 'all'), max(A, [], 'all') …: work on A(:) */
+for (const name of ['sum', 'prod', 'mean', 'median', 'max', 'min', 'any', 'all', 'std', 'var', 'mode', 'range', 'nnz']) {
+  const f = B[name]; if (!f) continue;
+  B[name] = (args, nout, ctx) => {
+    const k = args.findIndex((a, i) => i > 0 && isStr(a) && toStr(a).toLowerCase() === 'all');
+    if (k < 0) return f(args, nout, ctx);
+    const A = args[0], col = A.type === 'num' ? Object.assign(copyMat(A), { r: A.n, c: 1 }) : A;
+    return f([col, ...args.slice(1).filter((_, i) => i + 1 !== k)], nout, ctx);
+  };
+}
 
 installNumerics(B, { plot: (args, I) => plotArgs(args, I), labels: (I, x, y) => { const ax = curAx(I); ax.xlabel = x; ax.ylabel = y; redraw(I); } });

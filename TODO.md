@@ -22,7 +22,9 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 - [x] MATLAB Handbook (11d): design (build, PDF, Handbooks tab, primer sections 1–2, six first problems).
 - [x] Batch 1 (11e): 25 problems in seven subjects, graded, solved and tested (107 pages). Engine: balanced `roots`/`eig`, true single precision, `besselj`, `ellipke`, `eigs`, `numgrid`/`delsq`, `dde23`, `qr(A,0)`, `expm`, `null`/`orth`, `vecnorm`, `isequal`, `rng`, `sech` and relatives; fixed `1./x` and `x([1 end])`.
 - [x] Batch 1 programs (11f): the problem set's 25 `.m` files in `docs/handbooks/matlab/problemset`, each shown and run in its solution with a note (131 pages). Engine: clamped `spline`, single-precision `lu`, `vpa('…')`, `lines`, `xline`/`yline`, `legend` from DisplayName; fixed options after a line spec in `plot`.
-- [ ] Next: primer sections 3–7; batches 2, 3, … of 25 problems.
+- [x] Batch 2 (11g): "Linear Algebra & Krylov Methods", 25 problems in Sections 9–13 with solutions built on the set's `s2_p*.m` programs (`docs/handbooks/matlab/problemset2`), 179 pages. Engine: `gmres`, `bicgstab`, `sprandn`, SVD-based `pinv`; fixed `tril`/`triu`, the `'all'` option; complex `eig` (Hessenberg + shifted QR), and complex `diag`, `det`, `trace`, `sort`, `prod`, `cumsum`/`cumprod`, `dot`, `inv`, `\`.
+- [ ] Complex `svd`, complex eigenvectors.
+- [ ] Next: primer sections 3–7; batches 3, 4, … of 25 problems.
 - [ ] Phase 12 idea: PSpice/SPICE — read Probe CSV exports into the MATLAB tab; later an ngspice (WebAssembly) tab for netlists.
 - [ ] Multiprecision: more functions in decimal (`polyval`, `norm`, `roots` …); elementary functions on the decimal path with complex results.
 - [ ] Dhātupāṭha: the full JSON (now 1,396 entries, ~600 to go) — build `Dhatu.apln` from the JSON alone.
