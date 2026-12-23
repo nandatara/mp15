@@ -44,6 +44,56 @@ largest near perihelion, where the motion is fastest) but its size does not grow
 step falls behind after several thousand orbits, and with larger steps much sooner. For the long
 integrations of celestial mechanics and molecular dynamics, an error that stays bounded matters more than a
 small error per step; and Verlet costs one force evaluation per step to RK4's four.
+
+**The problem set's program.** It takes $h = 0.05$, about 126 steps per orbit, for 2000 steps (16 orbits), and plots $E(t) - E(0)$. With this larger step both effects are plain to see: RK4's energy drifts steadily downwards, while Verlet's error stays in a fixed band, jumping at each perihelion passage, where the step is too coarse for the fast motion, and returning after it.
+
+```matlab-file p19_symplectic_kepler.m
+%% Problem 19: Symplectic Velocity Verlet vs. RK4 (Kepler Problem)
+clear; clc; close all;
+
+e = 0.6;
+q0 = [1 - e; 0];
+p0 = [0; sqrt((1 + e)/(1 - e))];
+h = 0.05;
+steps = 2000;
+
+accel = @(q) -q / (norm(q)^3);
+energy = @(q, p) 0.5*dot(p, p) - 1/norm(q);
+
+% Velocity Verlet
+qv = q0; pv = p0;
+Ev = zeros(1, steps);
+for k = 1:steps
+    p_half = pv + 0.5 * h * accel(qv);
+    qv = qv + h * p_half;
+    pv = p_half + 0.5 * h * accel(qv);
+    Ev(k) = energy(qv, pv);
+end
+
+% Classical RK4
+Er = zeros(1, steps);
+rhs = @(y) [y(3:4); accel(y(1:2))];
+y = [q0; p0];
+for k = 1:steps
+    k1 = rhs(y);
+    k2 = rhs(y + 0.5*h*k1);
+    k3 = rhs(y + 0.5*h*k2);
+    k4 = rhs(y + h*k3);
+    y = y + (h/6)*(k1 + 2*k2 + 2*k3 + k4);
+    Er(k) = energy(y(1:2), y(3:4));
+end
+
+figure('Name', 'Kepler Energy Drift');
+plot((1:steps)*h, Ev - Ev(1), 'b-', 'LineWidth', 1.2); hold on;
+plot((1:steps)*h, Er - Er(1), 'r-', 'LineWidth', 1.2);
+grid on; xlabel('Time t'); ylabel('Energy Error E(t) - E(0)');
+legend('Velocity Verlet (Symplectic)', 'Classical RK4');
+title('Long-Term Energy Error in Kepler Orbit (e = 0.6)');
+```
+
+```matlab
+p19_symplectic_kepler
+```
 :::
 
 :::solution of=bratu
@@ -84,6 +134,43 @@ five steps reach rounding level. The discretization error, $O(h^2)$, is the real
 standard test because of its fold: the two solution branches meet at $\lambda_c = 3.5138$, where the
 Jacobian becomes singular and Newton's method from zero fails; beyond it there is no solution. Following the
 upper branch needs continuation in a parameter other than $\lambda$, such as $\max y$.
+
+**The problem set's program.** It finds *both* solutions: Newton from $0.5\sin\pi x$ converges to the lower branch ($\max y \approx 0.33$) and from $3.5\sin\pi x$ to the upper one ($\max y \approx 2.89$).
+
+```matlab-file p20_bratu_bvp.m
+%% Problem 20: Bratu's Nonlinear BVP via Finite Differences & Newton
+clear; clc; close all;
+
+N = 50;
+h = 1 / (N + 1);
+x = linspace(h, 1 - h, N)';
+lambda = 2.0;
+D2 = (diag(-2*ones(N,1)) + diag(ones(N-1,1), 1) + diag(ones(N-1,1), -1)) / h^2;
+
+solve_bratu = @(y0) newton_bratu(y0, D2, lambda);
+y_low  = solve_bratu(0.5 * sin(pi * x));
+y_high = solve_bratu(3.5 * sin(pi * x));
+
+figure('Name', 'Bratu BVP Solutions');
+plot([0; x; 1], [0; y_low; 0], 'b-', 'LineWidth', 1.8); hold on;
+plot([0; x; 1], [0; y_high; 0], 'r--', 'LineWidth', 1.8);
+grid on; xlabel('x'); ylabel('y(x)');
+title('Bratu''s Equation (\lambda = 2.0): Lower and Upper Branches');
+legend('Lower Branch', 'Upper Branch');
+
+function y = newton_bratu(y, D2, lambda)
+    for k = 1:25
+        F = D2 * y + lambda * exp(y);
+        if norm(F) < 1e-11, break; end
+        J = D2 + diag(lambda * exp(y));
+        y = y - J \ F;
+    end
+end
+```
+
+```matlab
+p20_bratu_bvp
+```
 :::
 
 :::solution of=bdf
@@ -122,6 +209,36 @@ half-plane, so the whole left half-plane is stable. From BDF3 on, the curves bul
 near the imaginary axis and the methods are only $A(\alpha)$-stable, with $\alpha$ falling to about $18°$
 for BDF6; BDF7 is not zero-stable at all. This is why stiff solvers such as `ode15s` use BDF orders up to 5,
 and drop the order when eigenvalues lie near the imaginary axis (oscillatory stiff problems).
+
+**The problem set's program.** The same boundary locus, drawn with MATLAB's default line colours `lines(6)`, the axes marked with `xline` and `yline`, and the view limited to $[-5, 15]\times[-10, 10]$.
+
+```matlab-file p21_bdf_stability.m
+%% Problem 21: Boundary Locus Stability Regions for BDF1-BDF6
+clear; clc; close all;
+
+th = linspace(0, 2*pi, 1000);
+zeta = exp(1i * th);
+
+figure('Name', 'BDF Stability Regions'); hold on;
+colors = lines(6);
+for k = 1:6
+    z = zeros(size(zeta));
+    for j = 1:k
+        z = z + (1/j) * (1 - 1./zeta).^j;
+    end
+    plot(real(z), imag(z), 'Color', colors(k,:), 'LineWidth', 1.5, ...
+         'DisplayName', sprintf('BDF%d', k));
+end
+grid on; axis equal; xlim([-5, 15]); ylim([-10, 10]);
+xline(0, 'k--'); yline(0, 'k--');
+xlabel('Re(z)'); ylabel('Im(z)');
+title('BDF1–BDF6 Stability Boundaries (Stable Region is Exterior)');
+legend('Location', 'Best');
+```
+
+```matlab
+p21_bdf_stability
+```
 :::
 
 :::solution of=mackeyglass
@@ -151,4 +268,29 @@ delay portrait fills a strange attractor of fractal dimension about 2.1. For $\t
 to the equilibrium $x = 1$; as $\tau$ grows it passes through periodic oscillations and period doublings into
 chaos. A solver for delay equations must remember its past: `dde23` keeps the whole solution and
 interpolates in it, and limits its step so that $x(t - \tau)$ is always already known.
+
+**The problem set's program.** The same equation with the history $x = 1.2$, integrated to $t = 500$, plotting the delay portrait only.
+
+```matlab-file p22_mackey_glass_dde.m
+%% Problem 22: Mackey-Glass Delay Differential Equation
+clear; clc; close all;
+
+beta = 0.2; gamma = 0.1; n = 10; tau = 17;
+dde_rhs = @(t, y, Z) beta * Z(1) / (1 + Z(1)^n) - gamma * y;
+history = @(t) 1.2;
+
+sol = dde23(dde_rhs, tau, history, [0, 500]);
+t = linspace(tau, 500, 3000);
+xt = deval(sol, t);
+xt_delay = deval(sol, t - tau);
+
+figure('Name', 'Mackey-Glass Attractor');
+plot(xt, xt_delay, 'b-', 'LineWidth', 0.8);
+grid on; xlabel('x(t)'); ylabel('x(t - \tau)');
+title('Mackey-Glass Time-Delay Phase Portrait (\tau = 17)');
+```
+
+```matlab
+p22_mackey_glass_dde
+```
 :::

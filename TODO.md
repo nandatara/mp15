@@ -21,6 +21,7 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 - [ ] Next, as your files need them: complex `\` and `inv`, eigenvectors of complex eigenvalues, `spline` pp-form and `ppval`, true sparse storage (beyond ~5000 unknowns), a BDF `ode15s`, `gmres`/`bicgstab`, `fft2`, colour images (3-D arrays), lighting on surfaces.
 - [x] MATLAB Handbook (11d): design (build, PDF, Handbooks tab, primer sections 1–2, six first problems).
 - [x] Batch 1 (11e): 25 problems in seven subjects, graded, solved and tested (107 pages). Engine: balanced `roots`/`eig`, true single precision, `besselj`, `ellipke`, `eigs`, `numgrid`/`delsq`, `dde23`, `qr(A,0)`, `expm`, `null`/`orth`, `vecnorm`, `isequal`, `rng`, `sech` and relatives; fixed `1./x` and `x([1 end])`.
+- [x] Batch 1 programs (11f): the problem set's 25 `.m` files in `docs/handbooks/matlab/problemset`, each shown and run in its solution with a note (131 pages). Engine: clamped `spline`, single-precision `lu`, `vpa('…')`, `lines`, `xline`/`yline`, `legend` from DisplayName; fixed options after a line spec in `plot`.
 - [ ] Next: primer sections 3–7; batches 2, 3, … of 25 problems.
 - [ ] Phase 12 idea: PSpice/SPICE — read Probe CSV exports into the MATLAB tab; later an ngspice (WebAssembly) tab for netlists.
 - [ ] Multiprecision: more functions in decimal (`polyval`, `norm`, `roots` …); elementary functions on the decimal path with complex results.

@@ -39,6 +39,40 @@ integrands; extrapolation adds little. Near $\theta_0 = 180°$, $k \to 1$ and th
 logarithmic peak at $\pi/2$; convergence slows and more rows are needed. The last column shows the period
 lengthening: at $170°$ the pendulum takes 2.4 times as long as the small-angle formula predicts, and at
 $179°$ almost four times.
+
+**The problem set's program.** It prints the whole Romberg table for $\theta_0 = 90°$ with six rows; the error, $1.3\times10^{-9}$, would reach rounding level with two or three more rows.
+
+```matlab-file p16_romberg_pendulum.m
+%% Problem 16: Romberg Integration for the Large-Amplitude Pendulum
+clear; clc;
+
+theta0 = pi / 2; % 90-degree release angle
+k = sin(theta0 / 2);
+f = @(th) 1 ./ sqrt(1 - k^2 * sin(th).^2);
+a = 0; b = pi / 2;
+M = 6;
+R = zeros(M, M);
+
+h = b - a;
+R(1, 1) = 0.5 * h * (f(a) + f(b));
+for m = 2:M
+    h = h / 2;
+    x_new = a + h : 2*h : b - h;
+    R(m, 1) = 0.5 * R(m-1, 1) + h * sum(f(x_new));
+    for j = 2:m
+        R(m, j) = (4^(j-1) * R(m, j-1) - R(m-1, j-1)) / (4^(j-1) - 1);
+    end
+end
+
+disp('Romberg Table:');
+disp(R);
+fprintf('MATLAB ellipke(k^2) = %.15f\n', ellipke(k^2));
+fprintf('Romberg error       = %.3e\n', abs(R(M, M) - ellipke(k^2)));
+```
+
+```matlab
+p16_romberg_pendulum
+```
 :::
 
 :::solution of=golubwelsch
@@ -75,6 +109,35 @@ theory says. For $e^x$ the error falls faster than geometrically: the error cons
 $1/(2n)!$. Golub and Welsch's idea turned the computation of Gaussian rules from root-finding on
 polynomials, which is delicate for large $n$, into a symmetric tridiagonal eigenproblem, which is perfectly
 conditioned; it works for any weight function whose three-term recurrence is known.
+
+**The problem set's program.** It tests the 12-point rule on the oscillatory integrand $e^x\cos 10x$; the reference from `integral` agrees with the exact value $\big[e^x(\cos 10x + 10\sin 10x)/101\big]_{-1}^{1}$, so the error of $7\times10^{-8}$ is the rule's own: oscillatory integrands need more points.
+
+```matlab-file p17_golub_welsch.m
+%% Problem 17: Golub-Welsch Gauss-Legendre Quadrature
+clear; clc;
+
+n = 12;
+k = 1:n-1;
+beta = k ./ sqrt(4*k.^2 - 1);
+J = diag(beta, 1) + diag(beta, -1);
+
+[V, D] = eig(J);
+[x, idx] = sort(diag(D));
+w = 2 * (V(1, idx)'.^2);
+
+% Test on oscillatory integral: int_{-1}^1 exp(x)*cos(10*x) dx
+f = @(t) exp(t) .* cos(10 * t);
+I_gl = sum(w .* f(x));
+I_ref = integral(f, -1, 1, 'AbsTol', 1e-14, 'RelTol', 1e-14);
+
+fprintf('Gauss-Legendre (n=%d): %.15f\n', n, I_gl);
+fprintf('Reference integral   : %.15f\n', I_ref);
+fprintf('Absolute Error       : %.3e\n', abs(I_gl - I_ref));
+```
+
+```matlab
+p17_golub_welsch
+```
 :::
 
 :::solution of=tanhsinh
@@ -109,4 +172,31 @@ roughly as $\exp(-c/h)$: each halving of $h$ about doubles the number of correct
 integral is correct to full precision, though $\ln x/\sqrt x$ is unbounded at 0. The care in
 step 2 matters: computing $1 - x$ by subtraction would turn the nodes near $x = 1$ into exactly 1, and those
 near 0 underflow gracefully only because $x$ is computed directly.
+
+**The problem set's program.** It computes the nodes as $x = \tfrac12(1 + \tanh u)$. For negative $u$ this subtracts nearly equal numbers, so the small nodes near $x = 0$, where $\ln x/\sqrt x$ is singular, carry large relative errors, and its error stalls near $10^{-6}$ however many points are used. Computing $x = 1/(1 + e^{-2u})$ instead, as in step 2 above, removes the problem.
+
+```matlab-file p18_tanh_sinh.m
+%% Problem 18: Tanh-Sinh (Double Exponential) Quadrature
+clear; clc;
+
+f = @(x) log(x) ./ sqrt(x);
+I_exact = -4;
+
+T = 3.2;
+for N = [10, 20, 40, 80]
+    t = linspace(-T, T, 2*N + 1);
+    h = t(2) - t(1);
+    u = (pi/2) * sinh(t);
+    x = 0.5 * (1 + tanh(u));
+    dx = 0.5 * (pi/2) * cosh(t) ./ (cosh(u).^2);
+    % Guard endpoints
+    mask = (x > 0) & (x < 1);
+    I_ts = h * sum(f(x(mask)) .* dx(mask));
+    fprintf('N = %2d: I = %.15f, err = %.3e\n', N, I_ts, abs(I_ts - I_exact));
+end
+```
+
+```matlab
+p18_tanh_sinh
+```
 :::

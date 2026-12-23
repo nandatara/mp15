@@ -136,6 +136,10 @@ function drawAxes(g, f, X0, Y0, Wd, Ht, small) {
     }
     if (s.marker) for (let k = 0; k < s.x.length; k++) { const x = tx(s.x[k]), y = ty(s.y[k]); if (Number.isFinite(x) && Number.isFinite(y)) marker(g, s.marker, px(x), py(y)); }
   }
+  for (const r of f.refs || []) {                 // xline, yline: across the whole axes
+    g.strokeStyle = r.color; g.lineWidth = r.width; g.setLineDash(r.line === '--' ? [8, 5] : r.line === ':' ? [2, 4] : r.line === '-.' ? [8, 4, 2, 4] : []);
+    g.beginPath(); if (r.dir === 'x') { const X = px(tx(r.v)); g.moveTo(X, T); g.lineTo(X, H - Bm); } else { const Y = py(ty(r.v)); g.moveTo(L, Y); g.lineTo(W - R, Y); } g.stroke(); g.setLineDash([]);
+  }
   g.restore();
   if (f.colorbar) drawColorbar(g, f, W - R + 14, T, H - Bm, Lc, lim);
   // labels

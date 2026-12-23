@@ -50,6 +50,38 @@ flux differences telescope when summed round the periodic grid. (Differencing $u
 and with central differences it can even blow up.) `ode15s` is the right integrator: an explicit method would need steps
 below $h^2/(2\nu)$ for stability alone; Calculator+'s `ode15s` computes the Jacobian by finite differences,
 one evaluation per unknown.
+
+**The problem set's program.** It uses upwind differences in the nonconservative form $u\,u_x$ on 100 points with $u(x, 0) = \sin x$, whose mean is zero, so the loss of conservation discussed above does not show.
+
+```matlab-file p23_burgers_mol.m
+%% Problem 23: 1D Viscous Burgers' Equation (Method of Lines)
+clear; clc; close all;
+
+N = 100;
+L = 2*pi;
+dx = L / N;
+x = (0:N-1)' * dx;
+nu = 0.02;
+u0 = sin(x);
+
+% Periodic finite-difference helpers
+rhs_upwind = @(t, u) -(u .* (u >= 0) .* (u - circshift(u, 1))/dx + ...
+                       u .* (u < 0)  .* (circshift(u, -1) - u)/dx) + ...
+                     nu * (circshift(u, -1) - 2*u + circshift(u, 1)) / dx^2;
+
+[t, U] = ode15s(rhs_upwind, [0, 3], u0);
+
+figure('Name', 'Burgers Equation');
+plot(x, u0, 'k--', 'LineWidth', 1.2); hold on;
+plot(x, U(end, :), 'b-', 'LineWidth', 1.8);
+grid on; xlabel('x'); ylabel('u(x, t)');
+title('Viscous Burgers'' Equation (Upwind MOL, \nu = 0.02)');
+legend('t = 0', 't = 3');
+```
+
+```matlab
+p23_burgers_mol
+```
 :::
 
 :::solution of=lshape
@@ -88,6 +120,34 @@ reached even that). The third eigenfunction vanishes on the lines through the co
 singularity, so its error falls by four each time $h$ halves, the full $O(h^2)$ rate. Fox, Henrici and Moler's method of
 particular solutions, which builds the corner singularity into the basis, gets ten digits from a handful of
 terms; Moler later made the first eigenfunction MATLAB's logo.
+
+**The problem set's program.** It uses $N = 40$ and gets $\lambda_1 = 9.2457$, noticeably below the $9.667$ found above with $n = 41$. The reason is the grid: for even $N$ no grid line passes through the re-entrant corner, so the Dirichlet boundary near the corner sits half a cell inside the removed quadrant and the region is effectively larger. Use odd $N$ with `numgrid('L', N)`.
+
+```matlab-file p24_lshaped_laplacian.m
+%% Problem 24: 2D Laplacian Eigenvalues on an L-Shaped Domain
+clear; clc; close all;
+
+N = 40;
+G = numgrid('L', N);
+D = delsq(G);
+h = 2 / (N - 1);
+
+[V, E] = eigs(D / h^2, 6, 'smallestabs');
+[lam, idx] = sort(diag(E));
+fprintf('Lowest 6 eigenvalues of -Laplacian on L-shaped domain:\n');
+disp(lam');
+
+% Plot fundamental mode
+U = zeros(size(G));
+U(G > 0) = V(:, idx(1));
+figure('Name', 'L-Shaped Membrane First Mode');
+surf(U); shading interp; colorbar;
+title(sprintf('Fundamental Mode (\\lambda_1 \\approx %.5f)', lam(1)));
+```
+
+```matlab
+p24_lshaped_laplacian
+```
 :::
 
 :::solution of=kdv
@@ -137,4 +197,50 @@ leaves a trace you can measure: alone, the tall soliton would be at $-10 + 4\tim
 periodic domain is $-18$; it is found at $-16.9$, shifted forward by about one unit. Spectral differentiation is exact for the resolved modes, so
 the only errors are time stepping and the tiny mass left near the cut-off wavenumber; without the
 integrating factor, RK4 would need steps a thousand times smaller.
+
+**The problem set's program.** It is Trefethen's integrating-factor scheme (*Spectral Methods in MATLAB*, program 27) adapted to $u_t + 6uu_x + u_{xxx} = 0$, on $[-10\pi, 10\pi)$ to $t = 10$, and plots the initial and final profiles.
+
+```matlab-file p25_kdv_spectral.m
+%% Problem 25: Spectral Solution of the KdV Soliton Equation
+clear; clc; close all;
+
+N = 256;
+L = 20 * pi;
+x = (-N/2:N/2-1)' * (L / N);
+k = [0:N/2-1, 0, -N/2+1:-1]' * (2*pi / L);
+ik = 1i * k;
+ik3 = (1i * k).^3;
+
+% Initial two-soliton state
+u = 0.5 * 2^2 * sech(0.5 * 2 * (x + 10)).^2 + ...
+    0.5 * 1^2 * sech(0.5 * 1 * (x - 2)).^2;
+uhat = fft(u);
+
+dt = 0.01;
+tmax = 10;
+nsteps = round(tmax / dt);
+E = exp(-ik3 * dt / 2);
+E2 = E.^2;
+
+for n = 1:nsteps
+    g = -3 * ik;
+    a = dt * g .* fft(real(ifft(uhat)).^2);
+    b = dt * g .* fft(real(ifft(E .* (uhat + a/2))).^2);
+    c = dt * g .* fft(real(ifft(E .* uhat + b/2)).^2);
+    d = dt * g .* fft(real(ifft(E2 .* uhat + E .* c)).^2);
+    uhat = E2 .* uhat + (E2 .* a + 2*E .* (b + c) + d) / 6;
+end
+
+u_final = real(ifft(uhat));
+figure('Name', 'KdV Two-Soliton Collision');
+plot(x, u, 'k--', 'LineWidth', 1.2); hold on;
+plot(x, u_final, 'b-', 'LineWidth', 1.5);
+grid on; xlabel('x'); ylabel('u(x, t)');
+title('KdV Two-Soliton Spectral Evolution');
+legend('t = 0', sprintf('t = %.1f', tmax));
+```
+
+```matlab
+p25_kdv_spectral
+```
 :::

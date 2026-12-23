@@ -45,6 +45,55 @@ points cluster near the ends, their Lebesgue constant grows only like $\frac{2}{
 falls geometrically, at the rate set by the poles of $f$ at $\pm i/5$: about $(1.22)^{-n}$. The barycentric
 formula is the right way to evaluate the interpolant: $O(n)$ work per point and backward stable, whereas
 solving a Vandermonde system for monomial coefficients is hopelessly ill-conditioned for large $n$.
+
+**The problem set's program.** The same barycentric formula, evaluated point by point in a local function, for $n = 20$.
+
+```matlab-file p13_chebyshev_barycentric.m
+%% Problem 13: Chebyshev vs. Equispaced Barycentric Interpolation
+clear; clc; close all;
+
+f = @(x) 1 ./ (1 + 25 * x.^2);
+xx = linspace(-1, 1, 500);
+n = 20;
+
+% Equispaced nodes
+x_eq = linspace(-1, 1, n+1);
+w_eq = arrayfun(@(j) (-1)^j * nchoosek(n, j), 0:n);
+
+% Chebyshev extrema nodes
+j = 0:n;
+x_ch = cos(j * pi / n);
+w_ch = (-1).^j; w_ch(1) = 0.5; w_ch(end) = 0.5 * (-1)^n;
+
+y_eq = barycentric_eval(x_eq, f(x_eq), w_eq, xx);
+y_ch = barycentric_eval(x_ch, f(x_ch), w_ch, xx);
+
+figure('Name', 'Runge Phenomenon');
+plot(xx, f(xx), 'k-', 'LineWidth', 2); hold on;
+plot(xx, y_eq, 'r--', 'LineWidth', 1.2);
+plot(xx, y_ch, 'b-', 'LineWidth', 1.2);
+ylim([-0.5, 1.5]); grid on;
+legend('Exact f(x)', 'Equispaced (n=20)', 'Chebyshev (n=20)');
+title('Runge''s Function: Barycentric Interpolation');
+
+function yy = barycentric_eval(x, y, w, xx)
+    yy = zeros(size(xx));
+    for i = 1:length(xx)
+        diff = xx(i) - x;
+        idx = find(abs(diff) < 1e-14, 1);
+        if ~isempty(idx)
+            yy(i) = y(idx);
+        else
+            terms = w ./ diff;
+            yy(i) = sum(terms .* y) / sum(terms);
+        end
+    end
+end
+```
+
+```matlab
+p13_chebyshev_barycentric
+```
 :::
 
 :::solution of=clamped
@@ -85,6 +134,41 @@ classical bound $\|f - S\|_\infty \le \frac{5}{384}h^4\|f^{(4)}\|_\infty$. With 
 spoils the order. With *natural* end conditions ($M_0 = M_n = 0$) the spline would be only $O(h^2)$ near the
 ends unless $f'' = 0$ there, as it happens to be for $\sin x$ at $0$ and $\pi$. The system is strictly
 diagonally dominant, so no pivoting is needed and `\` solves it in $O(n)$ operations.
+
+**The problem set's program.** It uses MATLAB's `spline`, which gives the clamped spline when $y$ has two extra values, the end slopes: `spline(x, [s0 y sn], xx)`. The printed orders confirm $O(h^4)$.
+
+```matlab-file p14_clamped_spline.m
+%% Problem 14: Clamped Cubic Spline Convergence
+clear; clc;
+
+f = @(x) sin(x); df = @(x) cos(x);
+ns = [10, 20, 40, 80];
+errs = zeros(size(ns));
+xx = linspace(0, pi, 1000);
+
+for idx = 1:length(ns)
+    n = ns(idx);
+    x = linspace(0, pi, n+1);
+    y = f(x);
+    % MATLAB spline uses clamped BCs when end slopes are prepended/appended
+    yy = spline(x, [df(0), y, df(pi)], xx);
+    errs(idx) = max(abs(yy - f(xx)));
+end
+
+fprintf('n\tMax Error\tOrder\n');
+for idx = 1:length(ns)
+    if idx == 1
+        fprintf('%d\t%.3e\t  -\n', ns(idx), errs(idx));
+    else
+        ord = log2(errs(idx-1) / errs(idx));
+        fprintf('%d\t%.3e\t%.2f\n', ns(idx), errs(idx), ord);
+    end
+end
+```
+
+```matlab
+p14_clamped_spline
+```
 :::
 
 :::solution of=remez
@@ -129,4 +213,40 @@ algorithm enforces equioscillation on a reference and then moves the reference t
 converges quadratically, and two or three steps suffice here. Interpolation at Chebyshev points is within a
 small factor of the best, which is why it is used in practice; the minimax polynomial matters when every bit
 counts, as in the libraries that compute `exp` itself.
+
+**The problem set's program.** It exchanges a single point per step (the point of largest error replaces the nearest reference point), the simplest form of the algorithm. It reaches the same minimax error, $5.528\times10^{-3}$, after four steps.
+
+```matlab-file p15_remez_exchange.m
+%% Problem 15: Remez Exchange Algorithm for exp(x) on [-1, 1]
+clear; clc;
+
+f = @(x) exp(x);
+n = 3;
+% Initial reference set: Chebyshev extrema
+x_ref = -cos((0:n+1)' * pi / (n+1));
+xx = linspace(-1, 1, 2000)';
+
+for iter = 1:10
+    V = zeros(n+2, n+2);
+    for j = 0:n
+        V(:, j+1) = x_ref.^j;
+    end
+    V(:, n+2) = (-1).^(0:n+1)';
+    sol = V \ f(x_ref);
+    c = sol(1:n+1);
+    E = sol(n+2);
+    p = polyval(flipud(c), xx);
+    err = f(xx) - p;
+    [~, max_idx] = max(abs(err));
+    fprintf('Iter %d: |E| = %.8e, max|f-p| = %.8e\n', iter, abs(E), abs(err(max_idx)));
+    % Replace closest sign-matching point
+    [~, r_idx] = min(abs(x_ref - xx(max_idx)));
+    x_ref(r_idx) = xx(max_idx);
+    x_ref = sort(x_ref);
+end
+```
+
+```matlab
+p15_remez_exchange
+```
 :::

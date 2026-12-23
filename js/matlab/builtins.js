@@ -276,10 +276,22 @@ B.det = args => { const A = N(args[0], 'det'); if (A.r !== A.c) throw new MError
 B.mldivide = (args, n, ctx) => O.mldivide(args[0], args[1], ctx.warn);
 B.mrdivide = (args, n, ctx) => O.mrdivide(args[0], args[1], ctx.warn);
 B.lu = (args, nout) => {
-  const A = N(args[0], 'lu'); const d = O.luDecomp(O.toRows(A)), n = A.r;
+  const A = N(args[0], 'lu'), n = A.r;
+  let d;
+  if (A.single) {                                                 // single precision: every operation rounded to single
+    const a = O.toRows(A).map(r => r.map(Math.fround)), piv = [...Array(n).keys()], f = Math.fround;
+    for (let k = 0; k < n; k++) {
+      let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(a[i][k]) > Math.abs(a[p][k])) p = i;
+      if (p !== k) { [a[p], a[k]] = [a[k], a[p]]; [piv[p], piv[k]] = [piv[k], piv[p]]; }
+      if (a[k][k] === 0) continue;
+      for (let i = k + 1; i < n; i++) { const m = a[i][k] = f(a[i][k] / a[k][k]); for (let j = k + 1; j < n; j++) a[i][j] = f(a[i][j] - f(m * a[k][j])); }
+    }
+    d = { lu: a, piv };
+  } else d = O.luDecomp(O.toRows(A));
   const L = new Mat(n, n), U = new Mat(n, n), P = new Mat(n, n);
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (j < i) L.re[i + j * n] = d.lu[i][j]; else U.re[i + j * n] = d.lu[i][j]; if (i === j) L.re[i + j * n] = 1; }
   d.piv.forEach((p, i) => { P.re[i + p * n] = 1; });
+  if (A.single) { O.toSingle(L); O.toSingle(U); O.toSingle(P); }
   if (nout >= 3) return [L, U, P];
   return [O.mtimes(O.transpose(P), L), U];                        // [L,U] = lu(A): L is permuted lower triangular
 };
@@ -474,8 +486,20 @@ B.polyder = args => { const p = N(args[0], 'polyder').re, n = p.length - 1; retu
 B.polyint = args => { const p = N(args[0], 'polyint').re, n = p.length, k = args.length > 1 ? S(args[1], 'polyint') : 0; return rowVec([...Array.from({ length: n }, (_, i) => p[i] / (n - i)), k]); };
 
 /* ---------- interpolation ---------- */
-function splineCoefs(x, y) {                   // not-a-knot cubic spline, as MATLAB's spline
+function splineCoefs(x, y) {                   // not-a-knot cubic spline, as MATLAB's spline; clamped when y has two extra values (the end slopes)
   const n = x.length, h = []; for (let i = 0; i < n - 1; i++) h.push(x[i + 1] - x[i]);
+  let s0 = null, sn = null;
+  if (y.length === n + 2) { s0 = y[0]; sn = y[n + 1]; y = y.slice(1, n + 1); }
+  else if (y.length !== n) throw new MError('spline: y must have as many values as x, or two more (the end slopes).');
+  if (s0 !== null && n >= 2) {
+    const A = Array.from({ length: n }, () => new Array(n).fill(0)), r = new Array(n).fill(0);
+    for (let i = 1; i < n - 1; i++) { A[i][i - 1] = h[i - 1]; A[i][i] = 2 * (h[i - 1] + h[i]); A[i][i + 1] = h[i]; r[i] = 3 * ((y[i + 1] - y[i]) / h[i] - (y[i] - y[i - 1]) / h[i - 1]); }
+    A[0][0] = 2 * h[0]; A[0][1] = h[0]; r[0] = 3 * ((y[1] - y[0]) / h[0] - s0);
+    A[n - 1][n - 2] = h[n - 2]; A[n - 1][n - 1] = 2 * h[n - 2]; r[n - 1] = 3 * (sn - (y[n - 1] - y[n - 2]) / h[n - 2]);
+    const c = Array.from(O.mldivide(O.fromRowsArr(A, n, n), colVec(r)).re);
+    const b = [], d = []; for (let i = 0; i < n - 1; i++) { b.push((y[i + 1] - y[i]) / h[i] - h[i] * (2 * c[i] + c[i + 1]) / 3); d.push((c[i + 1] - c[i]) / (3 * h[i])); }
+    return { x, y, b, c, d };
+  }
   if (n < 4) { // fall back to a polynomial through the points
     const P = B.polyfit([rowVec(x), rowVec(y), num(n - 1)]).re; return { poly: Array.from(P) };
   }
@@ -907,7 +931,7 @@ B.version = () => str('Calculator+ MATLAB subset');
 
 /* ---------- graphics: figures of axes in a grid (subplot), drawn by the tab ---------- */
 // I.figs: Map id → { id, rows, cols, axes: Map key → axes, cur: key };  I.cur: the current figure's id
-const AX2D = { is3d: false, ydir: null, tight: false, equal: false, off: false };
+const AX2D = { is3d: false, ydir: null, tight: false, equal: false, off: false, refs: null };
 function newAxes(cells) { return { cells, series: [], hold: false, title: '', xlabel: '', ylabel: '', grid: false, legend: null, axis: null, logx: false, logy: false }; }
 function figs(I) { if (!I.figs) I.figs = new Map(); return I.figs; }
 function getFig(I, id) {
@@ -945,7 +969,8 @@ function plotArgs(args, I, opts = {}) {
         if (/^displayname$/i.test(s)) names = toStr(args[k + 1]);
         k += 2; continue;
       }
-      style = s; k++; break;
+      if (!style && /^[-:.ox+*sdv^<>phrgbcmykw]+$/.test(s)) { style = s; k++; continue; }   // a line spec; name-value options may follow it
+      k += 2;                                                                                 // another option (MarkerEdgeColor, LineJoin …): skip its value
     }
     const cols = M => { if (M.r === 1 || M.c === 1) return [Array.from(M.re)]; const out = []; for (let j = 0; j < M.c; j++) out.push(Array.from(M.re.slice(j * M.r, (j + 1) * M.r))); return out; };
     const ys = cols(N(y, 'plot')); const xs = x ? cols(N(x, 'plot')) : [ys[0].map((_, i) => i + 1)];
@@ -979,7 +1004,14 @@ B.title = axSet('title', a => (a.length ? (a[0].type === 'cell' ? a[0].d.map(toS
 B.xlabel = axSet('xlabel', a => (a.length ? toStr(a[0]) : ''));
 B.ylabel = axSet('ylabel', a => (a.length ? toStr(a[0]) : ''));
 B.zlabel = axSet('zlabel', a => (a.length ? toStr(a[0]) : ''));
-B.legend = axSet('legend', a => (a.length && a[0].type === 'cell' ? a[0].d.map(toStr) : a.filter(isStr).map(toStr).filter(s => !/^(location|northeast|northwest|southeast|southwest|best|off|show|boxoff|orientation|horizontal|vertical)$/i.test(s))));
+B.legend = (args, n, ctx) => {
+  const ax = curAx(ctx.I);
+  let labels = args.length && args[0].type === 'cell' ? args[0].d.map(toStr) : [];
+  if (!labels.length) { for (let k = 0; k < args.length; k++) { if (!isStr(args[k])) continue; const w = toStr(args[k]); if (/^(location|orientation|fontsize|textcolor|box|numcolumns|interpreter|autoupdate)$/i.test(w)) { k++; continue; } if (/^(off|show|boxoff|boxon|hide|toggle)$/i.test(w)) continue; labels.push(w); } }
+  if (args.length === 1 && isStr(args[0]) && toStr(args[0]) === 'off') { ax.legend = null; redraw(ctx.I); return; }
+  if (!labels.length) labels = ax.series.filter(s => s.kind !== 'image' && s.kind !== 'surf' && s.kind !== 'mesh').map((s, i) => s.name || `data${i + 1}`);   // legend with no labels: the DisplayNames
+  ax.legend = labels; redraw(ctx.I);
+};
 B.grid = axSet('grid', a => !a.length || toStr(a[0]) !== 'off');
 B.hold = (args, n, ctx) => { const ax = curAx(ctx.I); const w = args.length ? toStr(args[0]) : (ax.hold ? 'off' : 'on'); ax.hold = w === 'on' || w === 'all'; };
 B.ishold = (args, n, ctx) => bool(curAx(ctx.I).hold);
@@ -1067,6 +1099,17 @@ B.colormap = (args, n, ctx) => {
 for (const name of ['parula', 'jet', 'hot', 'gray', 'grey', 'cool', 'bone', 'copper', 'hsv', 'spring', 'summer', 'autumn', 'winter', 'turbo']) {
   B[name] = args => { const n = args.length ? S(args[0], name) : 256; const M = new Mat(n, 3); for (let i = 0; i < n; i++) { const c = cmapColor(name, n > 1 ? i / (n - 1) : 0); for (let j = 0; j < 3; j++) M.re[i + j * n] = c[j]; } return M; };
 }
+const LINES = [[0, 0.447, 0.741], [0.85, 0.325, 0.098], [0.929, 0.694, 0.125], [0.494, 0.184, 0.556], [0.466, 0.674, 0.188], [0.301, 0.745, 0.933], [0.635, 0.078, 0.184]];
+B.lines = args => { const n = args.length ? S(args[0], 'lines') : 7, M = new Mat(n, 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) M.re[i + j * n] = LINES[i % 7][j]; return M; };
+const refLine = dir => (args, n, ctx) => {
+  const ax = curAx(ctx.I), v = N(args[0], dir === 'x' ? 'xline' : 'yline');
+  const st = parseStyle(args.length > 1 && isStr(args[1]) && !/^(color|linewidth|label|displayname)$/i.test(toStr(args[1])) ? toStr(args[1]) : '-');
+  const lw = nv(args, 'linewidth'), col = nv(args, 'color');
+  ax.refs = ax.refs || [];
+  for (const x of v.re) ax.refs.push({ dir, v: x, line: st.line || '-', color: st.color || (col && !isStr(col) ? `rgb(${Array.from(col.re).map(t => Math.round(t * 255)).join(',')})` : col ? NAMED[toStr(col)[0]] : '#262626'), width: lw ? S(lw, 'LineWidth') : 0.8 });
+  redraw(ctx.I);
+};
+B.xline = refLine('x'); B.yline = refLine('y');
 B.colorbar = (args, n, ctx) => { const ax = curAx(ctx.I); ax.colorbar = !(args.length && isStr(args[0]) && toStr(args[0]) === 'off'); redraw(ctx.I); };
 B.caxis = B.clim = (args, n, ctx) => { const ax = curAx(ctx.I); if (!args.length) return rowVec(ax.clim || [0, 1]); ax.clim = isStr(args[0]) ? null : Array.from(N(args[0], 'caxis').re); redraw(ctx.I); };
 B.zlim = (args, n, ctx) => { const ax = curAx(ctx.I); const v = N(args[0], 'zlim').re; const a = ax.axis && ax.axis.length >= 4 ? ax.axis.slice(0, 4) : [NaN, NaN, NaN, NaN]; ax.axis = [...a, v[0], v[1]]; redraw(ctx.I); };
@@ -1197,7 +1240,9 @@ B.digits = async (args, nout, ctx) => {
   if (M) M.state.digits = n;
 };
 B.vpa = async (args, nout, ctx) => {
-  const M = await loadMP(ctx); const A = N(args[0], 'vpa');
+  const M = await loadMP(ctx);
+  if (isStr(args[0])) { const t = toStr(args[0]).trim(); if (!/^[-+]?(\d+\.?\d*|\.\d+)([eEdD][-+]?\d+)?$/.test(t)) throw new MError(`vpa: '${t}' is not a number (expressions in strings need the Symbolic Math Toolbox).`); return M.scalar(t); }
+  const A = N(args[0], 'vpa');
   if (args.length > 1) { const old = M.state.digits; M.state.digits = S(args[1], 'vpa'); try { return M.toMP(A); } finally { M.state.digits = old; } }
   return M.toMP(A);
 };

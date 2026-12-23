@@ -46,6 +46,48 @@ later called it the most traumatic experience of his career as a numerical analy
 *representation*: the monomial coefficients of a polynomial are a terrible way to specify its roots. Note also
 that `poly(1:20)` itself is not exact (its coefficients reach $10^{19} > 2^{53}$), so even `roots(poly(1:20))`
 is accurate only to about $10^{-3}$.
+
+**The problem set's program.** It evaluates $W'(k)$ with `polyval(polyder(a), k)`, which suffers the cancellation discussed above; the condition numbers it prints still agree with the exact factorial formula to two or three digits, enough for their purpose. The figure shows the exact and the perturbed roots together.
+
+```matlab-file p01_wilkinson_polynomial.m
+%% Problem 1: Wilkinson's Polynomial & Root Sensitivity
+clear; clc; close all;
+
+n = 20;
+a = poly(1:n);                 % Exact coefficients of prod_{k=1}^{20} (x - k)
+r_exact = 1:n;
+
+% Perturb the x^19 coefficient (index 2 in MATLAB) by -2^(-23)
+a_pert = a;
+a_pert(2) = a_pert(2) - 2^(-23);
+r_pert = roots(a_pert);
+
+% Compute theoretical condition numbers kappa_i = ||a||_2 * |alpha_i|^19 / |W'(alpha_i)|
+dW = polyder(a);
+norm_a = norm(a, 2);
+kappa = zeros(1, n);
+for i = 1:n
+    alpha = r_exact(i);
+    kappa(i) = norm_a * abs(alpha)^(n-1) / abs(polyval(dW, alpha));
+end
+
+% Plot roots in the Argand plane
+figure('Name', 'Wilkinson Polynomial Roots');
+plot(real(r_exact), imag(r_exact), 'bo', 'MarkerSize', 7, 'LineWidth', 1.5); hold on;
+plot(real(r_pert), imag(r_pert), 'rx', 'MarkerSize', 8, 'LineWidth', 1.5);
+grid on; xlabel('Re(z)'); ylabel('Im(z)');
+title('Wilkinson Polynomial: Exact vs. Perturbed Roots (\delta a_{19} = -2^{-23})');
+legend('Exact roots (1..20)', 'Perturbed roots', 'Location', 'Best');
+
+fprintf('Root\tCondition Number (kappa_i)\n');
+for i = 1:n
+    fprintf('%2d\t%.3e\n', i, kappa(i));
+end
+```
+
+```matlab
+p01_wilkinson_polynomial
+```
 :::
 
 :::solution of=heron
@@ -103,6 +145,41 @@ fifteen digits; the rounding error of $s$ (about $10^{-8}$) is as large as the d
 comes out with no correct digits. Kahan's arrangement never subtracts two rounded quantities: $a - b$ is
 exact when $a$ and $b$ are within a factor of two (Sterbenz's lemma), and every other operation has a small
 relative error. Raising the precision cures the symptom; rearranging the formula cures the disease.
+
+**The problem set's program.** Its reference uses `vpa`, which in MATLAB needs the Symbolic Math Toolbox; Calculator+'s `vpa` computes in 32-digit decimal arithmetic, and `vpa('1e-7')` reads the number exactly as written. Its reference is therefore the area for the sides as written, and the 1.5% it reports for Kahan's formula is the representation error of $b$, explained above.
+
+```matlab-file p02_kahan_heron.m
+%% Problem 2: Catastrophic Cancellation in Heron's Formula
+clear; clc;
+
+a = 1e8;
+b = 1e8 + 1e-7;
+c = 2e-7;
+
+% Standard Heron's formula
+s = (a + b + c) / 2;
+A_std = sqrt(max(0, s * (s - a) * (s - b) * (s - c)));
+
+% Kahan's stabilized Heron's formula (sorted: s1 >= s2 >= s3)
+sides = sort([a, b, c], 'descend');
+x = sides(1); y = sides(2); z = sides(3);
+A_kahan = 0.25 * sqrt((x + (y + z)) * (z - (x - y)) * (z + (x - y)) * (x + (y - z)));
+
+fprintf('Standard Heron Area : %.15e\n', A_std);
+fprintf('Kahan Heron Area    : %.15e\n', A_kahan);
+if exist('vpa', 'file')
+    av = vpa(1e8); bv = vpa(1e8) + vpa('1e-7'); cv = vpa('2e-7');
+    sv = (av + bv + cv) / 2;
+    A_ref = double(sqrt(sv * (sv - av) * (sv - bv) * (sv - cv)));
+    fprintf('VPA Reference Area  : %.15e\n', A_ref);
+    fprintf('Rel. Error (Std)    : %.3e\n', abs(A_std - A_ref)/A_ref);
+    fprintf('Rel. Error (Kahan)  : %.3e\n', abs(A_kahan - A_ref)/A_ref);
+end
+```
+
+```matlab
+p02_kahan_heron
+```
 :::
 
 :::solution of=miller
@@ -143,6 +220,49 @@ little of $Y_n$, and it grows until it swamps $J_n$: by $n = 20$ the forward val
 Going backwards the roles are reversed: $J_n$ is now the growing solution and any error in the arbitrary
 start dies away, so the computed values become proportional to $J_n$ to full precision. The normalization
 fixes the constant. The rule: run a recurrence in the direction in which the wanted solution is dominant.
+
+**The problem set's program.** The same method, starting Miller's recurrence at $N = 45$ with seed 1, and plotting absolute rather than relative errors.
+
+```matlab-file p03_bessel_miller.m
+%% Problem 3: Instability of Forward Recurrence & Miller's Algorithm
+clear; clc; close all;
+
+x = 1;
+n_max = 20;
+N_start = 45;
+
+% Exact MATLAB values
+J_exact = besselj(0:n_max, x);
+
+% Forward recursion (unstable)
+J_fwd = zeros(1, n_max + 1);
+J_fwd(1) = besselj(0, x);
+J_fwd(2) = besselj(1, x);
+for n = 1:n_max-1
+    J_fwd(n+2) = (2*n/x)*J_fwd(n+1) - J_fwd(n);
+end
+
+% Miller's backward recursion (stable)
+J_back = zeros(1, N_start + 2);
+J_back(N_start + 1) = 1;  % arbitrary seed
+for n = N_start:-1:1
+    J_back(n) = (2*n/x)*J_back(n+1) - J_back(n+2);
+end
+% Normalize using J_0(x) + 2 * sum_{k>=1} J_{2k}(x) = 1
+norm_sum = J_back(1) + 2 * sum(J_back(3:2:N_start+1));
+J_miller = J_back(1:n_max+1) / norm_sum;
+
+figure('Name', 'Bessel Function Recurrence Error');
+semilogy(0:n_max, abs(J_fwd - J_exact) + eps, 'r-o', 'LineWidth', 1.5); hold on;
+semilogy(0:n_max, abs(J_miller - J_exact) + eps, 'b-s', 'LineWidth', 1.5);
+grid on; xlabel('Order n'); ylabel('Absolute Error');
+title('Forward Recurrence vs. Miller''s Backward Algorithm at x = 1');
+legend('Forward Recurrence', 'Miller''s Algorithm', 'Location', 'Best');
+```
+
+```matlab
+p03_bessel_miller
+```
 :::
 
 :::solution of=kahansum
@@ -172,4 +292,46 @@ the forward sum of the harmonic series stalls near 15.4 in single precision. The
 Summing backwards adds terms of similar size first and is much better. Kahan's method recovers the lost
 low-order bits at the cost of four operations per term and makes the error about $2u$, independent of $N$:
 the correction `c = (t - s) - y` is exactly what the rounding of `s + y` discarded.
+
+**The problem set's program.** It sums $10^6$ terms and computes each term in single precision, `single(1)/single(i)`. Three loops of a million steps take about twenty seconds in the MATLAB tab.
+
+```matlab-file p04_kahan_summation.m
+%% Problem 4: Summation Algorithms & Kahan Compensation
+clear; clc;
+
+N = 1e6;
+k = 1:N;
+s_double = sum(1 ./ double(k));
+
+% Single precision forward
+s_fwd = single(0);
+for i = 1:N
+    s_fwd = s_fwd + single(1)/single(i);
+end
+
+% Single precision backward (smallest to largest)
+s_bwd = single(0);
+for i = N:-1:1
+    s_bwd = s_bwd + single(1)/single(i);
+end
+
+% Single precision Kahan summation
+s_kahan = single(0);
+c = single(0);
+for i = 1:N
+    y = single(1)/single(i) - c;
+    t = s_kahan + y;
+    c = (t - s_kahan) - y;
+    s_kahan = t;
+end
+
+fprintf('Double reference : %.10f\n', s_double);
+fprintf('Single forward   : %.10f (err = %.3e)\n', s_fwd, abs(double(s_fwd)-s_double));
+fprintf('Single backward  : %.10f (err = %.3e)\n', s_bwd, abs(double(s_bwd)-s_double));
+fprintf('Single Kahan     : %.10f (err = %.3e)\n', s_kahan, abs(double(s_kahan)-s_double));
+```
+
+```matlab
+p04_kahan_summation
+```
 :::

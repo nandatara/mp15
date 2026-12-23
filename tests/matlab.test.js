@@ -214,3 +214,18 @@ test('matlab 11e: besselj, ellipke, eigs on the L-shaped grid, dde23, qr economy
   await S.run('[Q, R] = qr([1 2; 3 4; 5 6], 0); sq = size(Q); E1 = expm([0 1; -1 0]); ee = E1(1,2) - sin(1); N0 = null([1 1; 1 1]);');
   assert.deepEqual(S.vec('sq'), [3, 2]); near(S.num('ee'), 0, 1e-14); near(Math.abs(S.vec('N0')[0]), Math.SQRT1_2, 1e-12);
 });
+
+test('matlab 11f: the problem set programs (docs/handbooks/matlab/problemset) run; plot options after a line spec', async () => {
+  const dir = new URL('../docs/handbooks/matlab/problemset/', import.meta.url);
+  for (const f of readdirSync(dir).filter(n => /^p\d\d_.*\.m$/.test(n) && !n.startsWith('p04'))) {    // p04 sums 10^6 terms three times: slow
+    const S = session(); S.I.io.figure = () => {};
+    const name = f.replace(/\.m$/, '');
+    S.I.addFile(name, readFileSync(new URL(f, dir), 'utf8'));
+    await S.run(name);
+  }
+  const S = session(); S.I.io.figure = () => {};
+  await S.run("plot(1:3, [1 4 9], 'b-', 'LineWidth', 1.2); hold on; plot(1:3, [2 3 4], 'r--o', 'MarkerSize', 8); legend('Location', 'best'); yy = spline(0:3, [0 0 1 8 27 27], 1.5);");
+  const ax = [...S.I.figs.get(S.I.cur).axes.values()][0];
+  assert.equal(ax.series.length, 2); assert.equal(ax.series[0].width, 1.2); assert.equal(ax.series[1].marker, 'o');
+  near(S.num('yy'), 3.375, 1e-12);                    // clamped spline through x^3 with the exact end slopes reproduces it
+});
