@@ -1,0 +1,420 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{minted}
+\usepackage{hyperref}
+\setminted[matlab]{fontsize=\footnotesize,breaklines=true,frame=lines,bgcolor=gray!6}
+
+\title{Mathematical Derivations \& MATLAB Solutions\\for 25 Applied Numerical Analysis Problems}
+\author{Dr.~Nanda}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+\section{I. Floating-Point Arithmetic, Conditioning & Error Propagation}
+
+
+\subsection{Problem 1: Wilkinson's Polynomial & Root Sensitivity}
+\noindent\textbf{Problem Statement.} Construct $W(x) = \prod_{k=1}^{20} (x - k)$ in expanded monomial form. Perturb the $x^{19}$ coefficient by $-2^{-23}$ and compute the new roots. Plot the complex roots and compute theoretical condition numbers $\kappa_i = \frac{\|\mathbf{a}\|_2 |\alpha_i|^{19}}{|W'(\alpha_i)|}$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Let $W(x) = \sum_{j=0}^{n} a_j x^j = \prod_{k=1}^{n} (x - k)$ with $n = 20$.
+For a simple root $\alpha_i$, consider the perturbed polynomial $W(x) + \varepsilon \delta W(x) = 0$. Expanding the perturbed root $\alpha_i(\varepsilon) = \alpha_i + \varepsilon \alpha_i'(0) + O(\varepsilon^2)$ via Taylor's theorem gives:
+$$W(\alpha_i) + \varepsilon W'(\alpha_i)\alpha_i'(0) + \varepsilon \delta W(\alpha_i) + O(\varepsilon^2) = 0 \implies \frac{\delta \alpha_i}{\varepsilon} \approx -\frac{\delta W(\alpha_i)}{W'(\alpha_i)}.$$
+For a perturbation $\delta a_j$ to the coefficient $a_j$, $\delta W(\alpha_i) = \sum_{j=0}^{n-1} \delta a_j \alpha_i^j$. By Cauchy--Schwarz, the relative/absolute root sensitivity to a single coefficient $a_{n-1}$ is:
+$$|\delta \alpha_i| \le \frac{|\alpha_i|^{n-1}}{|W'(\alpha_i)|} |\delta a_{n-1}|.$$
+Since $W'(\alpha_i) = \prod_{k \neq i} (\alpha_i - k) = (-1)^{n-i} (i-1)!(n-i)!$, for $n=20$ and $\alpha_{15} = 15$, the condition number $\frac{15^{19}}{14!5!} \approx 2.1 \times 10^{8}$ explains why a perturbation of $-2^{-23} \approx -1.19 \times 10^{-7}$ shifts the root by $O(1)$ and splits central roots into complex conjugate pairs.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p01\_wilkinson\_polynomial.m}):
+\inputminted{matlab}{../matlab/p01_wilkinson_polynomial.m}
+\bigskip
+
+
+\subsection{Problem 2: Catastrophic Cancellation in Heron's Formula}
+\noindent\textbf{Problem Statement.} Given a needle-like triangle with sides $a = 10^8$, $b = 10^8 + 10^{-7}$, and $c = 2\times 10^{-7}$, compare standard Heron's formula against Kahan's stabilized Heron formula and high-precision arithmetic.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Standard Heron's formula computes the semi-perimeter $s = \frac{a+b+c}{2}$ and area
+$$A = \sqrt{s(s-a)(s-b)(s-c)}.$$
+When $a \approx b \gg c$, the quantities $s-a$ and $s-b$ suffer catastrophic cancellation in IEEE 754 floating-point arithmetic, potentially producing negative values under the square root.
+Kahan's formulation sorts the sides so that $a \ge b \ge c$ and writes:
+$$A = \frac{1}{4}\sqrt{(a + (b+c))(c - (a-b))(c + (a-b))(a + (b-c))}.$$
+Parentheses are essential to prevent the compiler or interpreter from reordering operations. Here $(a-b)$ retains full relative accuracy since $a$ and $b$ are close, and subtracting it from $c$ avoids losing significant digits.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p02\_kahan\_heron.m}):
+\inputminted{matlab}{../matlab/p02_kahan_heron.m}
+\bigskip
+
+
+\subsection{Problem 3: Miller's Backward Recurrence for Bessel Functions}
+\noindent\textbf{Problem Statement.} Compute $J_n(1)$ for $n = 0, \dots, 20$ using forward recursion and compare against Miller's backward recurrence normalized by $J_0(x) + 2\sum_{k=1}^{\infty} J_{2k}(x) = 1$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The Bessel functions of the first and second kind ($J_n(x)$ and $Y_n(x)$) both satisfy the linear homogeneous three-term recurrence:
+$$w_{n+1}(x) = \frac{2n}{x} w_n(x) - w_{n-1}(x).$$
+As $n \to \infty$ with fixed $x > 0$, their asymptotic behaviors are:
+$$J_n(x) \sim \frac{1}{\sqrt{2\pi n}}\left(\frac{ex}{2n}\right)^n \to 0, \qquad Y_n(x) \sim -\sqrt{\frac{2}{\pi n}}\left(\frac{2n}{ex}\right)^n \to -\infty.$$
+Thus $J_n(x)$ is the minimal solution and $Y_n(x)$ is the dominant solution. Any rounding error in forward recursion introduces a small component of $Y_n(x)$ that grows super-exponentially. Running the recurrence backward from $N \gg n$ with arbitrary seeds $\tilde{J}_{N+1} = 0, \tilde{J}_N = 1$ makes the $J_n$ component dominate, and dividing by the normalization sum $S = \tilde{J}_0 + 2\sum_{k=1}^{\lfloor N/2 \rfloor} \tilde{J}_{2k}$ yields accurate values of $J_n(x)$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p03\_bessel\_miller.m}):
+\inputminted{matlab}{../matlab/p03_bessel_miller.m}
+\bigskip
+
+
+\subsection{Problem 4: Kahan Compensated Summation}
+\noindent\textbf{Problem Statement.} Sum the harmonic series $\sum_{k=1}^{N} \frac{1}{k}$ in single precision forward, backward, and with Kahan compensated summation, comparing errors against double precision.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+When summing $N$ floating-point numbers $x_1, \dots, x_N$ in machine precision $u$, naive left-to-right summation incurs a worst-case error bound of $O(N u \sum |x_k|)$. For monotonically decreasing positive terms, the running sum quickly grows much larger than subsequent terms, causing lower-order bits to be lost.
+Kahan compensated summation maintains a running compensation variable $c$ that captures the low-order bits lost during each addition:
+$$y_k = x_k - c, \quad t = s + y_k, \quad c = (t - s) - y_k, \quad s = t.$$
+In IEEE arithmetic, the error bound improves from $O(N u)$ to $O(u + N u^2)$, making the sum accurate nearly to machine precision independent of $N$ until $N u \gtrsim 1$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p04\_kahan\_summation.m}):
+\inputminted{matlab}{../matlab/p04_kahan_summation.m}
+\bigskip
+
+\section{II. Direct & Iterative Linear Systems, Least Squares & Eigenvalues}
+
+
+\subsection{Problem 5: The Hilbert Matrix & Iterative Refinement}
+\noindent\textbf{Problem Statement.} For $H = \mathrm{hilb}(n)$ and $\mathbf{b} = H\mathbf{1}$, solve $H\mathbf{x} = \mathbf{b}$ in single precision and apply mixed-precision iterative refinement to recover lost digits.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Given an approximate solution $\mathbf{x}_k$ to $A\mathbf{x} = \mathbf{b}$ obtained via $LU$ factorization, the residual is $\mathbf{r}_k = \mathbf{b} - A\mathbf{x}_k$. If $\mathbf{r}_k$ is computed in higher precision (e.g., double precision when factoring in single precision), the error $\mathbf{e}_k = \mathbf{x} - \mathbf{x}_k$ satisfies $A\mathbf{e}_k = \mathbf{r}_k$.
+Solving $L U \mathbf{d}_k = P\mathbf{r}_k$ in working precision and updating $\mathbf{x}_{k+1} = \mathbf{x}_k + \mathbf{d}_k$ contracts the error by a factor of roughly $\kappa(A) u_{\text{work}}$ per step, provided $\kappa(A) u_{\text{work}} < 1$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p05\_hilbert\_refinement.m}):
+\inputminted{matlab}{../matlab/p05_hilbert_refinement.m}
+\bigskip
+
+
+\subsection{Problem 6: Least Squares: Normal Equations vs. QR vs. SVD}
+\noindent\textbf{Problem Statement.} Solve a nearly rank-deficient least-squares problem $\min_{\mathbf{x}} \|A\mathbf{x} - \mathbf{b}\|_2$ using Normal Equations, Householder $QR$, and SVD, illustrating the $\kappa(A)^2$ conditioning penalty.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The normal equations $A^T A \mathbf{x} = A^T \mathbf{b}$ square the condition number: $\kappa_2(A^T A) = \sigma_1^2 / \sigma_n^2 = \kappa_2(A)^2$. When $\kappa_2(A) \approx 10^8$ in double precision ($u \approx 1.1 \times 10^{-16}$), $\kappa_2(A^T A) \approx 10^{16}$ destroys all significant digits.
+By contrast, orthogonal transformations in $A = QR$ preserve the 2-norm and operate directly on $A$ with condition number $\kappa_2(A)$, solving $R\mathbf{x} = Q^T\mathbf{b}$. The SVD $A = U\Sigma V^T$ similarly avoids squaring $\kappa_2(A)$ and handles exact rank deficiency cleanly.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p06\_ls\_qr\_svd.m}):
+\inputminted{matlab}{../matlab/p06_ls_qr_svd.m}
+\bigskip
+
+
+\subsection{Problem 7: Tikhonov Regularization & the L-Curve}
+\noindent\textbf{Problem Statement.} Regularize a noisy, ill-posed 1D Fredholm integral equation of the first kind using Tikhonov regularization $\min \|A\mathbf{f}-\mathbf{g}\|_2^2 + \lambda^2 \|\mathbf{f}\|_2^2$ and plot the L-curve.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Given the SVD $A = \sum_{i=1}^n \sigma_i \mathbf{u}_i \mathbf{v}_i^T$, the unregularized solution $\mathbf{f} = \sum (\mathbf{u}_i^T \mathbf{g}/\sigma_i)\mathbf{v}_i$ amplifies noise in components where $\sigma_i \to 0$.
+Tikhonov regularization minimizes $\|A\mathbf{f} - \mathbf{g}\|_2^2 + \lambda^2 \|\mathbf{f}\|_2^2$, yielding the normal equations $(A^T A + \lambda^2 I)\mathbf{f}_\lambda = A^T\mathbf{g}$ and closed-form filtered SVD solution:
+$$\mathbf{f}_\lambda = \sum_{i=1}^n \frac{\sigma_i^2}{\sigma_i^2 + \lambda^2} \frac{\mathbf{u}_i^T \mathbf{g}}{\sigma_i} \mathbf{v}_i.$$
+The log-log plot of $\|\mathbf{f}_\lambda\|_2$ versus $\|A\mathbf{f}_\lambda - \mathbf{g}\|_2$ forms an L-shape whose corner balances data fidelity against noise suppression.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p07\_tikhonov\_lcurve.m}):
+\inputminted{matlab}{../matlab/p07_tikhonov_lcurve.m}
+\bigskip
+
+
+\subsection{Problem 8: PageRank via Matrix-Free Power Method}
+\noindent\textbf{Problem Statement.} Compute the PageRank vector of a sparse directed graph using a matrix-free Power Method with damping factor $p = 0.85$ and verify the spectral gap convergence rate.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The Google transition matrix is $M = p P + p D + \frac{1-p}{n}\mathbf{e}\mathbf{e}^T$, where $P$ is column-stochastic except for zero columns corresponding to dangling nodes (indicated by vector $\mathbf{d}$), and $D = \frac{1}{n}\mathbf{e}\mathbf{d}^T$.
+Since $M$ is strictly positive and column-stochastic, the Perron--Frobenius theorem guarantees a unique dominant eigenvalue $\lambda_1 = 1$ with positive eigenvector $\mathbf{x}$. By a theorem of Haveliwala and Kamvar, $|\lambda_2| \le p$, so power iteration $\mathbf{x}_{k+1} = p P\mathbf{x}_k + \gamma \mathbf{e}$ converges geometrically at rate $O(p^k)$ without ever forming the dense $n \times n$ matrix $M$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p08\_pagerank\_power.m}):
+\inputminted{matlab}{../matlab/p08_pagerank_power.m}
+\bigskip
+
+\section{III. Nonlinear Equations & Optimization}
+
+
+\subsection{Problem 9: Colebrook-White Equation for Turbulent Pipe Flow}
+\noindent\textbf{Problem Statement.} Solve the implicit Colebrook-White equation $\frac{1}{\sqrt{f}} = -2\log_{10}\left(\frac{\varepsilon/D}{3.7} + \frac{2.51}{\mathrm{Re}\sqrt{f}}\right)$ using fixed-point iteration and Newton-Raphson.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Setting $u = 1/\sqrt{f}$ transforms the Colebrook equation into
+$$F(u) = u + 2\log_{10}\left(a + b u\right) = 0, \qquad a = \frac{\varepsilon/D}{3.7},\quad b = \frac{2.51}{\mathrm{Re}}.$$
+In fixed-point form $u = g(u) = -2\log_{10}(a + bu)$, the derivative is $|g'(u)| = \frac{2b}{\ln(10)(a+bu)} \ll 1$ for turbulent $\mathrm{Re} \ge 4000$, guaranteeing rapid contraction. Newton's method uses $F'(u) = 1 + \frac{2b}{\ln(10)(a+bu)}$ and achieves quadratic convergence in 2--3 iterations.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p09\_colebrook\_white.m}):
+\inputminted{matlab}{../matlab/p09_colebrook_white.m}
+\bigskip
+
+
+\subsection{Problem 10: Multivariate Newton & Broyden's Method}
+\noindent\textbf{Problem Statement.} Solve a nonlinear system $\mathbf{F}(\mathbf{x}) = \mathbf{0}$ using both exact Newton's method and Broyden's rank-1 quasi-Newton update, comparing function evaluations and convergence.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Newton's method solves $J(\mathbf{x}_k)\mathbf{s}_k = -\mathbf{F}(\mathbf{x}_k)$ and updates $\mathbf{x}_{k+1} = \mathbf{x}_k + \mathbf{s}_k$, requiring a full Jacobian evaluation and $O(n^3)$ factorization at every step.
+Broyden's method replaces $J(\mathbf{x}_k)$ with an approximation $B_k$ satisfying the secant equation $B_{k+1}\mathbf{s}_k = \mathbf{y}_k$ (where $\mathbf{y}_k = \mathbf{F}(\mathbf{x}_{k+1}) - \mathbf{F}(\mathbf{x}_k)$) while minimizing $\|B_{k+1} - B_k\|_F$:
+$$B_{k+1} = B_k + \frac{(\mathbf{y}_k - B_k \mathbf{s}_k)\mathbf{s}_k^T}{\mathbf{s}_k^T \mathbf{s}_k}.$$
+This achieves Q-superlinear convergence with only one function evaluation per iteration.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p10\_newton\_broyden.m}):
+\inputminted{matlab}{../matlab/p10_newton_broyden.m}
+\bigskip
+
+
+\subsection{Problem 11: Henrici's Quotient-Difference (QD) Algorithm}
+\noindent\textbf{Problem Statement.} Implement the Quotient-Difference (QD) rhombus table algorithm to simultaneously approximate all real roots of a polynomial without initial guesses.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Given a monic polynomial $p(z) = z^n + a_1 z^{n-1} + \dots + a_n$ with distinct root magnitudes $|r_1| > |r_2| > \dots > |r_n|$, define the initial rows of the QD table by:
+$$e_0^{(k)} = e_n^{(k)} = 0, \qquad q_1^{(0)} = -\frac{a_1}{a_0}, \quad q_j^{(0)} = 0\ (j>1), \qquad e_j^{(0)} = \frac{a_{j+1}}{a_j}.$$
+The rhombus rules generate subsequent rows:
+$$q_j^{(k+1)} = q_j^{(k)} + e_j^{(k)} - e_{j-1}^{(k)}, \qquad e_j^{(k+1)} = e_j^{(k)} \frac{q_{j+1}^{(k+1)}}{q_j^{(k+1)}}.$$
+By Hadamard's theorem on poles of meromorphic functions, $q_j^{(k)} \to r_j$ and $e_j^{(k)} \to 0$ as $k \to \infty$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p11\_qd\_algorithm.m}):
+\inputminted{matlab}{../matlab/p11_qd_algorithm.m}
+\bigskip
+
+
+\subsection{Problem 12: Nonlinear Least Squares: Levenberg-Marquardt}
+\noindent\textbf{Problem Statement.} Fit a two-compartment pharmacokinetic model $C(t) = A_1 e^{-\lambda_1 t} + A_2 e^{-\lambda_2 t}$ to noisy data using the Levenberg-Marquardt algorithm.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+To minimize $S(\boldsymbol{\theta}) = \frac{1}{2}\|\mathbf{r}(\boldsymbol{\theta})\|_2^2$ where $r_i(\boldsymbol{\theta}) = C(t_i; \boldsymbol{\theta}) - y_i$, Gauss--Newton solves $J^T J \Delta\boldsymbol{\theta} = -J^T \mathbf{r}$, which can fail when $J^T J$ is ill-conditioned.
+Levenberg--Marquardt introduces a damping parameter $\mu > 0$:
+$$(J^T J + \mu I)\Delta\boldsymbol{\theta} = -J^T \mathbf{r}.$$
+When $\mu \to 0$, the step approaches Gauss--Newton (quadratic near the minimum); when $\mu \to \infty$, it approaches a short steepest-descent step guaranteeing decrease of $S(\boldsymbol{\theta})$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p12\_levenberg\_marquardt.m}):
+\inputminted{matlab}{../matlab/p12_levenberg_marquardt.m}
+\bigskip
+
+\section{IV. Approximation Theory & Interpolation}
+
+
+\subsection{Problem 13: Chebyshev Nodes & Barycentric Interpolation}
+\noindent\textbf{Problem Statement.} Interpolate Runge's function $f(x) = \frac{1}{1+25x^2}$ on $[-1, 1]$ using equispaced vs. Chebyshev extrema nodes via the barycentric formula.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The interpolation error for $f \in C^{n+1}[-1,1]$ satisfies
+$$f(x) - p_n(x) = \frac{f^{(n+1)}(\xi)}{(n+1)!} \prod_{j=0}^n (x - x_j).$$
+Equispaced nodes cause the nodal polynomial and the Lebesgue constant $\Lambda_n$ to grow exponentially ($O(2^n / (n\ln n))$). Chebyshev extrema $x_j = \cos(j\pi/n)$ minimize $\|\prod(x-x_j)\|_\infty$ and yield $\Lambda_n = O(\ln n)$.
+The second barycentric form evaluates $p_n(x)$ stably in $O(n)$ flops:
+$$p_n(x) = \frac{\sum_{j=0}^n \frac{w_j}{x - x_j} f(x_j)}{\sum_{j=0}^n \frac{w_j}{x - x_j}}, \qquad w_j = \frac{1}{\prod_{k\neq j}(x_j - x_k)}.$$
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p13\_chebyshev\_barycentric.m}):
+\inputminted{matlab}{../matlab/p13_chebyshev_barycentric.m}
+\bigskip
+
+
+\subsection{Problem 14: Clamped Cubic Splines & O(h^4) Convergence}
+\noindent\textbf{Problem Statement.} Assemble and solve the tridiagonal system for a clamped cubic spline interpolating $\sin(x)$ on $[0, \pi]$ and verify its $O(h^4)$ convergence rate.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+On subinterval $[x_i, x_{i+1}]$ of length $h_i$, a cubic spline $S_i(x)$ matches function values $y_i, y_{i+1}$ and slopes $s_i, s_{i+1}$ (Hermite form). Enforcing $C^2$ continuity $S_{i-1}''(x_i) = S_i''(x_i)$ yields the strictly diagonally dominant tridiagonal system:
+$$h_i s_{i-1} + 2(h_{i-1} + h_i) s_i + h_{i-1} s_{i+1} = 3\left(h_i \frac{y_i - y_{i-1}}{h_{i-1}} + h_{i-1}\frac{y_{i+1}-y_i}{h_i}\right).$$
+With clamped boundary slopes $s_0 = f'(x_0)$ and $s_n = f'(x_n)$, the global error satisfies $\|f - S\|_\infty \le \frac{5}{384} h^4 \|f^{(4)}\|_\infty$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p14\_clamped\_spline.m}):
+\inputminted{matlab}{../matlab/p14_clamped_spline.m}
+\bigskip
+
+
+\subsection{Problem 15: Remez Exchange Algorithm (Minimax Polynomial)}
+\noindent\textbf{Problem Statement.} Compute the best uniform (minimax) degree-3 polynomial approximation to $e^x$ on $[-1, 1]$ using the Remez exchange algorithm.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+By Chebyshev's Equioscillation Theorem, the unique degree-$n$ minimax polynomial $p_n^*$ minimizing $\|f - p_n\|_\infty$ on $[a, b]$ is characterized by the existence of $n+2$ points $a \le x_0 < x_1 < \dots < x_{n+1} \le b$ such that:
+$$f(x_j) - p_n^*(x_j) = (-1)^j E, \qquad j = 0, \dots, n+1,$$
+where $|E| = \|f - p_n^*\|_\infty$. Each Remez iteration solves this $(n+2)\times(n+2)$ linear system for the polynomial coefficients and $E$, then exchanges the reference points with the extrema of $f(x) - p_n(x)$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p15\_remez\_exchange.m}):
+\inputminted{matlab}{../matlab/p15_remez_exchange.m}
+\bigskip
+
+\section{V. Numerical Differentiation & Quadrature}
+
+
+\subsection{Problem 16: Romberg Integration for the Nonlinear Pendulum}
+\noindent\textbf{Problem Statement.} Evaluate the complete elliptic integral $K(k) = \int_0^{\pi/2} \frac{d\theta}{\sqrt{1-k^2\sin^2\theta}}$ using Romberg extrapolation.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+By the Euler--Maclaurin summation formula, the composite trapezoidal rule $T(h)$ for a smooth function has an error expansion strictly in even powers of $h$:
+$$T(h) = I + c_1 h^2 + c_2 h^4 + c_3 h^6 + \dots$$
+Applying Richardson extrapolation recursively with $h_m = (b-a)/2^m$ gives the Romberg table:
+$$R_{m,0} = T(h_m), \qquad R_{m,j} = \frac{4^j R_{m,j-1} - R_{m-1,j-1}}{4^j - 1},$$
+which eliminates terms up to $O(h^{2j})$ and achieves rapid convergence.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p16\_romberg\_pendulum.m}):
+\inputminted{matlab}{../matlab/p16_romberg_pendulum.m}
+\bigskip
+
+
+\subsection{Problem 17: Golub-Welsch Algorithm for Gauss-Legendre Quadrature}
+\noindent\textbf{Problem Statement.} Compute $n$-point Gauss-Legendre nodes and weights directly via the eigenvalues and eigenvectors of the symmetric tridiagonal Jacobi matrix.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The monic Legendre polynomials satisfy the symmetric three-term recurrence $x \tilde{P}_k(x) = \tilde{P}_{k+1}(x) + \beta_k^2 \tilde{P}_{k-1}(x)$ with $\beta_k = \frac{k}{\sqrt{4k^2-1}}$. In matrix form, $J_n \mathbf{p}(x) = x\mathbf{p}(x)$, so the roots of $P_n(x)$ (the quadrature nodes $x_i$) are the eigenvalues of the symmetric tridiagonal matrix $J_n$.
+By the Golub--Welsch theorem, the weights are recovered from the first component of each normalized eigenvector $\mathbf{v}_i$:
+$$w_i = 2 (v_{1,i})^2.$$
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p17\_golub\_welsch.m}):
+\inputminted{matlab}{../matlab/p17_golub_welsch.m}
+\bigskip
+
+
+\subsection{Problem 18: Tanh-Sinh (Double Exponential) Quadrature}
+\noindent\textbf{Problem Statement.} Evaluate the weakly singular integral $\int_0^1 \frac{\ln x}{\sqrt{x}}\,dx = -4$ using the double-exponential tanh-sinh transformation.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The substitution $x = \phi(t) = \frac{1}{2} + \frac{1}{2}\tanh\left(\frac{\pi}{2}\sinh t\right)$ maps $(-\infty, \infty) \to (0, 1)$ with derivative
+$$\phi'(t) = \frac{\frac{\pi}{4}\cosh t}{\cosh^2\left(\frac{\pi}{2}\sinh t\right)},$$
+which decays doubly exponentially as $O(\exp(-\frac{\pi}{2} e^{|t|}))$ as $|t|\to\infty$. This crushes algebraic and logarithmic endpoint singularities, allowing the simple composite trapezoidal rule on $[-T, T]$ to converge exponentially.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p18\_tanh\_sinh.m}):
+\inputminted{matlab}{../matlab/p18_tanh_sinh.m}
+\bigskip
+
+\section{VI. Ordinary Differential Equations & Boundary Value Problems}
+
+
+\subsection{Problem 19: Symplectic Velocity Verlet for Kepler Orbits}
+\noindent\textbf{Problem Statement.} Compare energy conservation of classical RK4 against the symplectic Velocity Verlet integrator on an eccentric Kepler orbit ($e = 0.6$).
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+For a separable Hamiltonian $H(\mathbf{q}, \mathbf{p}) = \frac{1}{2}\|\mathbf{p}\|^2 + V(\mathbf{q})$, the Velocity Verlet scheme updates:
+$$\mathbf{p}_{n+1/2} = \mathbf{p}_n - \frac{h}{2}\nabla V(\mathbf{q}_n), \quad \mathbf{q}_{n+1} = \mathbf{q}_n + h\mathbf{p}_{n+1/2}, \quad \mathbf{p}_{n+1} = \mathbf{p}_{n+1/2} - \frac{h}{2}\nabla V(\mathbf{q}_{n+1}).$$
+This map is area-preserving (symplectic) and time-reversible. By backward error analysis, it exactly conserves a modified Hamiltonian $\tilde{H} = H + O(h^2)$, eliminating secular energy drift over arbitrarily long integrations.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p19\_symplectic\_kepler.m}):
+\inputminted{matlab}{../matlab/p19_symplectic_kepler.m}
+\bigskip
+
+
+\subsection{Problem 20: Bratu's Nonlinear BVP via Finite Differences}
+\noindent\textbf{Problem Statement.} Solve Bratu's nonlinear boundary value problem $y'' + \lambda e^y = 0$, $y(0) = y(1) = 0$ at $\lambda = 2.0$ using centered finite differences and Newton's method.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Discretizing $[0, 1]$ with $N$ interior points and step $h = 1/(N+1)$, the second derivative becomes $\frac{y_{i-1} - 2y_i + y_{i+1}}{h^2}$, producing the nonlinear system:
+$$F_i(\mathbf{y}) = \frac{y_{i-1} - 2y_i + y_{i+1}}{h^2} + \lambda e^{y_i} = 0, \qquad i = 1, \dots, N.$$
+The Jacobian is symmetric tridiagonal: $J = \frac{1}{h^2}\mathrm{tridiag}(1, -2, 1) + \lambda\,\mathrm{diag}(e^{\mathbf{y}})$. Starting from a low initial guess converges to the stable lower branch, while a high peak guess converges to the upper branch.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p20\_bratu\_bvp.m}):
+\inputminted{matlab}{../matlab/p20_bratu_bvp.m}
+\bigskip
+
+
+\subsection{Problem 21: Linear Stability Regions (BDF1–BDF6)}
+\noindent\textbf{Problem Statement.} Plot the boundaries of the absolute stability regions for Backward Differentiation Formulas BDF1 through BDF6 in the complex $z$-plane using the boundary locus method.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Applying a linear multistep method $\sum_{j=0}^k \alpha_j y_{n+j} = h \sum_{j=0}^k \beta_j f_{n+j}$ to the test equation $y' = \lambda y$ yields the characteristic equation $\rho(\zeta) - z\sigma(\zeta) = 0$ where $z = h\lambda$.
+On the boundary of the stability region $\mathcal{S}$, $|\zeta| = 1$, so setting $\zeta = e^{i\theta}$ gives the parametric boundary locus:
+$$z(\theta) = \frac{\rho(e^{i\theta})}{\sigma(e^{i\theta})}, \qquad \theta \in [0, 2\pi].$$
+For BDF methods, $\sigma(\zeta) = \beta_k \zeta^k$ and the stability region lies outside the closed curve.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p21\_bdf\_stability.m}):
+\inputminted{matlab}{../matlab/p21_bdf_stability.m}
+\bigskip
+
+
+\subsection{Problem 22: Mackey-Glass Delay Differential Equation}
+\noindent\textbf{Problem Statement.} Solve the Mackey-Glass physiological delay differential equation $\frac{dx}{dt} = \frac{\beta x(t-\tau)}{1+x(t-\tau)^n} - \gamma x(t)$ for $\tau = 17$ using `dde23` and plot the delay phase portrait.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Unlike ODEs, a delay differential equation (DDE) requires an infinite-dimensional initial history function $\phi(t)$ on $[-\tau, 0]$. For the Mackey--Glass equation with $\beta = 0.2$, $\gamma = 0.1$, and $n = 10$, the non-trivial steady state $x^* = (\beta/\gamma - 1)^{1/n} = 1$ loses stability via a Hopf bifurcation as $\tau$ increases, transitioning through period-doubling to chaos near $\tau = 17$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p22\_mackey\_glass\_dde.m}):
+\inputminted{matlab}{../matlab/p22_mackey_glass_dde.m}
+\bigskip
+
+\section{VII. Partial Differential Equations & Spectral Methods}
+
+
+\subsection{Problem 23: Burgers' Equation via Method of Lines & Upwinding}
+\noindent\textbf{Problem Statement.} Solve the periodic 1D viscous Burgers' equation $u_t + u u_x = \nu u_{xx}$ using central vs. upwind spatial differences and `ode15s`.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Rewriting Burgers' equation in space at grid points $x_i$ yields a coupled ODE system $\frac{du_i}{dt} = -u_i (u_x)_i + \nu (u_{xx})_i$. When viscosity $\nu$ is small, the solution develops a steep shock front. Central differencing $(u_x)_i \approx \frac{u_{i+1}-u_{i-1}}{2h}$ is non-dissipative and generates spurious oscillations across the shock, whereas first-order upwinding chooses the backward difference when $u_i > 0$ and forward when $u_i < 0$, adding stabilizing numerical diffusion.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p23\_burgers\_mol.m}):
+\inputminted{matlab}{../matlab/p23_burgers_mol.m}
+\bigskip
+
+
+\subsection{Problem 24: Eigenvalues of the 2D Laplacian on an L-Shaped Domain}
+\noindent\textbf{Problem Statement.} Compute the lowest eigenvalues of $-\nabla^2 u = \lambda u$ with Dirichlet boundary conditions on an L-shaped domain using `numgrid` and `delsq`.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Discretizing $-\nabla^2 u = \lambda u$ with a 5-point stencil on an L-shaped domain yields a sparse symmetric positive definite eigenvalue problem $A\mathbf{u} = \lambda h^2 \mathbf{u}$. The $270^\circ$ re-entrant corner creates a singularity in the first eigenfunction of the form $u(r, \theta) \sim r^{2/3}\sin(\frac{2}{3}\theta)$, which reduces the eigenvalue convergence rate from the smooth $O(h^2)$ to $O(h^{4/3})$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p24\_lshaped\_laplacian.m}):
+\inputminted{matlab}{../matlab/p24_lshaped_laplacian.m}
+\bigskip
+
+
+\subsection{Problem 25: Spectral Solution of the KdV Soliton Equation}
+\noindent\textbf{Problem Statement.} Solve the Korteweg-de Vries (KdV) equation $u_t + 6uu_x + u_{xxx} = 0$ on a periodic domain using FFT spatial derivatives and an integrating factor with RK4.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Taking the spatial Fourier transform converts $u_t + 3(u^2)_x + u_{xxx} = 0$ into
+$$\hat{u}_t - i k^3 \hat{u} = -\frac{3}{2} i k \widehat{u^2}.$$
+The linear dispersive term $-ik^3\hat{u}$ introduces severe $O(N^3)$ stiffness. Multiplying by the integrating factor $e^{-ik^3 t}$ defines $\hat{v} = e^{-ik^3 t}\hat{u}$, satisfying:
+$$\hat{v}_t = -3 i k e^{-ik^3 t} \mathcal{F}\!\left[\left(\mathcal{F}^{-1}(e^{ik^3 t}\hat{v})\right)^2\right].$$
+This removes the stiff linear term completely, allowing explicit RK4 integration with large time steps.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{p25\_kdv\_spectral.m}):
+\inputminted{matlab}{../matlab/p25_kdv_spectral.m}
+\bigskip
+
+\end{document}

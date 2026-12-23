@@ -7,7 +7,8 @@
   "scripts": {
     "test": "node --test",
     "serve": "python3 -m http.server 8000",
-    "handbooks": "node docs/handbooks/gen.mjs && cd docs/handbooks && latexmk -xelatex owners.tex problems.tex"
+    "handbooks": "node docs/handbooks/gen.mjs && cd docs/handbooks && latexmk -xelatex owners.tex problems.tex",
+    "handbook:matlab": "node docs/handbooks/matlab/build.mjs && cd docs/handbooks && latexmk -xelatex matlab.tex"
   },
   "devDependencies": {
     "decimal.js": "10.4.3"

@@ -180,3 +180,14 @@ test('matlab 11c: the ten worked problems in examples/matlab run without errors'
     assert.ok(out.length > 20, `${f} printed nothing`);
   }
 });
+
+test('handbooks: the MATLAB Handbook data (built by docs/handbooks/matlab/build.mjs) is complete', async () => {
+  const B = (await import('../js/manuals/matlab-handbook.js')).default;
+  assert.deepEqual(B.parts.map(p => p.title), ['A Primer', 'Problems', 'Solutions']);
+  const chapters = B.parts.flatMap(p => p.chapters), html = chapters.map(c => c.html).join('\n');
+  const problems = chapters.flatMap(c => c.problems);
+  assert.ok(problems.length >= 6);
+  for (const q of problems) { assert.ok(html.includes(`id="sol-${q.id}"`), `no solution for ${q.id}`); assert.ok(q.grade >= 1 && q.grade <= 4); }
+  for (const [id, f] of Object.entries(B.figures)) assert.ok(html.includes(`data-fig="${id}"`) && f.axes.length, id);
+  assert.ok(B.functions.includes('ode45') && B.functions.includes('fft'));
+});

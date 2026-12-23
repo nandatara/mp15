@@ -1,0 +1,311 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{Berkeley}
+\usecolortheme{default}
+
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{minted}
+\setminted[matlab]{fontsize=\scriptsize,breaklines=true,frame=single,bgcolor=gray!8}
+
+\title{Numerical Analysis Set 2: Linear Algebra & Krylov Methods}
+\subtitle{25 Applied MATLAB Problems & Derivations}
+\author{Dr.~Nanda}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Contents}
+  \tableofcontents[hideallsubsections]
+\end{frame}
+\section{I. Direct Factorizations \& Pivoting}
+
+
+\begin{frame}[fragile]{Problem 1: Cholesky Factorization \& SPD Check}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p01\_cholesky.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Factor a symmetric positive definite (SPD) matrix $A = L L^T$ using Cholesky decomposition and solve $A\mathbf{x} = \mathbf{b}$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p01_cholesky.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 2: Thomas Algorithm for Tridiagonal Systems}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p02\_thomas.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Solve a large $O(n)$ tridiagonal linear system from a 1D Poisson discretization using the Thomas algorithm.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p02_thomas.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 3: LU with Partial Pivoting Growth Factor}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p03\_wilkinson\_growth.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Construct Wilkinson's worst-case partial-pivoting matrix and measure the element growth factor $\rho = \max|U_{ij}| / \max|A_{ij}|$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p03_wilkinson_growth.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 4: Sherman-Morrison Rank-1 Update}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p04\_sherman\_morrison.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Update the solution to $(A + \mathbf{u}\mathbf{v}^T)\mathbf{x} = \mathbf{b}$ in $O(n^2)$ operations given a precomputed $LU$ factorization of $A$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p04_sherman_morrison.m}
+\end{frame}
+
+\section{II. Orthogonalization \& Least Squares}
+
+
+\begin{frame}[fragile]{Problem 5: Householder QR Factorization}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p05\_householder\_qr.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Compute the QR decomposition $A = QR$ using Householder reflections $H = I - 2\frac{\mathbf{v}\mathbf{v}^T}{\mathbf{v}^T\mathbf{v}}$ and verify orthogonality $\|Q^T Q - I\|_F$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p05_householder_qr.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 6: Modified Gram-Schmidt vs. Classical Gram-Schmidt}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p06\_cgs\_vs\_mgs.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Compare loss of orthogonality $\|Q^T Q - I\|_2$ for CGS versus MGS on the Läuchli ill-conditioned matrix.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p06_cgs_vs_mgs.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 7: Givens Rotations for Sparse QR}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p07\_givens\_qr.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Zero out subdiagonal entries of a Hessenberg matrix using plane Givens rotations.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p07_givens_qr.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 8: Total Least Squares (Errors-in-Variables)}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p08\_total\_ls.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Fit a line when both $x$ and $y$ contain measurement noise using Total Least Squares via the SVD of $[A \mid \mathbf{b}]$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p08_total_ls.m}
+\end{frame}
+
+\section{III. Stationary \& Krylov Iterative Solvers}
+
+
+\begin{frame}[fragile]{Problem 9: Jacobi vs. Gauss-Seidel vs. SOR}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p09\_sor\_compare.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Compare convergence histories of Jacobi, Gauss-Seidel, and optimal SOR on the 1D discrete Laplacian.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p09_sor_compare.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 10: Conjugate Gradient (CG) Algorithm}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p10\_conjugate\_gradient.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Implement the unpreconditioned Conjugate Gradient method from scratch for an SPD matrix and track the residual norm.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p10_conjugate_gradient.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 11: Preconditioned CG with Incomplete Cholesky}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p11\_pcg\_ichol.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Solve a 2D Poisson system using `pcg` with and without incomplete Cholesky preconditioning (`ichol`).
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p11_pcg_ichol.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 12: GMRES for Nonsymmetric Systems}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p12\_gmres\_restart.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Solve a nonsymmetric advection-diffusion linear system using restarted `gmres` and compare restart parameters.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p12_gmres_restart.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 13: BiCGSTAB for Indefinite Systems}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p13\_bicgstab.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Solve a nonsymmetric indefinite linear system using `bicgstab` and monitor convergence.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p13_bicgstab.m}
+\end{frame}
+
+\section{IV. Eigenvalue \& SVD Algorithms}
+
+
+\begin{frame}[fragile]{Problem 14: Inverse Iteration with Shift}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p14\_inverse\_iteration.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Find the eigenvalue of a matrix closest to a target shift $\mu = 3.1$ using shifted inverse iteration.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p14_inverse_iteration.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 15: Rayleigh Quotient Iteration}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p15\_rayleigh\_quotient.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Achieve cubic convergence to an eigenpair of a symmetric matrix using Rayleigh Quotient Iteration (RQI).
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p15_rayleigh_quotient.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 16: Unshifted QR Eigenvalue Algorithm}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p16\_qr\_eigen.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Compute all eigenvalues of a symmetric matrix via repeated $QR$ factorizations $A_k = Q_k R_k$, $A_{k+1} = R_k Q_k$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p16_qr_eigen.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 17: Arnoldi Iteration \& Ritz Values}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p17\_arnoldi.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Run $m = 15$ steps of the Arnoldi iteration on a $200\times 200$ matrix and compare Ritz values against exact extreme eigenvalues.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p17_arnoldi.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 18: Lanczos Tridiagonalization}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p18\_lanczos.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Compute the symmetric tridiagonal matrix $T_m$ via the three-term Lanczos recurrence and extract extremal eigenvalues.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p18_lanczos.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 19: SVD Matrix Pseudoinverse \& Minimum-Norm Solution}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p19\_pseudoinverse.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Compute the Moore-Penrose pseudoinverse $A^+$ of a rank-deficient matrix via truncated SVD.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p19_pseudoinverse.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 20: Gershgorin Circle Theorem Visualization}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p20\_gershgorin.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Plot the Gershgorin discs of a complex matrix alongside its exact eigenvalues.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p20_gershgorin.m}
+\end{frame}
+
+\section{V. Applications of Matrix Factorizations}
+
+
+\begin{frame}[fragile]{Problem 21: Principal Component Analysis (PCA) via SVD}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p21\_pca\_svd.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Perform dimensionality reduction on correlated synthetic 3D data using centered SVD.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p21_pca_svd.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 22: Low-Rank Image Compression Error Curve}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p22\_low\_rank.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Measure the relative Frobenius error $\|A - A_k\|_F / \|A\|_F$ for low-rank SVD approximations of a synthetic test matrix.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p22_low_rank.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 23: Matrix Exponential via Scaling and Squaring}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p23\_expm\_scaling.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Approximate $e^A$ using scaling and squaring with a truncated Taylor polynomial and compare to `expm(A)`.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p23_expm_scaling.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 24: Polar Decomposition via Newton-Schulz}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p24\_polar\_decomp.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Compute the orthogonal polar factor $U$ of an invertible matrix $A = UP$ using Newton's method $X_{k+1} = \frac{1}{2}(X_k + X_k^{-T})$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p24_polar_decomp.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 25: Kronecker Sum 2D Laplacian Assembly}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s2\_p25\_kronecker\_laplacian.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Assemble the 2D Dirichlet Laplacian cleanly using the Kronecker product $L_{2D} = I \otimes L_{1D} + L_{1D} \otimes I$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s2_p25_kronecker_laplacian.m}
+\end{frame}
+
+\end{document}

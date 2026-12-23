@@ -1,0 +1,354 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{minted}
+\usepackage{hyperref}
+\setminted[matlab]{fontsize=\footnotesize,breaklines=true,frame=lines,bgcolor=gray!6}
+
+\title{Numerical Analysis Set 2: Linear Algebra & Krylov Methods\\25 Applied MATLAB Problems & Derivations}
+\author{Dr.~Nanda}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+\section{I. Direct Factorizations \& Pivoting}
+
+
+\subsection{Problem 1: Cholesky Factorization \& SPD Check}
+\noindent\textbf{Problem Statement.} Factor a symmetric positive definite (SPD) matrix $A = L L^T$ using Cholesky decomposition and solve $A\mathbf{x} = \mathbf{b}$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Every SPD matrix $A$ admits a unique lower-triangular factor $L$ with positive diagonal entries satisfying $L_{jj} = \sqrt{A_{jj} - \sum_{k<j} L_{jk}^2}$ and $L_{ij} = \frac{1}{L_{jj}}(A_{ij} - \sum_{k<j} L_{ik}L_{jk})$ for $i > j$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p01\_cholesky.m}):
+\inputminted{matlab}{../matlab/s2_p01_cholesky.m}
+\bigskip
+
+
+\subsection{Problem 2: Thomas Algorithm for Tridiagonal Systems}
+\noindent\textbf{Problem Statement.} Solve a large $O(n)$ tridiagonal linear system from a 1D Poisson discretization using the Thomas algorithm.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Gaussian elimination without pivoting on a tridiagonal matrix preserves bandwidth: $w_i = a_i / b_{i-1}$, $b_i \leftarrow b_i - w_i c_{i-1}$, $d_i \leftarrow d_i - w_i d_{i-1}$, followed by backward substitution in $8n$ flops.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p02\_thomas.m}):
+\inputminted{matlab}{../matlab/s2_p02_thomas.m}
+\bigskip
+
+
+\subsection{Problem 3: LU with Partial Pivoting Growth Factor}
+\noindent\textbf{Problem Statement.} Construct Wilkinson's worst-case partial-pivoting matrix and measure the element growth factor $\rho = \max|U_{ij}| / \max|A_{ij}|$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+For the $n\times n$ matrix with $1$ on the diagonal and last column and $-1$ strictly below the diagonal, partial pivoting performs no row swaps and doubles the last column at every elimination step, yielding growth factor $\rho = 2^{n-1}$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p03\_wilkinson\_growth.m}):
+\inputminted{matlab}{../matlab/s2_p03_wilkinson_growth.m}
+\bigskip
+
+
+\subsection{Problem 4: Sherman-Morrison Rank-1 Update}
+\noindent\textbf{Problem Statement.} Update the solution to $(A + \mathbf{u}\mathbf{v}^T)\mathbf{x} = \mathbf{b}$ in $O(n^2)$ operations given a precomputed $LU$ factorization of $A$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The Sherman--Morrison formula states $(A + \mathbf{u}\mathbf{v}^T)^{-1} = A^{-1} - \frac{A^{-1}\mathbf{u}\mathbf{v}^T A^{-1}}{1 + \mathbf{v}^T A^{-1}\mathbf{u}}$ whenever $1 + \mathbf{v}^T A^{-1}\mathbf{u} \neq 0$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p04\_sherman\_morrison.m}):
+\inputminted{matlab}{../matlab/s2_p04_sherman_morrison.m}
+\bigskip
+
+\section{II. Orthogonalization \& Least Squares}
+
+
+\subsection{Problem 5: Householder QR Factorization}
+\noindent\textbf{Problem Statement.} Compute the QR decomposition $A = QR$ using Householder reflections $H = I - 2\frac{\mathbf{v}\mathbf{v}^T}{\mathbf{v}^T\mathbf{v}}$ and verify orthogonality $\|Q^T Q - I\|_F$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+For each column vector $\mathbf{x}$, choosing $\mathbf{v} = \mathbf{x} + \mathrm{sign}(x_1)\|\mathbf{x}\|_2 \mathbf{e}_1$ avoids cancellation and zeroes all subdiagonal entries via the orthogonal reflector $H$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p05\_householder\_qr.m}):
+\inputminted{matlab}{../matlab/s2_p05_householder_qr.m}
+\bigskip
+
+
+\subsection{Problem 6: Modified Gram-Schmidt vs. Classical Gram-Schmidt}
+\noindent\textbf{Problem Statement.} Compare loss of orthogonality $\|Q^T Q - I\|_2$ for CGS versus MGS on the Läuchli ill-conditioned matrix.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Classical Gram--Schmidt projects against original columns and loses orthogonality as $O(\kappa(A)^2 u)$. Modified Gram--Schmidt re-orthogonalizes the working vector after each projection, reducing the loss to $O(\kappa(A) u)$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p06\_cgs\_vs\_mgs.m}):
+\inputminted{matlab}{../matlab/s2_p06_cgs_vs_mgs.m}
+\bigskip
+
+
+\subsection{Problem 7: Givens Rotations for Sparse QR}
+\noindent\textbf{Problem Statement.} Zero out subdiagonal entries of a Hessenberg matrix using plane Givens rotations.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+A Givens rotation $G(i,k,\theta)$ with $c = a/\sqrt{a^2+b^2}$ and $s = b/\sqrt{a^2+b^2}$ satisfies $\begin{bmatrix}c & s\\-s & c\end{bmatrix}\begin{bmatrix}a\\b\end{bmatrix} = \begin{bmatrix}r\\0\end{bmatrix}$, ideal for structured matrices.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p07\_givens\_qr.m}):
+\inputminted{matlab}{../matlab/s2_p07_givens_qr.m}
+\bigskip
+
+
+\subsection{Problem 8: Total Least Squares (Errors-in-Variables)}
+\noindent\textbf{Problem Statement.} Fit a line when both $x$ and $y$ contain measurement noise using Total Least Squares via the SVD of $[A \mid \mathbf{b}]$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+TLS minimizes $\|[E \mid \mathbf{r}]\|_F$ subject to $(\mathbf{b}+\mathbf{r}) \in \mathrm{range}(A+E)$. By the Eckart--Young theorem, the solution is obtained from the right singular vector $\mathbf{v}_{n+1}$ of $[A \mid \mathbf{b}]$ as $\mathbf{x}_{\mathrm{TLS}} = -\mathbf{v}_{1:n, n+1} / v_{n+1, n+1}$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p08\_total\_ls.m}):
+\inputminted{matlab}{../matlab/s2_p08_total_ls.m}
+\bigskip
+
+\section{III. Stationary \& Krylov Iterative Solvers}
+
+
+\subsection{Problem 9: Jacobi vs. Gauss-Seidel vs. SOR}
+\noindent\textbf{Problem Statement.} Compare convergence histories of Jacobi, Gauss-Seidel, and optimal SOR on the 1D discrete Laplacian.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+For the 1D Poisson matrix of size $n$, the Jacobi spectral radius is $\rho(B_J) = \cos(\pi/(n+1))$. Gauss--Seidel squares this ($\rho = \cos^2(\pi/(n+1))$), while optimal SOR uses $\omega_{\mathrm{opt}} = \frac{2}{1 + \sqrt{1 - \rho(B_J)^2}}$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p09\_sor\_compare.m}):
+\inputminted{matlab}{../matlab/s2_p09_sor_compare.m}
+\bigskip
+
+
+\subsection{Problem 10: Conjugate Gradient (CG) Algorithm}
+\noindent\textbf{Problem Statement.} Implement the unpreconditioned Conjugate Gradient method from scratch for an SPD matrix and track the residual norm.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+CG generates $A$-orthogonal search directions $\mathbf{p}_k$ minimizing the energy norm $\|\mathbf{e}_k\|_A$ over the Krylov subspace $\mathcal{K}_k(A, \mathbf{r}_0)$, yielding error bound $\frac{\|\mathbf{e}_k\|_A}{\|\mathbf{e}_0\|_A} \le 2\left(\frac{\sqrt{\kappa}-1}{\sqrt{\kappa}+1}\right)^k$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p10\_conjugate\_gradient.m}):
+\inputminted{matlab}{../matlab/s2_p10_conjugate_gradient.m}
+\bigskip
+
+
+\subsection{Problem 11: Preconditioned CG with Incomplete Cholesky}
+\noindent\textbf{Problem Statement.} Solve a 2D Poisson system using `pcg` with and without incomplete Cholesky preconditioning (`ichol`).
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Solving $M^{-1}A\mathbf{x} = M^{-1}\mathbf{b}$ with $M = L L^T \approx A$ clusters the eigenvalues near $1$ and dramatically reduces the effective condition number $\kappa(M^{-1}A)$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p11\_pcg\_ichol.m}):
+\inputminted{matlab}{../matlab/s2_p11_pcg_ichol.m}
+\bigskip
+
+
+\subsection{Problem 12: GMRES for Nonsymmetric Systems}
+\noindent\textbf{Problem Statement.} Solve a nonsymmetric advection-diffusion linear system using restarted `gmres` and compare restart parameters.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+GMRES constructs an orthonormal basis of $\mathcal{K}_k(A, \mathbf{r}_0)$ via the Arnoldi iteration and solves a small $(k+1)\times k$ least-squares problem to minimize $\|\mathbf{b} - A\mathbf{x}_k\|_2$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p12\_gmres\_restart.m}):
+\inputminted{matlab}{../matlab/s2_p12_gmres_restart.m}
+\bigskip
+
+
+\subsection{Problem 13: BiCGSTAB for Indefinite Systems}
+\noindent\textbf{Problem Statement.} Solve a nonsymmetric indefinite linear system using `bicgstab` and monitor convergence.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+BiCGSTAB pairs a biconjugate gradient step with a local GMRES(1) stabilization polynomial, avoiding the erratic residual spikes typical of standard BiCG.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p13\_bicgstab.m}):
+\inputminted{matlab}{../matlab/s2_p13_bicgstab.m}
+\bigskip
+
+\section{IV. Eigenvalue \& SVD Algorithms}
+
+
+\subsection{Problem 14: Inverse Iteration with Shift}
+\noindent\textbf{Problem Statement.} Find the eigenvalue of a matrix closest to a target shift $\mu = 3.1$ using shifted inverse iteration.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The matrix $(A - \mu I)^{-1}$ has eigenvalues $(\lambda_i - \mu)^{-1}$. The largest magnitude eigenvalue corresponds to the $\lambda_i$ closest to $\mu$, so power iteration on $(A - \mu I)^{-1}$ converges rapidly to that eigenpair.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p14\_inverse\_iteration.m}):
+\inputminted{matlab}{../matlab/s2_p14_inverse_iteration.m}
+\bigskip
+
+
+\subsection{Problem 15: Rayleigh Quotient Iteration}
+\noindent\textbf{Problem Statement.} Achieve cubic convergence to an eigenpair of a symmetric matrix using Rayleigh Quotient Iteration (RQI).
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+At each step, updating the shift to the Rayleigh quotient $\mu_k = \mathbf{v}_k^T A \mathbf{v}_k$ combines inverse iteration with the stationary property of the Rayleigh quotient, yielding cubic convergence for symmetric matrices.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p15\_rayleigh\_quotient.m}):
+\inputminted{matlab}{../matlab/s2_p15_rayleigh_quotient.m}
+\bigskip
+
+
+\subsection{Problem 16: Unshifted QR Eigenvalue Algorithm}
+\noindent\textbf{Problem Statement.} Compute all eigenvalues of a symmetric matrix via repeated $QR$ factorizations $A_k = Q_k R_k$, $A_{k+1} = R_k Q_k$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Because $A_{k+1} = Q_k^T A_k Q_k$, the sequence is orthogonally similar to $A_0$ and converges (under distinct eigenvalue magnitudes) to an upper-triangular (or diagonal for symmetric $A$) matrix revealing the eigenvalues.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p16\_qr\_eigen.m}):
+\inputminted{matlab}{../matlab/s2_p16_qr_eigen.m}
+\bigskip
+
+
+\subsection{Problem 17: Arnoldi Iteration \& Ritz Values}
+\noindent\textbf{Problem Statement.} Run $m = 15$ steps of the Arnoldi iteration on a $200\times 200$ matrix and compare Ritz values against exact extreme eigenvalues.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Arnoldi builds an orthonormal basis $Q_m$ satisfying $A Q_m = Q_m H_m + h_{m+1,m}\mathbf{q}_{m+1}\mathbf{e}_m^T$. The eigenvalues of the small upper Hessenberg matrix $H_m$ (Ritz values) approximate the extremal eigenvalues of $A$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p17\_arnoldi.m}):
+\inputminted{matlab}{../matlab/s2_p17_arnoldi.m}
+\bigskip
+
+
+\subsection{Problem 18: Lanczos Tridiagonalization}
+\noindent\textbf{Problem Statement.} Compute the symmetric tridiagonal matrix $T_m$ via the three-term Lanczos recurrence and extract extremal eigenvalues.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+For symmetric $A$, the Hessenberg matrix $H_m$ from Arnoldi reduces to a symmetric tridiagonal matrix $T_m$ with diagonal $\alpha_j$ and off-diagonal $\beta_j$, requiring only $O(n)$ storage per step.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p18\_lanczos.m}):
+\inputminted{matlab}{../matlab/s2_p18_lanczos.m}
+\bigskip
+
+
+\subsection{Problem 19: SVD Matrix Pseudoinverse \& Minimum-Norm Solution}
+\noindent\textbf{Problem Statement.} Compute the Moore-Penrose pseudoinverse $A^+$ of a rank-deficient matrix via truncated SVD.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+If $A = U\Sigma V^T$ has numerical rank $r$, then $A^+ = V_r \Sigma_r^{-1} U_r^T$ yields the unique minimum-2-norm least-squares solution $\mathbf{x} = A^+\mathbf{b}$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p19\_pseudoinverse.m}):
+\inputminted{matlab}{../matlab/s2_p19_pseudoinverse.m}
+\bigskip
+
+
+\subsection{Problem 20: Gershgorin Circle Theorem Visualization}
+\noindent\textbf{Problem Statement.} Plot the Gershgorin discs of a complex matrix alongside its exact eigenvalues.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Every eigenvalue of $A$ lies in at least one closed disc $D_i = \{z \in \mathbb{C} : |z - a_{ii}| \le \sum_{j \neq i} |a_{ij}|\}$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p20\_gershgorin.m}):
+\inputminted{matlab}{../matlab/s2_p20_gershgorin.m}
+\bigskip
+
+\section{V. Applications of Matrix Factorizations}
+
+
+\subsection{Problem 21: Principal Component Analysis (PCA) via SVD}
+\noindent\textbf{Problem Statement.} Perform dimensionality reduction on correlated synthetic 3D data using centered SVD.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Centering the data matrix $X$ by subtracting column means, the covariance matrix $C = \frac{1}{m-1}X^T X = \frac{1}{m-1} V \Sigma^2 V^T$ shares its principal axes directly with the right singular vectors $V$ of $X$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p21\_pca\_svd.m}):
+\inputminted{matlab}{../matlab/s2_p21_pca_svd.m}
+\bigskip
+
+
+\subsection{Problem 22: Low-Rank Image Compression Error Curve}
+\noindent\textbf{Problem Statement.} Measure the relative Frobenius error $\|A - A_k\|_F / \|A\|_F$ for low-rank SVD approximations of a synthetic test matrix.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+By the Eckart--Young--Mirsky theorem, the best rank-$k$ approximation in the Frobenius norm satisfies $\|A - A_k\|_F = \sqrt{\sum_{i=k+1}^r \sigma_i^2}$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p22\_low\_rank.m}):
+\inputminted{matlab}{../matlab/s2_p22_low_rank.m}
+\bigskip
+
+
+\subsection{Problem 23: Matrix Exponential via Scaling and Squaring}
+\noindent\textbf{Problem Statement.} Approximate $e^A$ using scaling and squaring with a truncated Taylor polynomial and compare to `expm(A)`.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Since $e^A = (e^{A/2^s})^{2^s}$, choosing $s$ such that $\|A/2^s\|_\infty \le 1/2$ makes the local Taylor/Padé approximation rapidly accurate before squaring $s$ times.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p23\_expm\_scaling.m}):
+\inputminted{matlab}{../matlab/s2_p23_expm_scaling.m}
+\bigskip
+
+
+\subsection{Problem 24: Polar Decomposition via Newton-Schulz}
+\noindent\textbf{Problem Statement.} Compute the orthogonal polar factor $U$ of an invertible matrix $A = UP$ using Newton's method $X_{k+1} = \frac{1}{2}(X_k + X_k^{-T})$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Newton's method applied to $X^T X - I = 0$ converges quadratically to the nearest orthogonal matrix $U$ in the Frobenius norm.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p24\_polar\_decomp.m}):
+\inputminted{matlab}{../matlab/s2_p24_polar_decomp.m}
+\bigskip
+
+
+\subsection{Problem 25: Kronecker Sum 2D Laplacian Assembly}
+\noindent\textbf{Problem Statement.} Assemble the 2D Dirichlet Laplacian cleanly using the Kronecker product $L_{2D} = I \otimes L_{1D} + L_{1D} \otimes I$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The 5-point finite-difference stencil separates into $x$- and $y$-direction second differences whose tensor sum yields the block-tridiagonal sparse matrix $L_{2D}$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s2\_p25\_kronecker\_laplacian.m}):
+\inputminted{matlab}{../matlab/s2_p25_kronecker_laplacian.m}
+\bigskip
+
+\end{document}

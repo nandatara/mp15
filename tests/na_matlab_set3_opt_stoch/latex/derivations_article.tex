@@ -1,0 +1,354 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{minted}
+\usepackage{hyperref}
+\setminted[matlab]{fontsize=\footnotesize,breaklines=true,frame=lines,bgcolor=gray!6}
+
+\title{Numerical Analysis Set 3: Optimization & Stochastic Methods\\25 Applied MATLAB Problems & Derivations}
+\author{Dr.~Nanda}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+\section{I. Unconstrained \& Constrained Optimization}
+
+
+\subsection{Problem 1: Golden-Section Search (1D Derivative-Free)}
+\noindent\textbf{Problem Statement.} Minimize a unimodal 1D function on $[a, b]$ using the golden-section ratio $\phi = \frac{\sqrt{5}-1}{2}$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Placing interior points at $a + (1-\phi)(b-a)$ and $a + \phi(b-a)$ reuses one function evaluation per iteration and shrinks the bracket by factor $\phi \approx 0.618$ at every step.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p01\_golden\_section.m}):
+\inputminted{matlab}{../matlab/s3_p01_golden_section.m}
+\bigskip
+
+
+\subsection{Problem 2: Steepest Descent with Exact Line Search}
+\noindent\textbf{Problem Statement.} Minimize a quadratic $f(\mathbf{x}) = \frac{1}{2}\mathbf{x}^T A \mathbf{x} - \mathbf{b}^T \mathbf{x}$ using steepest descent and observe zig-zagging.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+With $\mathbf{g}_k = A\mathbf{x}_k - \mathbf{b}$, the exact step size is $\alpha_k = \frac{\mathbf{g}_k^T \mathbf{g}_k}{\mathbf{g}_k^T A \mathbf{g}_k}$. Consecutive gradients are orthogonal, yielding linear convergence rate $\left(\frac{\kappa-1}{\kappa+1}\right)^2$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p02\_steepest\_descent.m}):
+\inputminted{matlab}{../matlab/s3_p02_steepest_descent.m}
+\bigskip
+
+
+\subsection{Problem 3: BFGS Quasi-Newton on Rosenbrock Function}
+\noindent\textbf{Problem Statement.} Minimize Rosenbrock's banana function $f(x,y) = (1-x)^2 + 100(y-x^2)^2$ using BFGS with backtracking Armijo line search.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+BFGS maintains a symmetric positive definite inverse-Hessian approximation $H_k$ via $H_{k+1} = (I - \rho_k \mathbf{s}_k \mathbf{y}_k^T) H_k (I - \rho_k \mathbf{y}_k \mathbf{s}_k^T) + \rho_k \mathbf{s}_k \mathbf{s}_k^T$ with $\rho_k = (\mathbf{y}_k^T \mathbf{s}_k)^{-1}$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p03\_bfgs\_rosenbrock.m}):
+\inputminted{matlab}{../matlab/s3_p03_bfgs_rosenbrock.m}
+\bigskip
+
+
+\subsection{Problem 4: Projected Gradient Descent on a Box}
+\noindent\textbf{Problem Statement.} Minimize a convex quadratic subject to box constraints $\mathbf{l} \le \mathbf{x} \le \mathbf{u}$ via projected gradient descent.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Each update $\mathbf{x}_{k+1} = \Pi_{[\mathbf{l},\mathbf{u}]}(\mathbf{x}_k - \alpha \nabla f(\mathbf{x}_k))$ projects onto the feasible hyperrectangle by simple componentwise clipping.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p04\_projected\_gd.m}):
+\inputminted{matlab}{../matlab/s3_p04_projected_gd.m}
+\bigskip
+
+
+\subsection{Problem 5: Nelder-Mead Simplex via fminsearch}
+\noindent\textbf{Problem Statement.} Use MATLAB's derivative-free `fminsearch` on a non-smooth objective function containing absolute values.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Nelder--Mead evolves a simplex of $n+1$ vertices through reflection, expansion, contraction, and shrinkage without needing gradients.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p05\_nelder\_mead.m}):
+\inputminted{matlab}{../matlab/s3_p05_nelder_mead.m}
+\bigskip
+
+\section{II. Approximation, Transforms \& Data Fitting}
+
+
+\subsection{Problem 6: Cubic B-Spline Basis (Cox-de Boor Recursion)}
+\noindent\textbf{Problem Statement.} Evaluate and plot cubic B-spline basis functions over a clamped knot vector using the Cox-de Boor recursion.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+$B_{i,p}(x) = \frac{x - t_i}{t_{i+p}-t_i} B_{i,p-1}(x) + \frac{t_{i+p+1}-x}{t_{i+p+1}-t_{i+1}} B_{i+1,p-1}(x)$ with $B_{i,0}(x) = \mathbf{1}_{[t_i, t_{i+1})}(x)$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p06\_bspline\_basis.m}):
+\inputminted{matlab}{../matlab/s3_p06_bspline_basis.m}
+\bigskip
+
+
+\subsection{Problem 7: Padé Rational Approximation of exp(x)}
+\noindent\textbf{Problem Statement.} Compare the $[2/2]$ Padé approximant of $e^x$ against the degree-4 Taylor polynomial on $[-2, 2]$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Matching Taylor coefficients through $O(x^4)$ yields $R_{2,2}(x) = \frac{1 + \frac{1}{2}x + \frac{1}{12}x^2}{1 - \frac{1}{2}x + \frac{1}{12}x^2}$, which is also the stability function of the 2-stage Gauss-Legendre implicit RK method.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p07\_pade\_exp.m}):
+\inputminted{matlab}{../matlab/s3_p07_pade_exp.m}
+\bigskip
+
+
+\subsection{Problem 8: Discrete Cosine Transform (DCT) Compression}
+\noindent\textbf{Problem Statement.} Compress a smooth 1D signal by keeping only the top 10% of its Type-II DCT coefficients.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The DCT expands a signal into orthogonal cosines without boundary jump discontinuities, yielding faster coefficient decay than the periodic DFT.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p08\_dct\_compress.m}):
+\inputminted{matlab}{../matlab/s3_p08_dct_compress.m}
+\bigskip
+
+
+\subsection{Problem 9: Savitzky-Golay Smoothing Filter}
+\noindent\textbf{Problem Statement.} Smooth noisy sensor data while preserving peak heights using local polynomial least-squares fitting.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+A Savitzky--Golay filter fits a degree-$d$ polynomial in a sliding window of $2m+1$ points via linear least squares and evaluates the fitted polynomial (or its derivative) at the window center.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p09\_savgol.m}):
+\inputminted{matlab}{../matlab/s3_p09_savgol.m}
+\bigskip
+
+
+\subsection{Problem 10: FFT Fast Polynomial Multiplication}
+\noindent\textbf{Problem Statement.} Multiply two high-degree polynomials in $O(n\log n)$ time using zero-padded FFT convolution.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+By the convolution theorem, polynomial product coefficients are the linear convolution of input vectors, computed exactly via circular convolution of length $L \ge \deg(p)+\deg(q)+1$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p10\_fft\_polymul.m}):
+\inputminted{matlab}{../matlab/s3_p10_fft_polymul.m}
+\bigskip
+
+\section{III. Stochastic \& Monte Carlo Methods}
+
+
+\subsection{Problem 11: Monte Carlo Pi \& Error Scaling}
+\noindent\textbf{Problem Statement.} Estimate $\pi$ using random dart throws in the unit square and verify the $O(N^{-1/2})$ convergence rate.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+With indicator $I_k = \mathbf{1}_{X_k^2+Y_k^2 \le 1}$, $\hat{\pi}_N = \frac{4}{N}\sum I_k$ has standard error $\sigma / \sqrt{N}$ by the Central Limit Theorem.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p11\_mc\_pi.m}):
+\inputminted{matlab}{../matlab/s3_p11_mc_pi.m}
+\bigskip
+
+
+\subsection{Problem 12: Antithetic Variates Variance Reduction}
+\noindent\textbf{Problem Statement.} Estimate $\int_0^1 e^x\,dx$ using standard Monte Carlo vs. antithetic variates $(U, 1-U)$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Because $f(U) = e^U$ and $f(1-U) = e^{1-U}$ are negatively correlated, $\mathrm{Var}(\frac{f(U)+f(1-U)}{2}) = \frac{1}{2}(\mathrm{Var}(f) + \mathrm{Cov}(f(U), f(1-U))) \ll \mathrm{Var}(f)$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p12\_antithetic\_mc.m}):
+\inputminted{matlab}{../matlab/s3_p12_antithetic_mc.m}
+\bigskip
+
+
+\subsection{Problem 13: Halton Quasi-Monte Carlo Integration}
+\noindent\textbf{Problem Statement.} Compare pseudo-random integration with a low-discrepancy base-2 van der Corput / Halton sequence.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Low-discrepancy sequences reduce clustering and achieve Koksma--Hlawka error bounds near $O((\log N)^d / N)$, far faster than $O(N^{-1/2})$ in low dimensions.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p13\_halton\_qmc.m}):
+\inputminted{matlab}{../matlab/s3_p13_halton_qmc.m}
+\bigskip
+
+
+\subsection{Problem 14: Euler-Maruyama for Geometric Brownian Motion}
+\noindent\textbf{Problem Statement.} Simulate asset price SDE $dS = \mu S\,dt + \sigma S\,dW_t$ with Euler-Maruyama and verify weak convergence against the exact lognormal mean.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+$S_{n+1} = S_n + \mu S_n \Delta t + \sigma S_n \sqrt{\Delta t} Z_n$ with $Z_n \sim \mathcal{N}(0,1)$ has strong order $0.5$ and weak order $1.0$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p14\_euler\_maruyama.m}):
+\inputminted{matlab}{../matlab/s3_p14_euler_maruyama.m}
+\bigskip
+
+
+\subsection{Problem 15: Discrete-Time Markov Chain Stationary Distribution}
+\noindent\textbf{Problem Statement.} Find the stationary distribution $\boldsymbol{\pi}$ of an ergodic Markov chain via left eigenvector and iteration.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The stationary vector satisfies $\boldsymbol{\pi}^T P = \boldsymbol{\pi}^T$ with $\sum \pi_i = 1$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p15\_markov\_stationary.m}):
+\inputminted{matlab}{../matlab/s3_p15_markov_stationary.m}
+\bigskip
+
+\section{IV. Linear Programming \& Signal Processing}
+
+
+\subsection{Problem 16: Simplex / Linear Programming via linprog}
+\noindent\textbf{Problem Statement.} Solve a classic diet/production linear program using MATLAB's `linprog`.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Linear programs $\min \mathbf{c}^T\mathbf{x}$ s.t. $A\mathbf{x} \le \mathbf{b}, \mathbf{x} \ge 0$ attain their optimum at a vertex of the feasible polytope.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p16\_linprog.m}):
+\inputminted{matlab}{../matlab/s3_p16_linprog.m}
+\bigskip
+
+
+\subsection{Problem 17: Ridge Regression (L2 Regularized Fit)}
+\noindent\textbf{Problem Statement.} Solve multicollinear regression using Ridge regression $(X^TX + \lambda I)\boldsymbol{\beta} = X^T\mathbf{y}$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Adding $\lambda I$ shifts all eigenvalues of $X^TX$ up by $\lambda$, guaranteeing invertibility and trading small bias for much lower variance.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p17\_ridge.m}):
+\inputminted{matlab}{../matlab/s3_p17_ridge.m}
+\bigskip
+
+
+\subsection{Problem 18: Logistic Regression via Newton-Raphson (IRLS)}
+\noindent\textbf{Problem Statement.} Fit binary logistic regression weights using Iteratively Reweighted Least Squares (IRLS).
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The negative log-likelihood is strictly convex with gradient $X^T(\mathbf{p}-\mathbf{y})$ and Hessian $X^T W X$, $W = \mathrm{diag}(p_i(1-p_i))$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p18\_logistic\_irls.m}):
+\inputminted{matlab}{../matlab/s3_p18_logistic_irls.m}
+\bigskip
+
+
+\subsection{Problem 19: K-Means Clustering from Scratch}
+\noindent\textbf{Problem Statement.} Cluster 2D points into $K = 3$ groups by alternating assignment and centroid updates.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Lloyd's algorithm monotonically decreases the within-cluster sum of squares $\sum_{k=1}^K \sum_{x \in C_k} \|x - \mu_k\|_2^2$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p19\_kmeans.m}):
+\inputminted{matlab}{../matlab/s3_p19_kmeans.m}
+\bigskip
+
+
+\subsection{Problem 20: Discrete Kalman Filter for 1D Tracking}
+\noindent\textbf{Problem Statement.} Track a moving object from noisy position measurements using a 1D Kalman filter.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The Kalman gain $K_k = P_k^- H^T (H P_k^- H^T + R)^{-1}$ minimizes the posterior error covariance trace.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p20\_kalman\_1d.m}):
+\inputminted{matlab}{../matlab/s3_p20_kalman_1d.m}
+\bigskip
+
+\section{V. Statistics \& Numerical Verification}
+
+
+\subsection{Problem 21: Bootstrapping Confidence Intervals}
+\noindent\textbf{Problem Statement.} Estimate a 95% confidence interval for the median using $B = 2000$ bootstrap resamples.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Resampling with replacement from the empirical distribution approximates the sampling distribution of any statistic without parametric normality assumptions.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p21\_bootstrap.m}):
+\inputminted{matlab}{../matlab/s3_p21_bootstrap.m}
+\bigskip
+
+
+\subsection{Problem 22: Box-Muller Normal Random Generator}
+\noindent\textbf{Problem Statement.} Generate standard normal variates from uniform pairs using the Box-Muller transform.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+$Z_1 = \sqrt{-2\ln U_1}\cos(2\pi U_2)$ and $Z_2 = \sqrt{-2\ln U_1}\sin(2\pi U_2)$ are independent $\mathcal{N}(0,1)$ random variables.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p22\_box\_muller.m}):
+\inputminted{matlab}{../matlab/s3_p22_box_muller.m}
+\bigskip
+
+
+\subsection{Problem 23: Metropolis-Hastings MCMC Sampling}
+\noindent\textbf{Problem Statement.} Sample from a bimodal target distribution using a random-walk Metropolis-Hastings sampler.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Accepting proposed state $x^*$ with probability $\min(1, p(x^*)/p(x_k))$ enforces detailed balance and guarantees convergence to the target density $p(x)$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p23\_mcmc.m}):
+\inputminted{matlab}{../matlab/s3_p23_mcmc.m}
+\bigskip
+
+
+\subsection{Problem 24: Brent's Root-Finding Idea (fzero)}
+\noindent\textbf{Problem Statement.} Benchmark MATLAB's `fzero` on a pathological root-finding function with high curvature.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Brent's method combines bisection, secant, and inverse quadratic interpolation to guarantee superlinear speed with bracketed safety.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p24\_fzero\_bench.m}):
+\inputminted{matlab}{../matlab/s3_p24_fzero_bench.m}
+\bigskip
+
+
+\subsection{Problem 25: Numerical Gradient Check (Complex-Step)}
+\noindent\textbf{Problem Statement.} Verify the accuracy of the complex-step derivative $f'(x) \approx \frac{\mathrm{Im}(f(x + ih))}{h}$ for $h = 10^{-20}$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Expanding $f(x+ih) = f(x) + ihf'(x) - \frac{h^2}{2}f''(x) - \dots$, taking the imaginary part eliminates subtractive cancellation completely.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s3\_p25\_complex\_step.m}):
+\inputminted{matlab}{../matlab/s3_p25_complex_step.m}
+\bigskip
+
+\end{document}

@@ -1,0 +1,311 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{Berkeley}
+\usecolortheme{default}
+
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{minted}
+\setminted[matlab]{fontsize=\scriptsize,breaklines=true,frame=single,bgcolor=gray!8}
+
+\title{Numerical Analysis Set 3: Optimization & Stochastic Methods}
+\subtitle{25 Applied MATLAB Problems & Derivations}
+\author{Dr.~Nanda}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Contents}
+  \tableofcontents[hideallsubsections]
+\end{frame}
+\section{I. Unconstrained \& Constrained Optimization}
+
+
+\begin{frame}[fragile]{Problem 1: Golden-Section Search (1D Derivative-Free)}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p01\_golden\_section.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Minimize a unimodal 1D function on $[a, b]$ using the golden-section ratio $\phi = \frac{\sqrt{5}-1}{2}$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p01_golden_section.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 2: Steepest Descent with Exact Line Search}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p02\_steepest\_descent.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Minimize a quadratic $f(\mathbf{x}) = \frac{1}{2}\mathbf{x}^T A \mathbf{x} - \mathbf{b}^T \mathbf{x}$ using steepest descent and observe zig-zagging.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p02_steepest_descent.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 3: BFGS Quasi-Newton on Rosenbrock Function}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p03\_bfgs\_rosenbrock.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Minimize Rosenbrock's banana function $f(x,y) = (1-x)^2 + 100(y-x^2)^2$ using BFGS with backtracking Armijo line search.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p03_bfgs_rosenbrock.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 4: Projected Gradient Descent on a Box}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p04\_projected\_gd.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Minimize a convex quadratic subject to box constraints $\mathbf{l} \le \mathbf{x} \le \mathbf{u}$ via projected gradient descent.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p04_projected_gd.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 5: Nelder-Mead Simplex via fminsearch}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p05\_nelder\_mead.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Use MATLAB's derivative-free `fminsearch` on a non-smooth objective function containing absolute values.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p05_nelder_mead.m}
+\end{frame}
+
+\section{II. Approximation, Transforms \& Data Fitting}
+
+
+\begin{frame}[fragile]{Problem 6: Cubic B-Spline Basis (Cox-de Boor Recursion)}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p06\_bspline\_basis.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Evaluate and plot cubic B-spline basis functions over a clamped knot vector using the Cox-de Boor recursion.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p06_bspline_basis.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 7: Padé Rational Approximation of exp(x)}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p07\_pade\_exp.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Compare the $[2/2]$ Padé approximant of $e^x$ against the degree-4 Taylor polynomial on $[-2, 2]$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p07_pade_exp.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 8: Discrete Cosine Transform (DCT) Compression}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p08\_dct\_compress.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Compress a smooth 1D signal by keeping only the top 10% of its Type-II DCT coefficients.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p08_dct_compress.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 9: Savitzky-Golay Smoothing Filter}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p09\_savgol.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Smooth noisy sensor data while preserving peak heights using local polynomial least-squares fitting.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p09_savgol.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 10: FFT Fast Polynomial Multiplication}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p10\_fft\_polymul.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Multiply two high-degree polynomials in $O(n\log n)$ time using zero-padded FFT convolution.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p10_fft_polymul.m}
+\end{frame}
+
+\section{III. Stochastic \& Monte Carlo Methods}
+
+
+\begin{frame}[fragile]{Problem 11: Monte Carlo Pi \& Error Scaling}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p11\_mc\_pi.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Estimate $\pi$ using random dart throws in the unit square and verify the $O(N^{-1/2})$ convergence rate.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p11_mc_pi.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 12: Antithetic Variates Variance Reduction}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p12\_antithetic\_mc.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Estimate $\int_0^1 e^x\,dx$ using standard Monte Carlo vs. antithetic variates $(U, 1-U)$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p12_antithetic_mc.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 13: Halton Quasi-Monte Carlo Integration}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p13\_halton\_qmc.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Compare pseudo-random integration with a low-discrepancy base-2 van der Corput / Halton sequence.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p13_halton_qmc.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 14: Euler-Maruyama for Geometric Brownian Motion}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p14\_euler\_maruyama.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Simulate asset price SDE $dS = \mu S\,dt + \sigma S\,dW_t$ with Euler-Maruyama and verify weak convergence against the exact lognormal mean.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p14_euler_maruyama.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 15: Discrete-Time Markov Chain Stationary Distribution}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p15\_markov\_stationary.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Find the stationary distribution $\boldsymbol{\pi}$ of an ergodic Markov chain via left eigenvector and iteration.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p15_markov_stationary.m}
+\end{frame}
+
+\section{IV. Linear Programming \& Signal Processing}
+
+
+\begin{frame}[fragile]{Problem 16: Simplex / Linear Programming via linprog}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p16\_linprog.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Solve a classic diet/production linear program using MATLAB's `linprog`.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p16_linprog.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 17: Ridge Regression (L2 Regularized Fit)}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p17\_ridge.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Solve multicollinear regression using Ridge regression $(X^TX + \lambda I)\boldsymbol{\beta} = X^T\mathbf{y}$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p17_ridge.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 18: Logistic Regression via Newton-Raphson (IRLS)}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p18\_logistic\_irls.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Fit binary logistic regression weights using Iteratively Reweighted Least Squares (IRLS).
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p18_logistic_irls.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 19: K-Means Clustering from Scratch}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p19\_kmeans.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Cluster 2D points into $K = 3$ groups by alternating assignment and centroid updates.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p19_kmeans.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 20: Discrete Kalman Filter for 1D Tracking}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p20\_kalman\_1d.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Track a moving object from noisy position measurements using a 1D Kalman filter.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p20_kalman_1d.m}
+\end{frame}
+
+\section{V. Statistics \& Numerical Verification}
+
+
+\begin{frame}[fragile]{Problem 21: Bootstrapping Confidence Intervals}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p21\_bootstrap.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Estimate a 95% confidence interval for the median using $B = 2000$ bootstrap resamples.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p21_bootstrap.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 22: Box-Muller Normal Random Generator}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p22\_box\_muller.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Generate standard normal variates from uniform pairs using the Box-Muller transform.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p22_box_muller.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 23: Metropolis-Hastings MCMC Sampling}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p23\_mcmc.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Sample from a bimodal target distribution using a random-walk Metropolis-Hastings sampler.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p23_mcmc.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 24: Brent's Root-Finding Idea (fzero)}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p24\_fzero\_bench.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Benchmark MATLAB's `fzero` on a pathological root-finding function with high curvature.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p24_fzero_bench.m}
+\end{frame}
+
+
+\begin{frame}[fragile]{Problem 25: Numerical Gradient Check (Complex-Step)}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east, xshift=-0.4cm, yshift=-0.3cm, fill=blue!12, rounded corners=2pt, inner sep=3pt, font=\tiny]
+      at (current page.north east) {\texttt{s3\_p25\_complex\_step.m}};
+  \end{tikzpicture}
+  \textbf{Statement:} Verify the accuracy of the complex-step derivative $f'(x) \approx \frac{\mathrm{Im}(f(x + ih))}{h}$ for $h = 10^{-20}$.
+  \vspace{0.3em}
+  \inputminted[firstline=1,lastline=22]{matlab}{../matlab/s3_p25_complex_step.m}
+\end{frame}
+
+\end{document}

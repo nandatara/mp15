@@ -1,0 +1,185 @@
+// The Handbooks tab: reads the MATLAB Handbook (built from docs/handbooks/matlab by build.mjs) with runnable
+// examples, and shows the PDF handbooks with pdf.js.
+import { drawFigure } from './mlfigure.js';
+
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/';
+const KATEX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
+const SHELF = [
+  { id: 'matlab', title: 'MATLAB Handbook', kind: 'html', pdf: 'docs/handbooks/matlab.pdf' },
+  { id: 'owners', title: 'MP-15 Owner’s Handbook', kind: 'pdf', pdf: 'docs/handbooks/MP-15 Owners Handbook.pdf' },
+  { id: 'problems', title: 'MP-15 Problem-Solving Handbook', kind: 'pdf', pdf: 'docs/handbooks/MP-15 Problem-Solving Handbook.pdf' },
+];
+const GRADE = { 1: 'Basic', 2: 'Standard', 3: 'Advanced', 4: 'Project' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+let BOOK = null, state = { book: 'matlab', ch: 0, grades: [1, 2, 3, 4], pdfPage: {} };
+try { Object.assign(state, JSON.parse(localStorage.getItem('mp15-handbook') || '{}')); } catch (e) { /* none */ }
+const save = () => { try { localStorage.setItem('mp15-handbook', JSON.stringify(state)); } catch (e) { /* private mode */ } };
+const back = [];
+
+/* ---------- KaTeX for $…$ (loaded once, from the CDN; plain TeX shows until it arrives) ---------- */
+let katex = null, katexTried = false;
+function withKatex(then) {
+  if (katex) return then();
+  if (katexTried) return; katexTried = true;
+  const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = KATEX + 'katex.min.css'; document.head.appendChild(link);
+  import(KATEX + 'katex.mjs').then(m => { katex = m.default || m; then(); }).catch(() => {});
+}
+function typeset(root) {
+  withKatex(() => root.querySelectorAll('span.m:not([data-done])').forEach(el => {
+    try { el.innerHTML = katex.renderToString(el.textContent, { throwOnError: false }); el.dataset.done = '1'; } catch (e) { /* leave the TeX */ }
+  }));
+}
+
+export async function mountHandbooks(root) {
+  root.innerHTML = `
+    <div class="hb">
+      <aside class="hbside">
+        <label class="hbshelf">Book <select id="hbbook">${SHELF.map(b => `<option value="${b.id}">${esc(b.title)}</option>`).join('')}</select></label>
+        <div id="hbtools"></div>
+        <nav id="hbtoc" aria-label="Contents"></nav>
+      </aside>
+      <article class="hbpage" id="hbpage" tabindex="-1"></article>
+    </div>`;
+  const $ = s => root.querySelector(s);
+  $('#hbbook').value = state.book;
+  $('#hbbook').onchange = () => { state.book = $('#hbbook').value; save(); show(); };
+  if (!BOOK) BOOK = (await import('../manuals/matlab-handbook.js')).default;
+
+  const chapters = () => BOOK.parts.flatMap(p => p.chapters.map(c => ({ ...c, part: p.title })));
+  function show() {
+    const b = SHELF.find(x => x.id === state.book) || SHELF[0];
+    if (b.kind === 'pdf') return showPdf(b);
+    drawTools(); drawToc(); drawChapter(state.ch);
+  }
+
+  /* ---------- the MATLAB Handbook ---------- */
+  function drawTools() {
+    $('#hbtools').innerHTML = `
+      <input id="hbsearch" type="search" placeholder="Search the handbook" aria-label="Search the handbook">
+      <div class="hbgrades" role="group" aria-label="Show problems of grade">${[1, 2, 3, 4].map(g => `<button type="button" class="grade g${g}" data-g="${g}" aria-pressed="${state.grades.includes(g)}" title="${GRADE[g]}">${g < 4 ? '●'.repeat(g) : '★'}</button>`).join('')}</div>
+      <a class="hbpdf" href="${encodeURI(SHELF[0].pdf)}" target="_blank" rel="noopener" download>PDF</a>`;
+    $('#hbsearch').oninput = e => search(e.target.value.trim());
+    $('.hbgrades').onclick = e => {
+      const btn = e.target.closest('[data-g]'); if (!btn) return; const g = +btn.dataset.g;
+      state.grades = state.grades.includes(g) ? state.grades.filter(x => x !== g) : [...state.grades, g].sort(); if (!state.grades.length) state.grades = [g];
+      save(); drawTools(); drawToc(); applyGrades();
+    };
+  }
+  function drawToc() {
+    const all = chapters();
+    $('#hbtoc').innerHTML = BOOK.parts.map(p => `<div class="hbpart">${esc(p.title)}</div>` + p.chapters.map(c => {
+      const k = all.findIndex(x => x.id === c.id), on = k === state.ch;
+      const probs = c.problems.filter(q => state.grades.includes(q.grade));
+      return `<button type="button" class="hbch${on ? ' on' : ''}${c.status === 'planned' ? ' planned' : ''}" data-ch="${k}"><span>${c.no}</span>${esc(c.title)}${c.status === 'planned' ? '<em>planned</em>' : ''}</button>` +
+        (on ? `<div class="hbsecs">${c.toc.map(t => `<a href="#${t.id}" data-ref="${t.id}">${esc(t.title)}</a>`).join('')}${probs.map(q => `<a href="#prob-${q.id}" data-ref="prob-${q.id}"><span class="grade g${q.grade}">${q.grade < 4 ? '●'.repeat(q.grade) : '★'}</span> ${q.number} ${esc(q.title)}</a>`).join('')}</div>` : '');
+    }).join('')).join('') + `<div class="hbpart">Appendix</div><button type="button" class="hbch${state.ch === -1 ? ' on' : ''}" data-ch="-1"><span>A</span>Functions Available</button>`;
+  }
+  function drawChapter(k, target) {
+    const all = chapters(); state.ch = Math.max(-1, Math.min(all.length - 1, k)); save();
+    const page = $('#hbpage');
+    if (state.ch === -1) {
+      page.innerHTML = `<div class="hbhead"><div class="hbsec">Appendix A</div><h1>Functions Available</h1></div><p>The MATLAB tab knows these ${BOOK.functions.length} functions and commands.</p><p class="fnlist">${BOOK.functions.map(f => `<code>${esc(f)}</code>`).join(' ')}</p>`;
+    } else {
+      const c = all[state.ch];
+      page.innerHTML = `<div class="hbhead"><div class="hbsec">${esc(c.part)} · Section ${c.no}</div><h1>${esc(c.title)}</h1></div>${c.html}
+        <nav class="hbnav">${state.ch > 0 ? `<button type="button" data-ch="${state.ch - 1}">◂ ${esc(all[state.ch - 1].title)}</button>` : '<span></span>'}${state.ch < all.length - 1 ? `<button type="button" data-ch="${state.ch + 1}">${esc(all[state.ch + 1].title)} ▸</button>` : `<button type="button" data-ch="-1">Functions Available ▸</button>`}</nav>`;
+      page.querySelectorAll('canvas.fig').forEach(cv => {
+        const f = BOOK.figures[cv.dataset.fig]; if (!f) return;
+        requestAnimationFrame(() => { try { drawFigure(cv, { ...f, axes: new Map(f.axes) }, Math.min(640, page.clientWidth - 40)); } catch (e) { console.error(e); } });
+      });
+      typeset(page); applyGrades();
+    }
+    drawToc();
+    if (target) { const el = page.querySelector('#' + CSS.escape(target)); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); return; } }
+    page.scrollTop = 0; page.scrollIntoView({ block: 'nearest' });
+  }
+  function applyGrades() {
+    $('#hbpage').querySelectorAll('section.prob, section.sol').forEach(s => {
+      const g = +(s.dataset.grade || (s.querySelector('.grade') || {}).className?.match(/g(\d)/)?.[1] || 0);
+      s.hidden = g && !state.grades.includes(g);
+    });
+  }
+  function go(ref) {
+    const all = chapters(), k = all.findIndex(c => c.html.includes(`id="${ref}"`));
+    if (k < 0) return;
+    back.push({ ch: state.ch, top: $('#hbpage').scrollTop });
+    drawChapter(k, ref); drawBack();
+  }
+  function drawBack() {
+    let b = root.querySelector('.hbback');
+    if (!back.length) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'hbback'; b.textContent = '◂ Back'; root.querySelector('.hb').appendChild(b); b.onclick = () => { const p = back.pop(); drawChapter(p.ch); $('#hbpage').scrollTop = p.top; drawBack(); }; }
+  }
+  function search(q) {
+    if (!q) { drawToc(); return; }
+    const words = q.toLowerCase().split(/\s+/), hits = [];
+    chapters().forEach((c, k) => {
+      const text = c.html.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+      const low = text.toLowerCase(); if (!words.every(w => low.includes(w))) return;
+      const at = low.indexOf(words[0]); hits.push({ k, c, snip: text.slice(Math.max(0, at - 50), at + 90) });
+    });
+    $('#hbtoc').innerHTML = `<div class="hbpart">${hits.length} section${hits.length === 1 ? '' : 's'} found</div>` + hits.map(h => `<button type="button" class="hbch hbhit" data-ch="${h.k}" data-q="${esc(q)}"><span>${h.c.no}</span>${esc(h.c.title)}<small>…${esc(h.snip)}…</small></button>`).join('');
+  }
+  root.onclick = async e => {
+    const ch = e.target.closest('[data-ch]');
+    if (ch) {
+      if (ch.dataset.q) { drawChapter(+ch.dataset.ch); highlight(ch.dataset.q); return; }
+      back.length = 0; drawBack(); drawChapter(+ch.dataset.ch); return;
+    }
+    const ref = e.target.closest('[data-ref]'); if (ref) { e.preventDefault(); go(ref.dataset.ref); return; }
+    const run = e.target.closest('.ex .run');
+    if (run) { const { matlabRun } = await import('./matlab-ui.js'); const c = chapters()[state.ch]; matlabRun({ text: run.closest('.ex').dataset.run, files: c ? c.files : {} }); return; }
+    const open = e.target.closest('.mfile .open');
+    if (open) { const { matlabRun } = await import('./matlab-ui.js'); const c = chapters()[state.ch], n = open.closest('.mfile').dataset.name; matlabRun({ files: c ? c.files : {}, open: n }); }
+  };
+  function highlight(q) {
+    const w = q.toLowerCase().split(/\s+/)[0], page = $('#hbpage');
+    const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT); let n;
+    while ((n = walker.nextNode())) { const i = n.nodeValue.toLowerCase().indexOf(w); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + w.length); const m = document.createElement('mark'); r.surroundContents(m); m.scrollIntoView({ block: 'center' }); return; } }
+  }
+
+  /* ---------- PDF handbooks (pdf.js from the CDN; a link to the file if it cannot load) ---------- */
+  async function showPdf(b) {
+    $('#hbtools').innerHTML = `<div class="hbpdfbar"><button type="button" id="hbzo" aria-label="Smaller">−</button><button type="button" id="hbzi" aria-label="Larger">+</button><span id="hbpn"></span><a class="hbpdf" href="${encodeURI(b.pdf)}" target="_blank" rel="noopener">Open PDF</a></div>`;
+    $('#hbtoc').innerHTML = '<p class="hbwait">Loading…</p>';
+    const page = $('#hbpage'); page.innerHTML = '<p class="hbwait">Loading the PDF viewer…</p>';
+    let lib;
+    try {
+      lib = await import(PDFJS + 'pdf.min.mjs');
+      try { const blob = new Blob([`import "${PDFJS}pdf.worker.min.mjs";`], { type: 'text/javascript' }); lib.GlobalWorkerOptions.workerPort = new Worker(URL.createObjectURL(blob), { type: 'module' }); }
+      catch (e) { lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; }
+    } catch (e) { page.innerHTML = `<p>The PDF viewer could not be loaded (it comes from cdnjs.cloudflare.com). <a href="${encodeURI(b.pdf)}" target="_blank" rel="noopener">Open ${esc(b.title)} as a PDF</a>.</p>`; $('#hbtoc').innerHTML = ''; return; }
+    let doc;
+    try { doc = await lib.getDocument(encodeURI(b.pdf)).promise; }
+    catch (e) { page.innerHTML = `<p>The handbook could not be opened: ${esc(e.message)}. <a href="${encodeURI(b.pdf)}" target="_blank" rel="noopener">Open it as a PDF</a>.</p>`; return; }
+    let zoom = state.pdfZoom || 1;
+    const outline = await doc.getOutline().catch(() => null);
+    const dest = async d => { try { const ref = typeof d === 'string' ? await doc.getDestination(d) : d; return (await doc.getPageIndex(ref[0])) + 1; } catch (e) { return null; } };
+    const items = [];
+    const walk = (list, depth) => { for (const it of list || []) { items.push({ title: it.title, dest: it.dest, depth }); if (depth < 1) walk(it.items, depth + 1); } };
+    walk(outline, 0);
+    $('#hbtoc').innerHTML = items.length ? items.map((it, k) => `<button type="button" class="hbch pdfo d${it.depth}" data-o="${k}">${esc(it.title)}</button>`).join('') : `<p class="hbwait">${doc.numPages} pages</p>`;
+    $('#hbtoc').onclick = async e => { const o = e.target.closest('[data-o]'); if (!o) return; const p = await dest(items[+o.dataset.o].dest); if (p) jump(p); };
+    const first = await doc.getPage(1), vp0 = first.getViewport({ scale: 1 });
+    function layout() {
+      const w = Math.min(900, page.clientWidth - 24) * zoom, h = w * vp0.height / vp0.width;
+      page.innerHTML = Array.from({ length: doc.numPages }, (_, k) => `<div class="pdfpg" data-p="${k + 1}" style="width:${w}px;height:${h}px"></div>`).join('');
+      const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) render(en.target); }), { root: page, rootMargin: '600px 0px' });
+      page.querySelectorAll('.pdfpg').forEach(d => io.observe(d));
+      const show = () => { const tops = [...page.querySelectorAll('.pdfpg')]; const cur = tops.find(d => d.offsetTop + d.offsetHeight / 2 > page.scrollTop) || tops[0]; $('#hbpn').textContent = `${cur.dataset.p} / ${doc.numPages}`; state.pdfPage[b.id] = +cur.dataset.p; save(); };
+      page.onscroll = show; jump(state.pdfPage[b.id] || 1); show();
+    }
+    async function render(div) {
+      if (div.dataset.done) return; div.dataset.done = '1';
+      const p = await doc.getPage(+div.dataset.p), scale = div.clientWidth / vp0.width * (window.devicePixelRatio || 1), vp = p.getViewport({ scale });
+      const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; div.appendChild(cv);
+      await p.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    }
+    function jump(n) { const d = page.querySelector(`.pdfpg[data-p="${n}"]`); if (d) page.scrollTop = d.offsetTop - 8; }
+    $('#hbzi').onclick = () => { zoom = Math.min(2.5, zoom * 1.2); state.pdfZoom = zoom; save(); layout(); };
+    $('#hbzo').onclick = () => { zoom = Math.max(0.5, zoom / 1.2); state.pdfZoom = zoom; save(); layout(); };
+    layout();
+  }
+  show();
+}

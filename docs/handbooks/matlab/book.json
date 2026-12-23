@@ -1,0 +1,9 @@
+{
+  "title": "Calculator+ MATLAB Handbook",
+  "subtitle": "A primer on MATLAB, graded problems from first steps to engineering projects, and a worked solution to every one, on the MATLAB tab of Calculator+.",
+  "parts": [
+    { "title": "A Primer", "chapters": ["01-getting-started.md", "02-vectors-matrices.md", "03-plotting.md", "04-scripts-functions.md", "05-control-flow.md", "06-numerical-methods.md", "07-calculator-extras.md"] },
+    { "title": "Problems", "chapters": ["p1-sample.md"] },
+    { "title": "Solutions", "chapters": ["s1-sample.md"] }
+  ]
+}

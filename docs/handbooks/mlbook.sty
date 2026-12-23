@@ -1,0 +1,58 @@
+% mlbook.sty — the MATLAB Handbook's additions to the MP-15 handbook design (mp15.sty).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mlbook}[2026/12/22 Calculator+ MATLAB Handbook]
+\RequirePackage{mp15}
+
+\definecolor{mlkw}{HTML}{1F5FB8}      % keywords
+\definecolor{mlcom}{HTML}{3C7A3C}     % comments
+\definecolor{mlstr}{HTML}{A6402A}     % strings
+\definecolor{mlscreen}{HTML}{FBFAF7}  % the command window
+\colorlet{grade1}{mpblue}\colorlet{grade2}{mpgold}\colorlet{grade3}{mpcoral}\colorlet{grade4}{mpink}
+
+\newfontfamily\mlfont{DejaVu Sans Mono}[Scale=0.80]
+\newcommand{\mlcode}[1]{{\mlfont\color{mpink}#1}}
+\newcommand{\mlkw}[1]{{\color{mlkw}\bfseries #1}}
+\newcommand{\mlcom}[1]{{\color{mlcom}\itshape #1}}
+\newcommand{\mlstr}[1]{{\color{mlstr}#1}}
+\newcommand{\prompt}{{\color{mpmute}>>\ }}
+
+% ---------- a session: what you type, and what MATLAB shows ----------
+\newenvironment{session}{%
+  \par\smallskip\small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.43\linewidth}@{\hspace{0.03\linewidth}}>{\raggedright\arraybackslash\columncolor{mlscreen}}p{0.52\linewidth}@{}}
+  \multicolumn{1}{@{}l}{\sffamily\footnotesize\color{mpmute}YOU TYPE} & \multicolumn{1}{l}{\sffamily\footnotesize\color{mpmute}MATLAB SHOWS}\\[-2pt]
+  \arrayrulecolor{mprule}\midrule\endhead}
+  {\arrayrulecolor{mprule}\bottomrule\end{longtable}\par\vspace{-0.6em}}
+\NewDocumentCommand{\srow}{m m o}{{\mlfont\prompt #1} & {\mlfont\IfValueT{#3}{\color{mpcoral}}#2}\\}
+
+% ---------- an .m file ----------
+\newtcolorbox{mfile}[1]{enhanced, breakable, colback=white, colframe=mprule, boxrule=0.6pt, arc=2pt,
+  left=4pt, right=6pt, top=4pt, bottom=4pt, fontupper=\mlfont\linespread{1.08}\selectfont,
+  title={\mlfont\bfseries #1}, coltitle=mpink, colbacktitle=mppaper, toptitle=1pt, bottomtitle=1pt}
+\newcommand{\mline}[2]{\makebox[2.2em][r]{\color{mpmute}\footnotesize #1}\hspace{0.9em}#2\par}
+\newenvironment{plaincode}{\par\smallskip\begingroup\mlfont\setlength{\parskip}{0pt}\noindent}{\par\endgroup\smallskip}
+
+% ---------- figures (PNG from render-figures.py; the reader draws them live) ----------
+\newcommand{\mlfigure}[1]{\par\smallskip\begin{center}\IfFileExists{matlab/figures/#1.png}
+  {\includegraphics[width=0.78\linewidth]{matlab/figures/#1.png}}
+  {\fcolorbox{mprule}{mppaper}{\parbox{0.6\linewidth}{\centering\small\sffamily\color{mpmute}\strut figure #1: run render-figures.py\strut}}}\end{center}\par}
+
+% ---------- grades ----------
+\newfontfamily\gradefont{DejaVu Sans}[Scale=0.8]
+\newcommand{\gradebadge}[1]{{\gradefont\color{grade#1}\ifcase#1\or ●\or ●●\or ●●●\or ★\fi}}
+\newcommand{\gradename}[1]{\ifcase#1\or Basic\or Standard\or Advanced\or Project\fi}
+
+% ---------- problems and solutions ----------
+\newenvironment{mlproblem}[4]{\par\bigskip
+  \begin{tcolorbox}[enhanced, breakable, colback=mppaper, colframe=mprule, boxrule=0.6pt, arc=2pt, left=9pt, right=9pt, top=6pt, bottom=6pt,
+    title={\sffamily\bfseries Problem #1\quad\gradebadge{#2}\ {\normalfont\footnotesize\color{grade#2}\gradename{#2}}\quad #3\hspace{1em plus 1fill}\normalfont\small\itshape #4},
+    coltitle=mpink, colbacktitle=mppaper, titlerule=0pt, attach boxed title to top left={yshift=-2pt}, boxed title style={boxrule=0pt, colback=mppaper}]}
+  {\end{tcolorbox}}
+\newenvironment{mlsolution}[3]{\par\bigskip
+  {\sffamily\bfseries\large\color{mpgold}Solution #1\quad\gradebadge{#2}\quad{\color{mpink}#3}}\par\nobreak
+  {\color{mprule}\rule{\linewidth}{0.5pt}}\par\nobreak}{\par}
+\newenvironment{steps}{\begin{enumerate}[label={\sffamily\bfseries\color{mpgold}\arabic*}, leftmargin=1.8em, itemsep=2pt]}{\end{enumerate}}
+
+% ---------- the function list ----------
+\newenvironment{fnlist}{\par\small\raggedright\sloppy}{\par}

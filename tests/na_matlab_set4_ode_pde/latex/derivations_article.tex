@@ -1,0 +1,354 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{minted}
+\usepackage{hyperref}
+\setminted[matlab]{fontsize=\footnotesize,breaklines=true,frame=lines,bgcolor=gray!6}
+
+\title{Numerical Analysis Set 4: ODEs, PDEs, FEM & Spectral Methods\\25 Applied MATLAB Problems & Derivations}
+\author{Dr.~Nanda}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+\section{I. Time-Dependent PDEs}
+
+
+\subsection{Problem 1: Crank-Nicolson for 1D Heat Equation}
+\noindent\textbf{Problem Statement.} Solve $u_t = \alpha u_{xx}$ on $[0, 1]$ with Dirichlet BCs using the unconditionally stable Crank-Nicolson scheme.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Averaging explicit and implicit Euler gives $(I - \frac{r}{2}D_2)u^{n+1} = (I + \frac{r}{2}D_2)u^n$, which is second-order in both time and space ($O(\Delta t^2 + \Delta x^2)$).
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p01\_crank\_nicolson.m}):
+\inputminted{matlab}{../matlab/s4_p01_crank_nicolson.m}
+\bigskip
+
+
+\subsection{Problem 2: Lax-Wendroff for 1D Advection}
+\noindent\textbf{Problem Statement.} Solve $u_t + c u_x = 0$ with periodic boundary conditions using the second-order Lax-Wendroff scheme.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Taylor expanding in time and replacing $u_t = -cu_x$, $u_{tt} = c^2 u_{xx}$ gives $u_i^{n+1} = u_i^n - \frac{\nu}{2}(u_{i+1}^n - u_{i-1}^n) + \frac{\nu^2}{2}(u_{i+1}^n - 2u_i^n + u_{i-1}^n)$ with CFL $\nu = c\Delta t/\Delta x \le 1$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p02\_lax\_wendroff.m}):
+\inputminted{matlab}{../matlab/s4_p02_lax_wendroff.m}
+\bigskip
+
+
+\subsection{Problem 3: Explicit Leapfrog for 1D Wave Equation}
+\noindent\textbf{Problem Statement.} Simulate a vibrating plucked string $u_{tt} = c^2 u_{xx}$ using the centered leapfrog scheme.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+$u_i^{n+1} = 2u_i^n - u_i^{n-1} + \nu^2(u_{i+1}^n - 2u_i^n + u_{i-1}^n)$ is stable for CFL $\nu = c\Delta t/\Delta x \le 1$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p03\_wave\_leapfrog.m}):
+\inputminted{matlab}{../matlab/s4_p03_wave_leapfrog.m}
+\bigskip
+
+
+\subsection{Problem 4: ADI Method for 2D Heat Equation}
+\noindent\textbf{Problem Statement.} Solve the 2D heat equation $u_t = u_{xx} + u_{yy}$ efficiently using Alternating Direction Implicit (ADI) splitting.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Each step splits into two tridiagonal sweeps—implicit in $x$, then implicit in $y$—retaining unconditional stability and $O(\Delta t^2 + h^2)$ accuracy.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p04\_adi\_2d.m}):
+\inputminted{matlab}{../matlab/s4_p04_adi_2d.m}
+\bigskip
+
+\section{II. Finite Elements \& Spectral Collocation}
+
+
+\subsection{Problem 5: 1D Finite Element Method (Linear Hat Elements)}
+\noindent\textbf{Problem Statement.} Solve $-u'' = 1$ on $[0, 1]$ with $u(0)=u(1)=0$ using 1D piecewise-linear finite elements.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The weak form $\int_0^1 u' v'\,dx = \int_0^1 f v\,dx$ produces a symmetric positive definite stiffness matrix $K_{ij} = \frac{1}{h}\mathrm{tridiag}(-1,2,-1)$ and load vector $F_i = h$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p05\_fem\_1d.m}):
+\inputminted{matlab}{../matlab/s4_p05_fem_1d.m}
+\bigskip
+
+
+\subsection{Problem 6: Chebyshev Differentiation Matrix}
+\noindent\textbf{Problem Statement.} Construct the $(N+1)\times(N+1)$ Chebyshev spectral differentiation matrix $D_N$ and test it on $u(x) = e^x\sin(5x)$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Differentiating the Lagrange interpolant at Chebyshev extrema $x_j = \cos(j\pi/N)$ produces a dense matrix achieving spectral accuracy for analytic functions.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p06\_cheb\_diff.m}):
+\inputminted{matlab}{../matlab/s4_p06_cheb_diff.m}
+\bigskip
+
+
+\subsection{Problem 7: Chebyshev Spectral BVP Solver}
+\noindent\textbf{Problem Statement.} Solve $u''(x) = e^{4x}$, $u(-1)=u(1)=0$ to machine precision using Chebyshev collocation.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Enforcing $(D_N^2 u)_j = f(x_j)$ at interior Chebyshev nodes yields an exponentially accurate solution with $N \approx 16$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p07\_cheb\_bvp.m}):
+\inputminted{matlab}{../matlab/s4_p07_cheb_bvp.m}
+\bigskip
+
+\section{III. Stiff, Chaotic \& Nonlinear ODEs}
+
+
+\subsection{Problem 8: Van der Pol Stiff Oscillator}
+\noindent\textbf{Problem Statement.} Compare step counts of `ode45` vs. `ode15s` on the stiff Van der Pol oscillator with $\mu = 500$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+For large $\mu$, $y'' - \mu(1-y^2)y' + y = 0$ exhibits slow manifolds separated by rapid relaxation jumps.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p08\_vanderpol\_stiff.m}):
+\inputminted{matlab}{../matlab/s4_p08_vanderpol_stiff.m}
+\bigskip
+
+
+\subsection{Problem 9: Lorenz Chaotic Attractor}
+\noindent\textbf{Problem Statement.} Integrate the Lorenz system $(\sigma=10, \rho=28, \beta=8/3)$ and demonstrate sensitive dependence on initial conditions.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Perturbing initial conditions by $10^{-8}$ leads to exponential divergence governed by the largest positive Lyapunov exponent.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p09\_lorenz.m}):
+\inputminted{matlab}{../matlab/s4_p09_lorenz.m}
+\bigskip
+
+
+\subsection{Problem 10: Lotka-Volterra Predator-Prey Conservation}
+\noindent\textbf{Problem Statement.} Integrate the Lotka-Volterra system and check conservation of its first integral $H(x,y) = \delta x - \gamma \ln x + \beta y - \alpha \ln y$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Separating variables in $\frac{dy}{dx}$ confirms $H(x,y) = \text{const}$ along exact trajectories.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p10\_lotka\_volterra.m}):
+\inputminted{matlab}{../matlab/s4_p10_lotka_volterra.m}
+\bigskip
+
+
+\subsection{Problem 11: Dormand-Prince Embedded RK Error Control}
+\noindent\textbf{Problem Statement.} Demonstrate how an embedded pair estimates local truncation error and adapts step size $h$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Comparing a 4th-order and 5th-order update from the same stages yields $e = \|y_{n+1} - \hat{y}_{n+1}\|$, guiding $h_{\mathrm{new}} = 0.9 h (\mathrm{tol}/e)^{1/5}$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p11\_adaptive\_rk.m}):
+\inputminted{matlab}{../matlab/s4_p11_adaptive_rk.m}
+\bigskip
+
+
+\subsection{Problem 12: Linear Shooting Method for 2nd-Order BVP}
+\noindent\textbf{Problem Statement.} Solve a linear boundary value problem by combining two initial-value solves via superposition.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+If $u_1$ solves the inhomogeneous IVP with $u_1(a)=\alpha, u_1'(a)=0$ and $u_2$ solves the homogeneous IVP with $u_2(a)=0, u_2'(a)=1$, then $u = u_1 + \frac{\beta - u_1(b)}{u_2(b)}u_2$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p12\_linear\_shooting.m}):
+\inputminted{matlab}{../matlab/s4_p12_linear_shooting.m}
+\bigskip
+
+\section{IV. Fast Elliptic \& Nonlinear PDEs}
+
+
+\subsection{Problem 13: Poisson 2D Solver via FFT (Fast Poisson)}
+\noindent\textbf{Problem Statement.} Solve $-\nabla^2 u = f$ on a periodic square in $O(N^2\log N)$ time using 2D FFT.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+In Fourier space, the Laplacian diagonalizes to multiplication by $(k_x^2 + k_y^2)$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p13\_fft\_poisson.m}):
+\inputminted{matlab}{../matlab/s4_p13_fft_poisson.m}
+\bigskip
+
+
+\subsection{Problem 14: Multigrid Two-Grid V-Cycle Concept}
+\noindent\textbf{Problem Statement.} Illustrate how weighted Jacobi smooths high-frequency errors on a fine grid before coarse-grid correction.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Weighted Jacobi ($\omega = 2/3$) damps high-frequency modes rapidly, leaving smooth low-frequency error that is accurately represented on the $2h$ grid.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p14\_twogrid\_smoother.m}):
+\inputminted{matlab}{../matlab/s4_p14_twogrid_smoother.m}
+\bigskip
+
+
+\subsection{Problem 15: Allen-Cahn Phase Separation}
+\noindent\textbf{Problem Statement.} Simulate the 1D Allen-Cahn reaction-diffusion equation $u_t = \varepsilon^2 u_{xx} + u - u^3$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The equation is the $L^2$ gradient flow of the Ginzburg--Landau free energy functional.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p15\_allen\_cahn.m}):
+\inputminted{matlab}{../matlab/s4_p15_allen_cahn.m}
+\bigskip
+
+
+\subsection{Problem 16: Gray-Scott Reaction-Diffusion (1D)}
+\noindent\textbf{Problem Statement.} Integrate a coupled activator-inhibitor reaction-diffusion system using `ode15s`.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Different diffusion coefficients $D_u \neq D_v$ drive Turing-like spatial pattern instabilities.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p16\_gray\_scott\_1d.m}):
+\inputminted{matlab}{../matlab/s4_p16_gray_scott_1d.m}
+\bigskip
+
+\section{V. Stability \& Analysis Scripts}
+
+
+\subsection{Problem 17: Implicit Euler Stability on Stiff Linear ODE}
+\noindent\textbf{Problem Statement.} Verify unconditional A-stability of backward Euler on $y' = -1000y$ with large step $h = 0.1$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The amplification factor $R(z) = \frac{1}{1-z}$ satisfies $|R(z)| \le 1$ for all $\mathrm{Re}(z) \le 0$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p17\_implicit\_euler.m}):
+\inputminted{matlab}{../matlab/s4_p17_implicit_euler.m}
+\bigskip
+
+
+\subsection{Problem 18: Trapezoidal Rule (Crank-Nicolson) ODE Oscillations}
+\noindent\textbf{Problem Statement.} Observe non-decaying sign-alternating oscillations of the trapezoidal rule on a very stiff ODE.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Since $R(z) = \frac{1+z/2}{1-z/2} \to -1$ as $z \to -\infty$, the method is A-stable but not L-stable.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p18\_trap\_oscillations.m}):
+\inputminted{matlab}{../matlab/s4_p18_trap_oscillations.m}
+\bigskip
+
+
+\subsection{Problem 19: CFL Condition Numerical Experiment}
+\noindent\textbf{Problem Statement.} Compare explicit Euler heat equation evolution at $r = 0.48$ (stable) versus $r = 0.52$ (unstable).
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Von Neumann stability requires $r = \alpha\Delta t / \Delta x^2 \le 1/2$ for the 1D explicit heat equation.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p19\_cfl\_heat.m}):
+\inputminted{matlab}{../matlab/s4_p19_cfl_heat.m}
+\bigskip
+
+
+\subsection{Problem 20: Nonlinear Schrödinger (Split-Step Fourier)}
+\noindent\textbf{Problem Statement.} Simulate the cubic NLS equation $i\psi_t + \psi_{xx} + 2|\psi|^2\psi = 0$ using Strang split-step Fourier integration.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Splitting the linear dispersion (exact in Fourier space) and nonlinear phase rotation (exact in physical space) conserves the $L^2$ norm to machine precision.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p20\_nls\_splitstep.m}):
+\inputminted{matlab}{../matlab/s4_p20_nls_splitstep.m}
+\bigskip
+
+
+\subsection{Problem 21: Black-Scholes PDE via Finite Differences}
+\noindent\textbf{Problem Statement.} Price a European call option by solving the Black-Scholes PDE backward in time with implicit Euler.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+Discretizing $V_\tau = \frac{1}{2}\sigma^2 S^2 V_{SS} + r S V_S - r V$ on a spatial stock-price grid yields a tridiagonal system at each time step.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p21\_black\_scholes\_fd.m}):
+\inputminted{matlab}{../matlab/s4_p21_black_scholes_fd.m}
+\bigskip
+
+
+\subsection{Problem 22: Poiseuille Flow in a Duct (2D Poisson)}
+\noindent\textbf{Problem Statement.} Compute steady laminar velocity $u(x,y)$ satisfying $-\nabla^2 u = 1$ in a square duct.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The 5-point discrete Laplacian gives a sparse SPD system solved directly with backslash.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p22\_duct\_poisson.m}):
+\inputminted{matlab}{../matlab/s4_p22_duct_poisson.m}
+\bigskip
+
+
+\subsection{Problem 23: Helmholtz Equation with Fixed Wavenumber}
+\noindent\textbf{Problem Statement.} Solve the 1D Helmholtz equation $-u'' - k^2 u = f$ with Dirichlet BCs for $k = 10$.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+For large $k$, the operator becomes indefinite and requires fine resolution ($kh \ll 1$) to avoid pollution error.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p23\_helmholtz\_1d.m}):
+\inputminted{matlab}{../matlab/s4_p23_helmholtz_1d.m}
+\bigskip
+
+
+\subsection{Problem 24: Discrete Sine Transform (DST) Poisson Solver}
+\noindent\textbf{Problem Statement.} Solve the 1D Dirichlet Poisson problem using the fast eigenbasis of the discrete Laplacian.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+The eigenvectors of the $N\times N$ tridiagonal Laplacian are $v_{j,k} = \sin\left(\frac{jk\pi}{N+1}\right)$ with eigenvalues $4\sin^2\left(\frac{k\pi}{2(N+1)}\right)$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p24\_dst\_poisson.m}):
+\inputminted{matlab}{../matlab/s4_p24_dst_poisson.m}
+\bigskip
+
+
+\subsection{Problem 25: Grid Convergence Study (Richardson Extrapolation)}
+\noindent\textbf{Problem Statement.} Estimate the numerical convergence order $p$ of a second-order finite-difference scheme from three nested grids.
+
+\medskip
+\noindent\textbf{Mathematical Derivation.}
+For $u_h = u + C h^p$, the observed order is $p \approx \log_2\left(\frac{|u_{4h}-u_{2h}|}{|u_{2h}-u_h|}\right)$.
+
+\medskip
+\noindent\textbf{MATLAB Implementation} (\texttt{s4\_p25\_richardson\_order.m}):
+\inputminted{matlab}{../matlab/s4_p25_richardson_order.m}
+\bigskip
+
+\end{document}

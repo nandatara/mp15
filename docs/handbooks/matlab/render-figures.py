@@ -1,0 +1,28 @@
+"""Renders the handbook's figures (figures.json, written by build.mjs) to figures/*.png for the PDF,
+with the same drawing code as the MATLAB tab (js/ui/mlfigure.js). Needs Python with Playwright:
+    pip install playwright && playwright install chromium
+    python docs/handbooks/matlab/render-figures.py          (from the repository root)"""
+import json, os, threading, http.server, functools, base64
+from playwright.sync_api import sync_playwright
+
+here = os.path.dirname(os.path.abspath(__file__)); root = os.path.abspath(os.path.join(here, '..', '..', '..'))
+figs = json.load(open(os.path.join(here, 'figures.json')))
+os.makedirs(os.path.join(here, 'figures'), exist_ok=True)
+todo = [k for k in figs if not os.path.exists(os.path.join(here, 'figures', k + '.png')) or os.environ.get('ALL')]
+if not todo: print('all figures are up to date'); raise SystemExit
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+handler = functools.partial(Quiet, directory=root)
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler); threading.Thread(target=srv.serve_forever, daemon=True).start()
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(device_scale_factor=2)
+    pg.goto(f'http://127.0.0.1:{srv.server_port}/docs/handbooks/matlab/render.html')
+    for k in todo:
+        data = pg.evaluate("""async ([f]) => {
+            const { drawFigure } = await import('/js/ui/mlfigure.js');
+            const fig = { ...f, axes: new Map(f.axes) }, cv = document.getElementById('cv');
+            drawFigure(cv, fig, 900); return cv.toDataURL('image/png'); }""", [figs[k]])
+        open(os.path.join(here, 'figures', k + '.png'), 'wb').write(base64.b64decode(data.split(',')[1]))
+        print('rendered', k)
+    b.close()
+srv.shutdown()

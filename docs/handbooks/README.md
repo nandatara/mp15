@@ -19,3 +19,28 @@ Latin Modern come with TeX Live).
 - `mp15.sty` is the page design: key caps (gold f, blue g, coral h, tab keys), the LCD display box,
   the keystroke tables and the note boxes.
 - `owners/` has one file per section; `figures/` the screenshots.
+
+## The MATLAB Handbook
+
+`matlab.tex` is the **Calculator+ MATLAB Handbook**: a primer, graded problems and their solutions. Build with
+
+```
+npm run handbook:matlab
+```
+
+which runs `matlab/build.mjs` and then `latexmk -xelatex matlab.tex`.
+
+- The chapters are plain text in `matlab/chapters/*.md`, listed in `matlab/book.json` (three parts: Primer,
+  Problems, Solutions). The format is described at the top of `build.mjs`: `#` headings, paragraphs with
+  `` `code` `` and `$math$`, ```` ```matlab ```` examples, ```` ```matlab-file name.m ```` listings, and
+  `:::note`, `:::math`, `:::steps`, `:::problem id=… grade=1–4 title="…" source="…"` and `:::solution of=…` boxes.
+- `build.mjs` runs every example on the MATLAB engine (`js/matlab`) and stops if one fails or its output
+  differs from a `%=>` line. It writes `generated/matlab-book.tex` for the PDF, `js/manuals/matlab-handbook.js`
+  for the **Handbooks** tab of the app, and `matlab/figures.json`.
+- `matlab/render-figures.py` draws the figures to `matlab/figures/*.png` for the PDF with the tab's own drawing
+  code (Python and Playwright). The PNGs are committed, so the PDF builds without it; run it after adding plots.
+- `mlbook.sty` adds the handbook's elements (sessions, listings, grade badges, problem and solution boxes) to
+  the design in `mp15.sty`.
+
+The **Handbooks** tab reads this handbook with ▶ Run and Open in MATLAB buttons, and shows the PDF handbooks
+with pdf.js.
