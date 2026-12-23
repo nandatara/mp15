@@ -7,6 +7,7 @@ import { sys } from '../apl/fn.js';
 import { loadScript } from '../apl/workspace.js';
 import { SUTRAS } from '../sanskrit/sutras.js';
 import { devaToSlp, devaToIast, fold } from '../sanskrit/translit.js';
+import { lookup, skdUrl } from '../sanskrit/kosha.js';
 
 const FILES = ['Varna', 'Rules', 'Sandhi', 'Hal', 'Subanta', 'Dhatu', 'Tinanta', 'Web'];
 const CASES = [['प्रथमा', 'Nominative'], ['द्वितीया', 'Accusative'], ['तृतीया', 'Instrumental'], ['चतुर्थी', 'Dative'],
@@ -82,6 +83,35 @@ function call(expr) {
   } finally { sys.IO = io; sys.ML = ml; }
 }
 
+/* ---------- links from outside: #skt/decl/stem/GENDER[/form] and #skt/conj/root-or-ref/lakāra/pada[/form] ---------- */
+let pendingForm = '';
+/** read such a hash into the tab's state; true when it was one (the caller then shows the Sanskrit tab) */
+export function sanskritRoute(hash) {
+  const m = /^#skt\/(decl|conj)\/(.+)$/.exec(hash || ''); if (!m) return false;
+  const p = m[2].split('/').map(x => decodeURIComponent(x).replace(/[^A-Za-z0-9.~']/g, ''));
+  if (m[1] === 'decl') {
+    if (!p[0]) return false;
+    st.view = 'subanta'; st.stem = p[0]; if (['PUMS', 'STRI', 'NAPUMSAKA'].includes(p[1])) st.gender = p[1]; pendingForm = p[2] || '';
+  } else {
+    if (!p[0]) return false;
+    st.view = 'tinanta'; st.root = p[0];
+    if (LAKARAS.some(l => l[0] === p[1])) st.lak = p[1];
+    st.pada = ['P', 'A'].includes(p[2]) ? p[2] : ''; pendingForm = p[3] || '';
+  }
+  keep(); return true;
+}
+
+/* ---------- the meaning, from the Sanskrit Dictionary ---------- */
+function meaning(box, slp) {
+  if (!box) return;
+  box.innerHTML = `<span class="kosha-wait">Looking up ${esc(slp)} in the Sanskrit Dictionary…</span>`;
+  lookup(slp).then(r => {
+    if (box.dataset.for !== slp) return;
+    if (!r) { box.innerHTML = `Not a headword in the Sanskrit Dictionary. <a href="${skdUrl(slp)}" target="_blank" rel="noopener">Search there ↗</a>`; return; }
+    box.innerHTML = `${r.gloss ? `<b>${esc(r.gloss.name)}:</b> ${esc(r.gloss.text)} ` : ''}<a href="${r.url}" target="_blank" rel="noopener">All ${r.dicts} dictionar${r.dicts === 1 ? 'y' : 'ies'} ↗</a>`;
+  }).catch(() => { if (box.dataset.for === slp) box.innerHTML = `The Sanskrit Dictionary could not be reached. <a href="${skdUrl(slp)}" target="_blank" rel="noopener">Open it ↗</a>`; });
+}
+
 const VIEWS = [['subanta', 'शब्दरूपाणि', 'Declension'], ['tinanta', 'धातुरूपाणि', 'Conjugation'], ['dhatu', 'धातुपाठः', 'Roots'], ['sutra', 'अष्टाध्यायी', 'Sūtras']];
 
 export function mountSanskrit(root) {
@@ -116,7 +146,7 @@ export function mountSanskrit(root) {
   });
   function cards(title, forms) {
     return `<h2>${title}</h2>` + forms.map(([slp, deva, steps]) => `
-      <section class="derivation"><h3>${esc(deva)} <small>${esc(slp)}</small></h3>
+      <section class="derivation"><h3>${esc(deva)} <small>${esc(slp)}</small> <a class="kosha-link" href="${skdUrl(slp)}" target="_blank" rel="noopener" title="Open this form in the Sanskrit Dictionary">dictionary ↗</a></h3>
         ${steps.map(([id, t]) => `<p>${esc(t)}${id ? `<strong> — ${rule(id)}</strong>` : ''}</p>`).join('')}
       </section>`).join('');
   }
@@ -131,6 +161,12 @@ export function mountSanskrit(root) {
       panel.innerHTML = cards(label(+b.dataset.r, +b.dataset.c), data[+b.dataset.r][+b.dataset.c]);
       panel.hidden = false;
     };
+    if (pendingForm) {                                  // opened from a link with a form: select its cell
+      const f = pendingForm; pendingForm = '';
+      for (let r = 0; r < data.length; r++) for (let c = 0; c < data[r].length; c++) {
+        if (data[r][c].some(x => x[0] === f)) { const b = table.querySelector(`.form-cell[data-r="${r}"][data-c="${c}"]`); if (b) { b.click(); b.scrollIntoView({ block: 'center' }); return; } }
+      }
+    }
   }
 
   /* ---------- śabdarūpāṇi ---------- */
@@ -144,7 +180,7 @@ export function mountSanskrit(root) {
         <button id="loadStem" type="button">Load</button>
         <p class="hint">SLP1: <code>A</code> ā, <code>I</code> ī, <code>f</code> ṛ, <code>R</code> ṇ, <code>z</code> ṣ, <code>S</code> ś, <code>K</code> kh … Try <code>rAjan</code>, <code>mati</code>, <code>nadI</code>, <code>pitf</code>, <code>vAc</code>, <code>manas</code>, <code>tad</code>, <code>asmad</code>.</p>
       </section>
-      <section class="declension"><h2 id="stemTitle"></h2><div id="declensionTable"></div></section>
+      <section class="declension"><h2 id="stemTitle"></h2><p class="kosha" id="kosha"></p><div id="declensionTable"></div></section>
       <section id="derivationPanel" hidden></section>`;
     $('#genderSelect').value = st.gender;
     const go = () => {
@@ -153,6 +189,7 @@ export function mountSanskrit(root) {
       try {
         const [deva, P] = call(`Web.Decl ${q(st.stem)} ${q(st.gender)}`);
         $('#stemTitle').textContent = deva;
+        $('#kosha').dataset.for = st.stem; meaning($('#kosha'), st.stem);
         $('#declensionTable').innerHTML = `<table class="declension-table"><thead><tr><th>Case</th>${NUM_EN.map((n, i) => `<th>${NUM[i]}<br><small>${n}</small></th>`).join('')}</tr></thead><tbody>` +
           P.map((row, r) => `<tr><th>${CASES[r][0]}<small>${CASES[r][1]}</small></th>${row.map((f, c) => `<td>${cellHTML(f, r, c)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
         wireCells($('#declensionTable'), P, (r, c) => `${CASES[r][0]} ${NUM[c]} · ${CASE_IDS[r]} ${NUM_EN[c].toLowerCase()}`);
@@ -174,7 +211,7 @@ export function mountSanskrit(root) {
         <button id="loadRoot" type="button">Conjugate</button>
         <p class="hint">A name such as <code>BU</code>, <code>gam</code>, <code>kf</code>, <code>dfS</code>, or a Dhātupāṭha reference such as <code>2.60</code> (as), <code>3.1</code> (hu), <code>9.1</code> (krī). Several roots can share a name; the reference picks one. Browse them under धातुपाठः.</p>
       </section>
-      <section class="declension"><h2 id="stemTitle"></h2><p class="meta" id="rootMeta"></p><div id="declensionTable"></div></section>
+      <section class="declension"><h2 id="stemTitle"></h2><p class="meta" id="rootMeta"></p><p class="kosha" id="kosha"></p><div id="declensionTable"></div></section>
       <section id="derivationPanel" hidden></section>`;
     $('#lakSelect').value = st.lak; $('#padaSelect').value = st.pada;
     const go = () => {
@@ -184,6 +221,7 @@ export function mountSanskrit(root) {
       try {
         const [[ref, rt, upa, gana, dp, pada, artha], P] = call(`Web.Conj ${q(st.root)} ${q(st.lak)} ${q(st.pada)}`);
         $('#stemTitle').textContent = `${txt(upa)} · ${lk[1]}`;
+        if ($('#kosha').dataset.for !== txt(rt)) { $('#kosha').dataset.for = txt(rt); meaning($('#kosha'), txt(rt)); }
         $('#rootMeta').textContent = [ref, txt(rt), `gaṇa ${gana}`, txt(artha), `${PADA[txt(dp)] || txt(dp)}; shown: ${PADA[txt(pada)]}`, st.lak === 'lew' ? 'chandas (Vedic)' : ''].filter(Boolean).join(' · ');
         const empty = P.every(r => r.every(c => !c.length));
         $('#declensionTable').innerHTML = empty ? `<p class="none">No forms: leṭ is made for the thematic gaṇas (1, 4, 6, 10) only.</p>` :

@@ -12,7 +12,7 @@ import { mountSymbolic } from './symbolic-ui.js';
 import { mountGraph } from './graph-ui.js';
 import { mountLibrary } from './library-ui.js';
 import { mountApl } from './apl-ui.js';
-import { mountSanskrit } from './sanskrit-ui.js';
+import { mountSanskrit, sanskritRoute } from './sanskrit-ui.js';
 import { mountMatlab } from './matlab-ui.js';
 import { mountHandbooks } from './handbook-ui.js';
 import { isCx, MATS } from '../core/state.js';
@@ -60,6 +60,9 @@ export function start() {
   /* extension keypad */
   let tab = 'stat';
   try { tab = localStorage.getItem('mp15-tab') || 'stat'; } catch (e) {}
+  // a link such as #skt/decl/rAma/PUMS/rAmeRa (from the Sanskrit Dictionary) opens the Sanskrit tab at that table
+  if (sanskritRoute(location.hash)) tab = 'skt';
+  window.addEventListener('hashchange', () => { if (sanskritRoute(location.hash)) { tab = 'skt'; renderPad(); $('#pad').scrollIntoView({ block: 'start' }); } });
   function renderPad() {
     $('#padtabs').innerHTML = PADS.map(p => `<button class="tab" role="tab" data-tab="${p.id}" aria-selected="${p.id === tab}">${p.title}</button>`).join('');
     const pad = PADS.find(p => p.id === tab) || PADS[0];
@@ -76,6 +79,7 @@ export function start() {
         `<button class="pk" data-id="p:${pad.id}.${k.id}" title="${k.hint}"><b>${k.label}</b><small>${k.hint}</small></button>`).join('')}</div></div>`).join('');
   }
   renderPad();
+  if (tab === 'skt' && /^#skt\//.test(location.hash)) setTimeout(() => $('#pad').scrollIntoView({ block: 'start' }), 0);
   window.addEventListener('mp15-tab', e => { tab = e.detail; try { localStorage.setItem('mp15-tab', tab); } catch (e2) { /* ignore */ } renderPad(); });
   $('#padtabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.tab; try { localStorage.setItem('mp15-tab', tab); } catch (e2) {} renderPad(); });
   $('#pad').addEventListener('click', e => { const b = e.target.closest('.pk'); if (b && b.dataset.id) key(b.dataset.id); });

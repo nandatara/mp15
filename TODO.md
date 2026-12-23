@@ -1,6 +1,6 @@
 # Calculator+ — TODO for next time
 
-Status on 23 December 2026: phases 1–11j done, 183 tests passing. The MATLAB Handbook is complete: a seven-section primer and four problem sets (106 graded problems with solutions), 297 pages, in the Handbooks tab and as a PDF. The two MP-15 handbooks are rebuilt and current, with full bookmarks, and the Handbooks tab reads them with a table of contents, page box and text search.
+Status on 23 December 2026: phases 1–11k done, 183 tests passing. The Sanskrit tab and the Sanskrit Dictionary are linked both ways (11k). The MATLAB Handbook is complete: a seven-section primer and four problem sets (106 graded problems with solutions), 297 pages, in the Handbooks tab and as a PDF. The two MP-15 handbooks are rebuilt and current, with full bookmarks, and the Handbooks tab reads them with a table of contents, page box and text search.
 The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātupāṭha browser, and the Aṣṭādhyāyī with page images and commentaries.
 
 ## Waiting for your input
