@@ -29,7 +29,12 @@
         "p10-orthogonal.md",
         "p11-iterative.md",
         "p12-eigen.md",
-        "p13-applications.md"
+        "p13-applications.md",
+        "p14-optimization.md",
+        "p15-transforms.md",
+        "p16-stochastic.md",
+        "p17-estimation.md",
+        "p18-statistics.md"
       ]
     },
     {
@@ -47,7 +52,12 @@
         "s10-orthogonal.md",
         "s11-iterative.md",
         "s12-eigen.md",
-        "s13-applications.md"
+        "s13-applications.md",
+        "s14-optimization.md",
+        "s15-transforms.md",
+        "s16-stochastic.md",
+        "s17-estimation.md",
+        "s18-statistics.md"
       ]
     }
   ]

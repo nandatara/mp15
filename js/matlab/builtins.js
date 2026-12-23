@@ -2,6 +2,7 @@
 import { Mat, Cell, Handle, Struct, MError, num, bool, str, empty, cplx, rowVec, colVec, isStr, toStr, rowsOfStr, scalar, copyMat, dropIm, displayLines, handleText, className, fmt, scalarText } from './value.js';
 import * as O from './ops.js';
 import { installNumerics, svdValues } from './numerics.js';
+import { installOptim } from './optim.js';
 
 const B = {};
 export const BUILTINS = B;
@@ -529,7 +530,13 @@ B.polyfit = args => {
   const V = new Mat(x.n, n + 1); for (let i = 0; i < x.n; i++) for (let j = 0; j <= n; j++) V.re[i + j * x.n] = x.re[i] ** (n - j);
   return O.transpose(O.mldivide(V, colVec(Array.from(y.re))));
 };
-B.conv = args => { const a = N(args[0], 'conv').re, b = N(args[1], 'conv').re; const r = new Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => { r[i + j] += x * y; })); return args[0].c === 1 && args[0].r > 1 ? colVec(r) : rowVec(r); };
+B.conv = args => {
+  const a = N(args[0], 'conv').re, b = N(args[1], 'conv').re; let r = new Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => { r[i + j] += x * y; }));
+  const shape = args.length > 2 && isStr(args[2]) ? toStr(args[2]).toLowerCase() : 'full';
+  if (shape === 'same') { const st = Math.floor(b.length / 2); r = r.slice(st, st + a.length); }
+  else if (shape === 'valid') r = a.length >= b.length ? r.slice(b.length - 1, a.length) : [];
+  return args[0].c === 1 && args[0].r > 1 ? colVec(r) : rowVec(r);
+};
 B.deconv = (args, nout) => {
   const b = Array.from(N(args[0], 'deconv').re), a = N(args[1], 'deconv').re; const nq = b.length - a.length + 1;
   if (nq < 1) return nout > 1 ? [num(0), rowVec(b)] : num(0);
@@ -618,15 +625,18 @@ B.pchip = args => {
   const P = pchip(x, y), X = N(args[2], 'pchip'), R = new Mat(X.r, X.c); for (let k = 0; k < X.n; k++) R.re[k] = P.eval(X.re[k]); return R;
 };
 /* ---------- functions of functions ---------- */
-const f1 = async (ctx, f, x, extra = []) => { const r = await ctx.call(f, [num(x), ...extra], 1); return scalar(r[0], 'function value'); };
+const f1g = async (ctx, f, x, extra = []) => { const r = await ctx.call(f, [num(x), ...extra], 1); return scalar(r[0], 'function value'); };
 B.feval = async (args, nout, ctx) => ctx.call(args[0], args.slice(1), nout);
+const f1 = f1g;
 B.fzero = async (args, nout, ctx) => {
+  let nfev = 0, nit = 0; const f1 = async (c, g, x, e) => { nfev++; return f1g(c, g, x, e); };
+  const done = (x, fx) => { if (nout <= 1) return num(x); const o = new Struct(); o.f.set('intervaliterations', num(0)); o.f.set('iterations', num(nit)); o.f.set('funcCount', num(nfev)); o.f.set('algorithm', str('bisection, interpolation')); o.f.set('message', str('Zero found in the interval')); return [num(x), num(fx), num(1), o].slice(0, nout); };
   const f = args[0], x0 = N(args[1], 'fzero'), extra = args.slice(3);
   let a, b, fa, fb;
   if (x0.n >= 2) { a = x0.re[0]; b = x0.re[1]; fa = await f1(ctx, f, a, extra); fb = await f1(ctx, f, b, extra); if (fa * fb > 0) throw new MError('The function values at the interval endpoints must differ in sign.'); }
   else {
     a = b = x0.re[0]; fa = fb = await f1(ctx, f, a, extra);
-    if (fa === 0) return nout > 1 ? [num(a), num(0)] : num(a);
+    if (fa === 0) return done(a, 0);
     let dx = a ? a / 50 : 1 / 50;
     while (fa * fb > 0) { dx *= Math.SQRT2; a = x0.re[0] - dx; b = x0.re[0] + dx; fa = await f1(ctx, f, a, extra); if (fa * fb <= 0) { b = x0.re[0]; break; } fb = await f1(ctx, f, b, extra); if (!Number.isFinite(fa) || !Number.isFinite(fb) || dx > 1e300) throw new MError('fzero: could not find an interval with a sign change.'); }
   }
@@ -643,9 +653,9 @@ B.fzero = async (args, nout, ctx) => {
       if (p > 0) q = -q; else p = -p;
       if (2 * p < Math.min(3 * m * q - Math.abs(tol * q), Math.abs(e * q))) { e = d; d = p / q; } else { d = m; e = m; }
     } else { d = m; e = m; }
-    a = b; fa = fb; b += Math.abs(d) > tol ? d : m > 0 ? tol : -tol; fb = await f1(ctx, f, b, extra);
+    a = b; fa = fb; b += Math.abs(d) > tol ? d : m > 0 ? tol : -tol; fb = await f1(ctx, f, b, extra); nit++;
   }
-  return nout > 1 ? [num(b), num(fb)] : num(b);
+  return done(b, fb);
 };
 B.fminbnd = async (args, nout, ctx) => {
   const f = args[0]; let a = S(args[1], 'fminbnd'), b = S(args[2], 'fminbnd'); const extra = args.slice(4);
@@ -1040,7 +1050,11 @@ function plotArgs(args, I, opts = {}) {
       k += 2;                                                                                 // another option (MarkerEdgeColor, LineJoin …): skip its value
     }
     const cols = M => { if (M.r === 1 || M.c === 1) return [Array.from(M.re)]; const out = []; for (let j = 0; j < M.c; j++) out.push(Array.from(M.re.slice(j * M.r, (j + 1) * M.r))); return out; };
-    const ys = cols(N(y, 'plot')); const xs = x ? cols(N(x, 'plot')) : [ys[0].map((_, i) => i + 1)];
+    const rows = M => { const out = []; for (let i = 0; i < M.r; i++) { const r = []; for (let j = 0; j < M.c; j++) r.push(M.re[i + j * M.r]); out.push(r); } return out; };
+    const Y = N(y, 'plot'), Xm = x ? N(x, 'plot') : null;
+    // a vector x with a matrix y: plot the rows of y if they (and not the columns) match the length of x
+    const byRows = Xm && (Xm.r === 1 || Xm.c === 1) && Y.r > 1 && Y.c > 1 && Y.r !== Xm.n && Y.c === Xm.n;
+    const ys = byRows ? rows(Y) : cols(Y); const xs = Xm ? cols(Xm) : [ys[0].map((_, i) => i + 1)];
     ys.forEach((yy, i) => {
       const st = parseStyle(style);
       ax.series.push({ x: xs[Math.min(i, xs.length - 1)], y: yy, color: color || st.color || COLORS[ax.series.length % COLORS.length], line: st.line, marker: st.marker, width, kind: opts.kind, name: names });
@@ -1056,6 +1070,22 @@ B.loglog = (args, n, ctx) => plotArgs(args, ctx.I, { x: true, y: true });
 B.stem = (args, n, ctx) => plotArgs([...args.filter(a => !isStr(a)), str('o')], ctx.I, { kind: 'stem' });
 B.stairs = (args, n, ctx) => plotArgs(args, ctx.I, { kind: 'stairs' });
 B.bar = (args, n, ctx) => plotArgs(args, ctx.I, { kind: 'bar' });
+B.histogram = B.hist = (args, n, ctx) => {
+  const X = N(args[0], 'histogram'), xs = Array.from(X.re).filter(v => Number.isFinite(v));
+  let nb = args.length > 1 && args[1].type === 'num' && args[1].n === 1 ? args[1].re[0] : 0, edges = null, norm = 'count';
+  if (args.length > 1 && args[1].type === 'num' && args[1].n > 1) edges = Array.from(args[1].re);
+  for (let k = 1; k + 1 < args.length; k++) if (isStr(args[k]) && toStr(args[k]).toLowerCase() === 'normalization') norm = toStr(args[k + 1]).toLowerCase();
+  if (!edges) {
+    const lo = Math.min(...xs), hi = Math.max(...xs);
+    if (!nb) nb = Math.max(1, Math.min(100, Math.ceil(2 * Math.cbrt(xs.length))));
+    const w = (hi - lo) / nb || 1; edges = []; for (let k = 0; k <= nb; k++) edges.push(lo + k * w);
+  }
+  const m = edges.length - 1, cnt = new Array(m).fill(0);
+  for (const v of xs) { if (v < edges[0] || v > edges[m]) continue; let j = edges.findIndex((e, i) => i < m && v < edges[i + 1]); if (j < 0) j = m - 1; cnt[j]++; }
+  const ctr = cnt.map((_, i) => (edges[i] + edges[i + 1]) / 2);
+  const val = cnt.map((c, i) => (norm === 'pdf' ? c / (xs.length * (edges[i + 1] - edges[i])) : norm === 'probability' ? c / xs.length : c));
+  plotArgs([rowVec(ctr), rowVec(val)], ctx.I, { kind: 'bar' });
+};
 B.area = B.plot;
 B.scatter = (args, n, ctx) => plotArgs([args[0], args[1], str('o')], ctx.I);
 B.errorbar = (args, n, ctx) => plotArgs(args.slice(0, 2), ctx.I);
@@ -1347,3 +1377,4 @@ for (const name of ['sum', 'prod', 'mean', 'median', 'max', 'min', 'any', 'all',
 }
 
 installNumerics(B, { plot: (args, I) => plotArgs(args, I), labels: (I, x, y) => { const ax = curAx(I); ax.xlabel = x; ax.ylabel = y; redraw(I); } });
+installOptim(B);

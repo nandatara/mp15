@@ -997,7 +997,8 @@ export function installNumerics(B, G) {
       }
     }
     const ib = Fv.indexOf(Math.min(...Fv)), X = Object.assign(new Mat(x0.r, x0.c), { re: Float64Array.from(P[ib]) });
-    return [X, num(Fv[ib]), num(it < maxit && nf < maxf ? 1 : 0)].slice(0, Math.max(1, nout));
+    const o = new Struct(); o.f.set('iterations', num(it)); o.f.set('funcCount', num(nf)); o.f.set('algorithm', str('Nelder-Mead simplex direct search')); o.f.set('message', str(it < maxit && nf < maxf ? 'Optimization terminated: the current x satisfies the termination criteria.' : 'Exiting: Maximum number of iterations or function evaluations exceeded.'));
+    return [X, num(Fv[ib]), num(it < maxit && nf < maxf ? 1 : 0), o].slice(0, Math.max(1, nout));
   };
 
   /* ---- signal processing ---- */
