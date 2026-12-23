@@ -24,6 +24,23 @@ export function make(r, c, ds) {
 }
 export function scalar(t) { return make(1, 1, [fromText(t)]); }
 export function toMP(A) { if (A.im) throw new MError('Complex values are not supported in multiprecision mode.'); return make(A.r, A.c, at(() => decs(A).map(d => (d === null ? null : d.toSD(state.digits || 32))))); }
+/** a double as the number it most likely stands for, as MATLAB's vpa does: p/q, p/q·π, e, √n; otherwise its shortest decimal */
+function recognize(x) {
+  if (!Number.isFinite(x) || x === 0) return dec(x);
+  if (Number.isInteger(x)) return dec(x);
+  for (let q = 2; q <= 100; q++) { const p = Math.round(x * q); if (Math.abs(p) <= 1e6 && p / q === x) { const t = dec(x); return t.toString().length <= 8 ? t : new D(p).div(q); } }   // p/q, unless it is a short decimal like 0.25
+  for (let q = 1; q <= 12; q++) { const p = Math.round(x * q / Math.PI); if (p !== 0 && Math.abs(p) <= 100 && p * Math.PI / q === x) return D.acos(-1).times(p).div(q); }
+  if (Math.abs(x) === Math.E) return new D(1).exp().times(Math.sign(x));
+  for (let n = 2; n <= 200; n++) { if (Number.isInteger(Math.sqrt(n))) continue; if (Math.sqrt(n) === Math.abs(x)) return new D(n).sqrt().times(Math.sign(x)); }
+  return dec(x);
+}
+/** vpa: decimal values to `digits` significant digits, recognizing π, e and square roots */
+export function vpa(A, digits) {
+  if (A.im) throw new MError('Complex values are not supported in multiprecision mode.');
+  const old = state.digits; state.digits = digits;
+  try { const M = make(A.r, A.c, at(() => (A.mp || Array.from(A.re, x => (Number.isFinite(x) ? recognize(x) : null))).map(d => (d === null ? null : d.toSD(digits))))); M.mpd = digits; return M; }
+  finally { state.digits = old; }
+}
 
 const BIN = {
   '+': (a, b) => a.plus(b), '-': (a, b) => a.minus(b), '.*': (a, b) => a.times(b), './': (a, b) => a.div(b), '.\\': (a, b) => b.div(a),
@@ -122,11 +139,11 @@ export function range(a, s, b) {
 }
 export const pi = () => at(() => make(1, 1, [D.acos(-1)]));
 /** text of a decimal at the mode's digits, for display */
-export function text(d) {
+export function text(d, nd) {
   if (d === null) return 'NaN';
-  const s = d.toSD(state.digits || 32);
+  const dg = nd || state.digits || 32, s = d.toSD(dg);
   const e = s.isZero() ? 0 : s.e;
-  if (e >= -5 && e < (state.digits || 32)) { let t = s.toFixed(); if (s.isInteger()) return t; return t; }
+  if (e >= -5 && e < dg) { let t = s.toFixed(); if (s.isInteger()) return t; return t; }
   return s.toExponential().replace(/e\+?/, 'e');
 }
 

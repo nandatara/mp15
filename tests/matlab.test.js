@@ -287,3 +287,22 @@ test('matlab 11i: fft2/ifft2 (with padding); problem set 4 runs', async () => {
     await T.run(name);
   }
 });
+
+test('matlab 11j: integral over infinite intervals, vpa recognizes pi/e/fractions, xor, a new plot resets the axes, digits(40) Hilbert', async () => {
+  const S = session(); S.I.io.figure = () => {};
+  await S.run("e1 = integral(@(x) 1./(1 + x.^2), -Inf, Inf) - pi; e2 = integral(@(x) exp(-x), 0, Inf) - 1; e3 = integral(@(x) exp(x), -Inf, 0) - 1; e4 = integral(@(x) 1./(1+x.^2), Inf, 0) + pi/2;");
+  for (const v of ['e1', 'e2', 'e3', 'e4']) assert.ok(Math.abs(S.num(v)) < 1e-12, v);
+  let out = ''; S.I.io.out = s => { out += s; };
+  await S.run("vpa(pi, 40)"); assert.match(out, /3\.141592653589793238462643383279502884197/);
+  out = ''; await S.run("vpa(1/3, 20)"); assert.match(out, /0\.33333333333333333333\b/);
+  out = ''; await S.run("vpa(0.1, 30)"); assert.match(out, /\b0\.1\s*$/);
+  await S.run("t = xor([1 0 1], [1 1 0]); lt = islogical(t);");
+  assert.deepEqual(S.vec('t'), [0, 1, 1]); assert.equal(S.num('lt'), 1);
+  await S.run("figure; semilogy(1:3, [1 10 100]); title('first'); xlabel('a'); grid on; plot(1:3, 1:3);");
+  const ax = [...S.I.figs.get(S.I.cur).axes.values()][0];
+  assert.equal(ax.title, ''); assert.equal(ax.xlabel, ''); assert.equal(ax.logy, false); assert.equal(ax.grid, false);
+  await S.run("hold on; semilogy(1:3, [2 3 4]); n = numel(get(gca, 'Children'));".replace(" n = numel(get(gca, 'Children'));", ''));
+  assert.equal(ax.series.length, 2);
+  await S.run("n = 10; digits(40); A = 1./((1:n)' + (1:n) - 1); b = A*ones(n, 1); x = A\\b; err = double(max(abs(x - 1))); digits(0);");
+  assert.ok(S.num('err') < 1e-24 && S.num('err') > 0);
+});

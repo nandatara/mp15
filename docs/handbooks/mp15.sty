@@ -127,6 +127,7 @@
 \newcounter{problem}[chapter]
 \renewcommand{\theproblem}{\thechapter.\arabic{problem}}
 \newenvironment{problem}[2][]{\refstepcounter{problem}\par\bigskip
+  \pdfbookmark[1]{\theproblem\space #2}{problem.\theproblem}% a bookmark per problem, for the PDF outline and the Handbooks tab
   \begin{tcolorbox}[enhanced, breakable, colback=mppaper, colframe=mprule, boxrule=0.6pt, arc=2pt, left=9pt, right=9pt, top=6pt, bottom=6pt,
     title={\sffamily\bfseries Problem \theproblem\quad #2\hspace{1em plus 1fill}\normalfont\small\itshape #1}, coltitle=mpink, colbacktitle=mppaper, titlerule=0pt,
     attach boxed title to top left={yshift=-2pt}, boxed title style={boxrule=0pt, colback=mppaper}]}

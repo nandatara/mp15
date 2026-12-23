@@ -141,7 +141,10 @@ export async function mountHandbooks(root) {
 
   /* ---------- PDF handbooks (pdf.js from the CDN; a link to the file if it cannot load) ---------- */
   async function showPdf(b) {
-    $('#hbtools').innerHTML = `<div class="hbpdfbar"><button type="button" id="hbzo" aria-label="Smaller">−</button><button type="button" id="hbzi" aria-label="Larger">+</button><span id="hbpn"></span><a class="hbpdf" href="${encodeURI(b.pdf)}" target="_blank" rel="noopener">Open PDF</a></div>`;
+    $('#hbtools').innerHTML = `<input id="hbsearch" type="search" placeholder="Search this handbook" aria-label="Search this handbook">
+      <div class="hbpdfbar"><button type="button" id="hbzo" aria-label="Smaller">−</button><button type="button" id="hbzi" aria-label="Larger">+</button>
+      <label class="hbpn">Page <input id="hbpn" type="number" min="1" aria-label="Page number"> <span id="hbpt"></span></label>
+      <a class="hbpdf" href="${encodeURI(b.pdf)}" target="_blank" rel="noopener">Open PDF</a></div>`;
     $('#hbtoc').innerHTML = '<p class="hbwait">Loading…</p>';
     const page = $('#hbpage'); page.innerHTML = '<p class="hbwait">Loading the PDF viewer…</p>';
     let lib;
@@ -151,24 +154,74 @@ export async function mountHandbooks(root) {
       catch (e) { lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; }
     } catch (e) { page.innerHTML = `<p>The PDF viewer could not be loaded (it comes from cdnjs.cloudflare.com). <a href="${encodeURI(b.pdf)}" target="_blank" rel="noopener">Open ${esc(b.title)} as a PDF</a>.</p>`; $('#hbtoc').innerHTML = ''; return; }
     let doc;
-    try { doc = await lib.getDocument(encodeURI(b.pdf)).promise; }
+    try { doc = await lib.getDocument({ url: encodeURI(b.pdf) }).promise; }
     catch (e) { page.innerHTML = `<p>The handbook could not be opened: ${esc(e.message)}. <a href="${encodeURI(b.pdf)}" target="_blank" rel="noopener">Open it as a PDF</a>.</p>`; return; }
-    let zoom = state.pdfZoom || 1;
+    if (state.book !== b.id) return;                                   // another book was chosen while this one loaded
+    let zoom = state.pdfZoom || 1, cur = 1;
+    $('#hbpt').textContent = `of ${doc.numPages}`; $('#hbpn').max = doc.numPages;
+
+    // The outline as a tree (parts, chapters, sections, problems), with the page of every entry.
     const outline = await doc.getOutline().catch(() => null);
-    const dest = async d => { try { const ref = typeof d === 'string' ? await doc.getDestination(d) : d; return (await doc.getPageIndex(ref[0])) + 1; } catch (e) { return null; } };
+    const pageOf = async d => { try { const ref = typeof d === 'string' ? await doc.getDestination(d) : d; return (await doc.getPageIndex(ref[0])) + 1; } catch (e) { return null; } };
     const items = [];
-    const walk = (list, depth) => { for (const it of list || []) { items.push({ title: it.title, dest: it.dest, depth }); if (depth < 1) walk(it.items, depth + 1); } };
-    walk(outline, 0);
-    $('#hbtoc').innerHTML = items.length ? items.map((it, k) => `<button type="button" class="hbch pdfo d${it.depth}" data-o="${k}">${esc(it.title)}</button>`).join('') : `<p class="hbwait">${doc.numPages} pages</p>`;
-    $('#hbtoc').onclick = async e => { const o = e.target.closest('[data-o]'); if (!o) return; const p = await dest(items[+o.dataset.o].dest); if (p) jump(p); };
+    const walk = async (list, depth, parent) => { for (const it of list || []) { const k = items.length; items.push({ title: it.title, depth, parent, page: await pageOf(it.dest) }); if (depth < 2) await walk(it.items, depth + 1, k); } };
+    await walk(outline, 0, -1);
+    // Levels shown in full: as deep as keeps the list short (parts and chapters); deeper entries only inside the current chapter.
+    let full = 0; while (full < 2 && items.filter(it => it.depth <= full + 1).length <= 45) full++;
+    const ancestors = k => { const a = []; for (let p = k; p >= 0; p = items[p].parent) a.push(p); return a; };
+    let searching = false;
+    function drawPdfToc() {
+      if (searching) return;
+      if (!items.length) { $('#hbtoc').innerHTML = `<p class="hbwait">${doc.numPages} pages</p>`; return; }
+      let at = -1; items.forEach((it, k) => { if (it.page && it.page <= cur) at = k; });
+      const open = new Set(at >= 0 ? ancestors(at) : []);
+      $('#hbtoc').innerHTML = items.map((it, k) => {
+        if (it.depth > full && !open.has(it.parent)) return '';
+        const cls = `hbch pdfo d${it.depth}${k === at ? ' on' : open.has(k) ? ' path' : ''}`;
+        return `<button type="button" class="${cls}" data-o="${k}"><b>${esc(it.title)}</b>${it.page ? `<i>${it.page}</i>` : ''}</button>`;
+      }).join('');
+      const on = $('#hbtoc .on'); if (on) { const t = $('#hbtoc'), side = root.querySelector('.hbside'); const r = on.getBoundingClientRect(), sr = side.getBoundingClientRect(); if (r.top < sr.top + 60 || r.bottom > sr.bottom - 10) on.scrollIntoView({ block: 'nearest' }); void t; }
+    }
+    $('#hbtoc').onclick = e => {
+      const o = e.target.closest('[data-o]'); if (o) { const p = items[+o.dataset.o].page; if (p) jump(p); return; }
+      const h = e.target.closest('[data-hit]'); if (h) jump(+h.dataset.hit);
+    };
+
+    // Text search over all pages (the text is read once, on the first search).
+    let texts = null;
+    async function pageTexts() {
+      if (texts) return texts;
+      $('#hbtoc').innerHTML = '<p class="hbwait">Reading the handbook…</p>';
+      texts = [];
+      for (let n = 1; n <= doc.numPages; n++) { const tc = await (await doc.getPage(n)).getTextContent(); texts.push(tc.items.map(t => t.str + (t.hasEOL ? ' ' : '')).join('').replace(/\s+/g, ' ')); }
+      return texts;
+    }
+    let pending = 0;
+    $('#hbsearch').oninput = async e => {
+      const q = e.target.value.trim(), ticket = ++pending;
+      if (!q) { searching = false; drawPdfToc(); return; }
+      searching = true;
+      const T = await pageTexts(); if (ticket !== pending) return;
+      const words = q.toLowerCase().split(/\s+/), hits = [];
+      T.forEach((t, i) => { const low = t.toLowerCase(); if (!words.every(w => low.includes(w))) return; const a = low.indexOf(words[0]); hits.push({ p: i + 1, snip: t.slice(Math.max(0, a - 40), a + 80) }); });
+      const where = p => { let k = -1; items.forEach((it, j) => { if (it.page && it.page <= p && it.depth <= full) k = j; }); return k >= 0 ? items[k].title : ''; };
+      $('#hbtoc').innerHTML = `<div class="hbpart">${hits.length} page${hits.length === 1 ? '' : 's'} found</div>` +
+        hits.slice(0, 200).map(h => `<button type="button" class="hbch hbhit pdfhit" data-hit="${h.p}"><span>p.&nbsp;${h.p}</span>${esc(where(h.p))}<small>…${esc(h.snip)}…</small></button>`).join('');
+    };
+
     const first = await doc.getPage(1), vp0 = first.getViewport({ scale: 1 });
     function layout() {
       const w = Math.min(900, page.clientWidth - 24) * zoom, h = w * vp0.height / vp0.width;
       page.innerHTML = Array.from({ length: doc.numPages }, (_, k) => `<div class="pdfpg" data-p="${k + 1}" style="width:${w}px;height:${h}px"></div>`).join('');
       const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) render(en.target); }), { root: page, rootMargin: '600px 0px' });
       page.querySelectorAll('.pdfpg').forEach(d => io.observe(d));
-      const show = () => { const tops = [...page.querySelectorAll('.pdfpg')]; const cur = tops.find(d => d.offsetTop + d.offsetHeight / 2 > page.scrollTop) || tops[0]; $('#hbpn').textContent = `${cur.dataset.p} / ${doc.numPages}`; state.pdfPage[b.id] = +cur.dataset.p; save(); };
-      page.onscroll = show; jump(state.pdfPage[b.id] || 1); show();
+      const onScroll = () => {
+        const tops = [...page.querySelectorAll('.pdfpg')]; const d = tops.find(x => x.offsetTop + x.offsetHeight / 2 > page.scrollTop) || tops[0];
+        if (!d || state.book !== b.id) return;                          // the page was replaced (another book)
+        const n = +d.dataset.p; if (document.activeElement !== $('#hbpn')) $('#hbpn').value = n;
+        if (n !== cur) { cur = n; state.pdfPage[b.id] = n; save(); drawPdfToc(); }
+      };
+      page.onscroll = onScroll; jump(state.pdfPage[b.id] || 1); cur = 0; onScroll();
     }
     async function render(div) {
       if (div.dataset.done) return; div.dataset.done = '1';
@@ -177,9 +230,10 @@ export async function mountHandbooks(root) {
       await p.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
     }
     function jump(n) { const d = page.querySelector(`.pdfpg[data-p="${n}"]`); if (d) page.scrollTop = d.offsetTop - 8; }
+    $('#hbpn').onchange = e => { const n = Math.max(1, Math.min(doc.numPages, Math.round(+e.target.value || 1))); jump(n); e.target.blur(); };
     $('#hbzi').onclick = () => { zoom = Math.min(2.5, zoom * 1.2); state.pdfZoom = zoom; save(); layout(); };
     $('#hbzo').onclick = () => { zoom = Math.max(0.5, zoom / 1.2); state.pdfZoom = zoom; save(); layout(); };
-    layout();
+    layout(); drawPdfToc();
   }
   show();
 }

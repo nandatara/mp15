@@ -13,10 +13,23 @@
 .hb .hbpart { font: 700 11px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin: 10px 0 2px; }
 .hb .hbch { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 5px 6px; border-radius: 6px; font: 14px system-ui, sans-serif; color: var(--ink); cursor: pointer; }
 .hb .hbch span { display: inline-block; min-width: 1.6em; color: var(--gold); font-weight: 700; }
-.hb .hbch:hover { background: #ebe5db; } .hb .hbch.on { background: #e8dcc4; font-weight: 600; }
+.hb .hbch:hover { background: #ebe5db; }
+/* .on is also the calculator's ON key (calculator.css): undo its size, gradient and shadow here */
+.hb .hbch.on { background: #e8dcc4; font-weight: 600; width: 100%; height: auto; box-shadow: none; color: var(--ink); font-family: system-ui, sans-serif; border-radius: 6px; }
 .hb .hbch.planned { color: var(--mute); } .hb .hbch em { font-size: 11px; color: var(--mute); margin-left: 6px; }
 .hb .hbch small { display: block; color: var(--mute); font-size: 12px; margin-top: 2px; }
-.hb .hbch.pdfo.d1 { padding-left: 20px; font-size: 13px; color: var(--mute); }
+.hb .hbch.pdfo { display: flex; gap: 8px; align-items: baseline; padding: 4px 6px; }
+.hb .hbch.pdfo b { font-weight: inherit; flex: 1; }
+.hb .hbch.pdfo i { font: 12px system-ui, sans-serif; color: var(--mute); font-style: normal; font-variant-numeric: tabular-nums; }
+.hb .hbch.pdfo.d0 { font-weight: 600; margin-top: 4px; }
+.hb .hbch.pdfo.d1 { padding-left: 16px; font-size: 13.5px; }
+.hb .hbch.pdfo.d2 { padding-left: 30px; font-size: 13px; color: var(--mute); }
+.hb .hbch.pdfo.path { color: var(--ink); }
+.hb .hbch.pdfo.path b { font-weight: 600; }
+.hb .hbch.pdfhit span { min-width: 3.4em; font-weight: 600; font-size: 12px; }
+.hb .hbpn { display: inline-flex; align-items: center; gap: 4px; color: var(--mute); }
+.hb .hbpn input { width: 52px; font: 13px system-ui, sans-serif; padding: 3px 4px; border: 1px solid var(--rule); border-radius: 6px; text-align: right; background: #fff; color: var(--ink); }
+.hb .hbpdfbar { flex-wrap: wrap; }
 .hb .hbsecs { display: flex; flex-direction: column; padding: 2px 0 6px 26px; }
 .hb .hbsecs a { font: 13px system-ui, sans-serif; color: var(--mute); text-decoration: none; padding: 2px 0; }
 .hb .hbsecs a:hover { color: var(--ink); }
@@ -68,7 +81,7 @@
 .hb .hbback { position: absolute; right: 16px; top: 10px; font: 600 13px system-ui, sans-serif; background: var(--gold); color: #fff; border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
 .hb .fnlist code { display: inline-block; margin: 2px 3px; }
 .hb .hbpdfbar { display: flex; gap: 6px; align-items: center; font: 13px system-ui, sans-serif; }
-.hb .hbpdfbar button { width: 30px; height: 28px; border: 1px solid var(--rule); background: #fff; border-radius: 6px; cursor: pointer; font-size: 16px; }
+.hb .hbpdfbar button { width: 30px; height: 28px; border: 1px solid var(--rule); background: #fff; color: var(--ink); border-radius: 6px; cursor: pointer; font-size: 16px; line-height: 1; padding: 0; }
 .hb .pdfpg { margin: 0 auto 12px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .hb .pdfpg canvas { width: 100%; height: 100%; display: block; }
 .hb #hbpage:has(.pdfpg) { background: #8a837a; padding: 12px; }

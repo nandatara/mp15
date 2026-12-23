@@ -408,7 +408,7 @@ export function installNumerics(B, G) {
   B.issparse = args => bool(!!args[0].sparse);
   B.speye = args => spFlag(B.eye(args));
   B.spzeros = B.spalloc = args => spFlag(new Mat(S(args[0], 'spalloc'), args.length > 1 ? S(args[1], 'spalloc') : S(args[0], 'spalloc')));
-  B.sprand = args => { const R = B.rand([args[0], args[1]]); const d = S(args[2], 'sprand'); for (let k = 0; k < R.n; k++) if (Math.random() > d) R.re[k] = 0; return spFlag(R); };
+  B.sprand = args => { const R = B.rand([args[0], args[1]]), U = B.rand([args[0], args[1]]); const d = S(args[2], 'sprand'); for (let k = 0; k < R.n; k++) if (U.re[k] > d) R.re[k] = 0; /* the pattern from rand too, so that rng(seed) repeats it */ return spFlag(R); };
   B.spones = args => { const A = N(args[0], 'spones'); return spFlag(sameShape(A, A.re.map(x => +(x !== 0)))); };
   B.nnz = args => { const A = N(args[0], 'nnz'); let c = 0; for (let k = 0; k < A.n; k++) if (A.re[k] !== 0 || (A.im && A.im[k] !== 0)) c++; return num(c); };
   B.nonzeros = args => { const A = N(args[0], 'nonzeros'); return colVec(Array.from(A.re).filter(x => x !== 0)); };

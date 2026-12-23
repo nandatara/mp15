@@ -205,6 +205,7 @@ const variance = (xs, w) => { const n = xs.length, m = sumF(xs) / n; return n ==
 B.var = args => reduce(N(args[0], 'var'), dimArg(args, 2), xs => variance(xs, args.length > 1 && args[1].n && S(args[1], 'var') === 1));
 B.std = args => reduce(N(args[0], 'std'), dimArg(args, 2), xs => Math.sqrt(variance(xs, args.length > 1 && args[1].n && S(args[1], 'std') === 1)));
 B.mode = args => reduce(N(args[0], 'mode'), dimArg(args, 1), xs => { const c = new Map(); let best = NaN, bc = 0; for (const x of xs.slice().sort((a, b) => a - b)) { const k = (c.get(x) || 0) + 1; c.set(x, k); if (k > bc) { bc = k; best = x; } } return best; });
+B.xor = args => O.elementwise(N(args[0], 'xor'), N(args[1], 'xor'), 'xor', (a, b) => +((a !== 0) !== (b !== 0)), undefined, true);
 B.any = args => { const R = reduce(N(args[0], 'any'), dimArg(args, 1), xs => +xs.some(x => x !== 0 && !Number.isNaN(x))); if (args[0].n === 0) R.re[0] = 0; R.logical = true; return R; };
 B.all = args => { const R = reduce(N(args[0], 'all'), dimArg(args, 1), xs => +xs.every(x => x !== 0)); R.logical = true; return R; };
 function cumulative(A, dim, f, z, cf) {
@@ -677,7 +678,7 @@ async function adaptQuad(ctx, f, a, b, tol, extra, rtol = 1e-6, way = []) {   //
   while (stack.length) {
     const [lo, hi] = stack.pop(), c = (lo + hi) / 2, h = (hi - lo) / 2;
     const xs = []; for (let i = 0; i < 7; i++) { xs.push(c - h * xg[i], c + h * xg[i]); } xs.push(c);
-    const ys = await fvec(ctx, f, xs, extra); evals += 15;
+    const ys = typeof f === 'function' ? await f(xs) : await fvec(ctx, f, xs, extra); evals += 15;   // f: a MATLAB function, or a JS function of the points
     let K = wk[7] * ys[14], G = wg[7] * ys[14]; for (let i = 0; i < 7; i++) { K += wk[i] * (ys[2 * i] + ys[2 * i + 1]); G += wg[i] * (ys[2 * i] + ys[2 * i + 1]); }
     K *= h; G *= h;
     if (Math.abs(K - G) <= Math.max(tol * (hi - lo) / (b - a), rtol * Math.abs(K), 1e-15 * Math.abs(K)) || Math.abs(hi - lo) < 1e-12 * Math.abs(b - a) || evals > 200000) total += K;
@@ -691,13 +692,12 @@ B.integral = B.quad = B.quadl = B.quadgk = async (args, nout, ctx) => {
   const extra = args.length > 4 && !isStr(args[3]) ? args.slice(5) : [];
   for (let k = 3; k + 1 < args.length; k++) if (isStr(args[k])) { const w = toStr(args[k]).toLowerCase(); if (w === 'abstol') tol = S(args[k + 1], 'AbsTol'); if (w === 'reltol') rtol = S(args[k + 1], 'RelTol'); if (w === 'waypoints') way = Array.from(N(args[k + 1], 'Waypoints').re); }
   if (args.length === 4 && !isStr(args[3])) rtol = 0;          // quad(f, a, b, tol): an absolute tolerance only
-  if (!Number.isFinite(a) || !Number.isFinite(b)) {     // map an infinite interval to a finite one
-    const g = new Handle({ name: null, params: ['t'], body: null });
-    const tf = async t => { const x = t / (1 - t * t); return (await f1(ctx, f, x, extra)) * (1 + t * t) / (1 - t * t) ** 2; };
-    const lo = Number.isFinite(a) ? a / (1 + Math.sqrt(1 + 4 * a * a)) * 2 / 2 : -1, hi = Number.isFinite(b) ? b : 1;
-    void g; void lo; void hi;
-    const A = Number.isFinite(a) ? 2 * a / (1 + Math.sqrt(1 + 4 * a * a)) : -1, Bb = Number.isFinite(b) ? 2 * b / (1 + Math.sqrt(1 + 4 * b * b)) : 1;
-    const n = 400; let s = 0; for (let k = 0; k < n; k++) { const t0 = A + (Bb - A) * (k + 0.5) / n; s += await tf(t0); } return num(s * (Bb - A) / n);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) {     // map an infinite interval to a finite one: x = t/(1 - t^2), then integrate adaptively in t
+    if (a === b) return num(0);
+    const sgn = a > b ? -1 : 1, lo0 = Math.min(a, b), hi0 = Math.max(a, b);
+    const inv = x => (Number.isFinite(x) ? (x === 0 ? 0 : 2 * x / (1 + Math.sqrt(1 + 4 * x * x))) : Math.sign(x));
+    const g = async ts => { const xs = ts.map(t => t / (1 - t * t)), ys = await fvec(ctx, f, xs, extra); return ys.map((y, k) => { const t = ts[k], w = (1 + t * t) / (1 - t * t) ** 2, v = y * w; return Number.isFinite(v) ? v : 0; }); };
+    return num(sgn * await adaptQuad(ctx, g, inv(lo0), inv(hi0), tol, extra, rtol, []));
   }
   return num(await adaptQuad(ctx, f, a, b, tol, extra, rtol, way));
 };
@@ -1010,6 +1010,9 @@ B.version = () => str('Calculator+ MATLAB subset');
 // I.figs: Map id → { id, rows, cols, axes: Map key → axes, cur: key };  I.cur: the current figure's id
 const AX2D = { is3d: false, ydir: null, tight: false, equal: false, off: false, refs: null };
 function newAxes(cells) { return { cells, series: [], hold: false, title: '', xlabel: '', ylabel: '', grid: false, legend: null, axis: null, logx: false, logy: false }; }
+/** a new plot with hold off replaces the axes' contents and resets their properties (MATLAB's NextPlot 'replace'):
+ *  title, labels, grid, legend, limits, log scales, 3-D view, colour limits and the rest */
+function resetAx(ax) { const base = newAxes(ax.cells), cm = ax.cmap; for (const k of Object.keys(ax)) if (!(k in base)) delete ax[k]; Object.assign(ax, base, AX2D); if (cm) ax.cmap = cm; }   // the colormap belongs to the figure: keep it
 function figs(I) { if (!I.figs) I.figs = new Map(); return I.figs; }
 function getFig(I, id) {
   const F = figs(I);
@@ -1030,8 +1033,9 @@ function parseStyle(s) {
   return st;
 }
 function plotArgs(args, I, opts = {}) {
-  const ax = curAx(I); Object.assign(ax, { logx: !!opts.x, logy: !!opts.y });
-  if (!ax.hold) { ax.series = []; ax.legend = null; Object.assign(ax, AX2D); }
+  const ax = curAx(I);
+  if (!ax.hold) resetAx(ax);
+  if (!ax.hold || opts.x || opts.y) Object.assign(ax, { logx: !!opts.x, logy: !!opts.y });
   let k = 0;
   while (k < args.length) {
     if (isStr(args[k])) { k++; continue; }
@@ -1161,7 +1165,7 @@ const gridOf = (args, name) => {                    // (Z) | (X, Y, Z) | (x, y, 
   return { r, c, X: xs, Y: ys, Z: Float64Array.from(Z.re), C: C ? Float64Array.from(C.re) : null };
 };
 const nv = (args, name) => { for (let k = 0; k + 1 < args.length; k++) if (isStr(args[k]) && toStr(args[k]).toLowerCase() === name) return args[k + 1]; return null; };
-function start3d(ax) { if (!ax.hold) { ax.series = []; ax.legend = null; Object.assign(ax, AX2D); } ax.is3d = true; if (!ax.view) ax.view = [-37.5, 30]; }
+function start3d(ax) { if (!ax.hold) resetAx(ax); ax.is3d = true; if (!ax.view) ax.view = [-37.5, 30]; }
 const surfLike = kind => (args, n, ctx) => {
   const ax = curAx(ctx.I); start3d(ax);
   const g = gridOf(args, kind), ec = nv(args, 'edgecolor'), fc = nv(args, 'facecolor');
@@ -1233,7 +1237,7 @@ function contourSegs(g, lev) {                       // marching squares on the 
   return [xs, ys];
 }
 const contourFn = filled => (args, n, ctx) => {
-  const ax = curAx(ctx.I); if (!ax.hold) { ax.series = []; ax.legend = null; Object.assign(ax, AX2D); }
+  const ax = curAx(ctx.I); if (!ax.hold) resetAx(ax);
   const nums = args.filter(a => !isStr(a));
   const g = gridOf(nums.length >= 3 ? nums.slice(0, 3) : nums.slice(0, 1), 'contour');
   const lvArg = nums.length === 2 || nums.length === 4 ? nums[nums.length - 1] : null;
@@ -1252,7 +1256,7 @@ B.contour = B.contour3 = contourFn(false);
 B.contourf = contourFn(true);
 B.clabel = () => {};
 function imageSeries(args, ctx, opts) {
-  const ax = curAx(ctx.I); if (!ax.hold) { ax.series = []; ax.legend = null; Object.assign(ax, AX2D); }
+  const ax = curAx(ctx.I); if (!ax.hold) resetAx(ax);
   const nums = args.filter(a => !isStr(a) && a.type === 'num');
   const C = N(nums.length >= 3 ? nums[2] : nums[0], opts.name), r = C.r, c = C.c;
   let x = [1, c], y = [1, r];
@@ -1275,7 +1279,7 @@ B.imshow = (args, n, ctx) => {
 B.spy = (args, n, ctx) => {
   const A = N(args[0], 'spy'), xs = [], ys = [];
   for (let j = 0; j < A.c; j++) for (let i = 0; i < A.r; i++) if (A.re[i + j * A.r] !== 0) { xs.push(j + 1); ys.push(i + 1); }
-  const ax = curAx(ctx.I); if (!ax.hold) { ax.series = []; Object.assign(ax, AX2D); }
+  const ax = curAx(ctx.I); if (!ax.hold) resetAx(ax);
   ax.series.push({ x: xs, y: ys, color: '#0072bd', line: 'none', marker: '.', width: 1 });
   ax.axis = [0, A.c + 1, 0, A.r + 1]; ax.ydir = 'reverse'; ax.equal = true; ax.xlabel = `nz = ${xs.length}`; redraw(ctx.I);
 };
@@ -1340,8 +1344,9 @@ B.vpa = async (args, nout, ctx) => {
   const M = await loadMP(ctx);
   if (isStr(args[0])) { const t = toStr(args[0]).trim(); if (!/^[-+]?(\d+\.?\d*|\.\d+)([eEdD][-+]?\d+)?$/.test(t)) throw new MError(`vpa: '${t}' is not a number (expressions in strings need the Symbolic Math Toolbox).`); return M.scalar(t); }
   const A = N(args[0], 'vpa');
-  if (args.length > 1) { const old = M.state.digits; M.state.digits = S(args[1], 'vpa'); try { return M.toMP(A); } finally { M.state.digits = old; } }
-  return M.toMP(A);
+  const d = args.length > 1 ? S(args[1], 'vpa') : (M.state.digits || 32);
+  if (!(Number.isInteger(d) && d >= 4 && d <= 1000)) throw new MError('vpa: give a number of digits from 4 to 1000.');
+  return M.vpa(A, d);
 };
 for (const name of ['sqrt', 'exp', 'log', 'log10', 'log2', 'sin', 'cos', 'tan', 'atan', 'asin', 'acos', 'sinh', 'cosh', 'tanh', 'abs', 'floor', 'ceil', 'fix', 'round', 'sign']) {
   const f = B[name];

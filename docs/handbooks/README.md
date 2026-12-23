@@ -1,12 +1,12 @@
 # The MP-15 handbooks
 
-`owners.tex` is the **Owner's Handbook** (the Problem-Solving Handbook will follow). Build with
+`owners.tex` is the **Owner's Handbook** and `problems.tex` the **Problem-Solving Handbook**. Build both with
 
 ```
 npm run handbooks
 ```
 
-which runs `gen.mjs` and then `latexmk -xelatex owners.tex` in this folder. It needs Node with the
+which runs `gen.mjs` and then `latexmk -xelatex owners.tex problems.tex` in this folder; copy `owners.pdf` and `problems.pdf` to `MP-15 Owners Handbook.pdf` and `MP-15 Problem-Solving Handbook.pdf`, the names the Handbooks tab opens. It needs Node with the
 repository's dev dependencies (`npm install`) and a TeX distribution with XeLaTeX (TeX Live or MiKTeX),
 plus the fonts TeX Gyre Pagella, TeX Gyre Heros, Latin Modern Math and DejaVu (all free; TeX Gyre and
 Latin Modern come with TeX Live).
@@ -18,7 +18,7 @@ Latin Modern come with TeX Live).
   printer. The function index in Appendix D is generated from the key definitions.
 - `mp15.sty` is the page design: key caps (gold f, blue g, coral h, tab keys), the LCD display box,
   the keystroke tables and the note boxes.
-- `owners/` has one file per section; `figures/` the screenshots.
+- `owners/` and `problems/` have one file per section; `figures/` the screenshots. Every section, subsection and problem gets a PDF bookmark; the Handbooks tab builds its table of contents from them.
 
 ## The MATLAB Handbook
 

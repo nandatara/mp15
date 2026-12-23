@@ -88,7 +88,7 @@ export function displayLines(v) {
   return realLines(v);
 }
 function inline(x) {
-  if (x.type === 'num') { if (x.char) return `'${toStr(x)}'`; if (x.n === 1 && x.mp && mpText) return mpText(x.mp[0]); if (x.n === 1) return x.im ? cplxText(x.re[0], x.im[0]) : scalarText(x.re[0]); return `[${x.r}×${x.c} ${className(x)}]`; }
+  if (x.type === 'num') { if (x.char) return `'${toStr(x)}'`; if (x.n === 1 && x.mp && mpText) return mpText(x.mp[0], x.mpd); if (x.n === 1) return x.im ? cplxText(x.re[0], x.im[0]) : scalarText(x.re[0]); return `[${x.r}×${x.c} ${className(x)}]`; }
   if (x.type === 'fh') return handleText(x);
   if (x.type === 'cell') return `{${x.r}×${x.c} cell}`;
   return '[1×1 struct]';
@@ -131,7 +131,7 @@ function realLines(v) {
   return lines;
 }
 function mpLines(v) {
-  const cells = v.mp.map(mpText);
+  const cells = v.mp.map(d => mpText(d, v.mpd));
   if (v.n === 1) return ['   ' + cells[0]];
   const w = Math.max(...cells.map(c => c.length)) + 3, lines = [];
   for (let i = 0; i < v.r; i++) { let s = ''; for (let j = 0; j < v.c; j++) s += cells[i + j * v.r].padStart(w); lines.push(s); }

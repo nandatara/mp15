@@ -1,12 +1,12 @@
 # Calculator+ — TODO for next time
 
-Status on 22 December 2026: phases 1–11c done, 175 tests passing. New: the MATLAB tab (11a), its editor, figures, digits(n) and APL bridge (11b), and the functions for ten engineering problems (11c, `examples/matlab`).
+Status on 23 December 2026: phases 1–11j done, 183 tests passing. The MATLAB Handbook is complete: a seven-section primer and four problem sets (106 graded problems with solutions), 297 pages, in the Handbooks tab and as a PDF. The two MP-15 handbooks are rebuilt and current, with full bookmarks, and the Handbooks tab reads them with a table of contents, page box and text search.
 The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātupāṭha browser, and the Aṣṭādhyāyī with page images and commentaries.
 
 ## Waiting for your input
 - [ ] Your further input on the Sanskrit tab and on Calculator+ as a whole.
-- [ ] **The name.** MP-15 is now Calculator+. Decide whether the title, header, README and artifact title all change, and whether "MP-15" stays as the name of the keyboard/model.
-- [ ] **Dhātupāṭha data.**
+- [x] **The name.** Settled (23 December): you are happy with the name as it is.
+- [ ] **Dhātupāṭha data** (you expect to finish it around the end of December).
   - Finish class 1 (bhvādi). Only the test roots are in so far.
   - Finish auditing the numbering and karma. 670 of the 699 roots in the JSON are still `?`.
   - Add the 411 curādi roots (10.79 onwards) to `dhatu-699-full.json`.
@@ -18,15 +18,16 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 - [ ] Run your Chapra 5th-edition M-files against the book's worked examples; report anything that fails or prints differently.
 - [x] 11b: editor line numbers and error jump; `%%` sections; `subplot`, `figure(n)`, `stem/bar/stairs`; Save PNG and session; `digits(n)`; the APL bridge.
 - [x] 11c: sparse helpers, `pcg`/`ichol`, full `svd`, `odeset`, `ode23`, `ode23s`/`ode15s`, `fft`/`ifft`, `butter`/`filter`/`filtfilt`, `smoothdata`, `surf`/`mesh`/`contour`/`imagesc`/`quiver`, data, image and WAV files; ten worked problems in `examples/matlab`.
-- [ ] Next, as your files need them: complex `\` and `inv`, eigenvectors of complex eigenvalues, `spline` pp-form and `ppval`, true sparse storage (beyond ~5000 unknowns), a BDF `ode15s`, `gmres`/`bicgstab`, `fft2`, colour images (3-D arrays), lighting on surfaces.
+- [ ] Next, as your files need them: eigenvectors of complex eigenvalues, `spline` pp-form and `ppval`, true sparse storage (beyond ~5000 unknowns), a true BDF/NDF `ode15s` (it is a Rosenbrock method now), colour images (3-D arrays), lighting on surfaces. (Done since: complex `\`, `inv`, `eig`; `gmres`/`bicgstab`; `fft2`.)
 - [x] MATLAB Handbook (11d): design (build, PDF, Handbooks tab, primer sections 1–2, six first problems).
 - [x] Batch 1 (11e): 25 problems in seven subjects, graded, solved and tested (107 pages). Engine: balanced `roots`/`eig`, true single precision, `besselj`, `ellipke`, `eigs`, `numgrid`/`delsq`, `dde23`, `qr(A,0)`, `expm`, `null`/`orth`, `vecnorm`, `isequal`, `rng`, `sech` and relatives; fixed `1./x` and `x([1 end])`.
 - [x] Batch 1 programs (11f): the problem set's 25 `.m` files in `docs/handbooks/matlab/problemset`, each shown and run in its solution with a note (131 pages). Engine: clamped `spline`, single-precision `lu`, `vpa('…')`, `lines`, `xline`/`yline`, `legend` from DisplayName; fixed options after a line spec in `plot`.
 - [x] Batch 2 (11g): "Linear Algebra & Krylov Methods", 25 problems in Sections 9–13 with solutions built on the set's `s2_p*.m` programs (`docs/handbooks/matlab/problemset2`), 179 pages. Engine: `gmres`, `bicgstab`, `sprandn`, SVD-based `pinv`; fixed `tril`/`triu`, the `'all'` option; complex `eig` (Hessenberg + shifted QR), and complex `diag`, `det`, `trace`, `sort`, `prod`, `cumsum`/`cumprod`, `dot`, `inv`, `\`.
-- [ ] Complex `svd`, complex eigenvectors.
+- [ ] Complex `svd`.
 - [x] Batch 3 (11h): "Optimization & Stochastic Methods", 25 problems in Sections 14–18 with solutions built on the set's `s3_p*.m` programs (`docs/handbooks/matlab/problemset3`), 225 pages. Engine: new `optim.js` with `linprog` (two-phase simplex), `optimoptions`, `dct`/`idct`, `rms`, `pdist2`, `exprnd`, `prctile`/`quantile`; `histogram`; `conv` 'same'/'valid'; `fzero` and `fminsearch` exitflag/output; `plot(x, Y)` plots the rows of Y when they match x.
 - [x] Batch 4 (11i): "ODEs, PDEs, FEM & Spectral Methods", 25 problems in Sections 19–23 with solutions built on the set's `s4_p*.m` programs (`docs/handbooks/matlab/problemset4`); the handbook now has 106 problems, 271 pages. Engine: `fft2`/`ifft2`.
-- [ ] Next: primer sections 3–7 (plotting, scripts and functions, control flow, numerical methods, Calculator+ extras).
+- [x] Primer sections 3–7 (11j): plotting, scripts and functions, decisions and loops, numerical methods, Calculator+ extras. Engine: `xor`; `integral` adaptive on infinite intervals (was a fixed 400-point rule, 4e-6 error); `vpa` recognizes p/q, π, e and √n and shows its own digits; a new plot with hold off resets the axes (title, labels, grid, log scales) as in MATLAB; `sprand` follows `rng`. `render-figures.py` redraws a figure whenever its data changes (figures are numbered in book order).
+- [x] MP-15 handbooks (11j): rebuilt on the current engine (all 125 examples verified, text unchanged), a PDF bookmark for every problem; the Handbooks tab's PDF viewer has a three-level contents tree that follows the page, page numbers, a page box and text search.
 - [ ] Phase 12 idea: PSpice/SPICE — read Probe CSV exports into the MATLAB tab; later an ngspice (WebAssembly) tab for netlists.
 - [ ] Multiprecision: more functions in decimal (`polyval`, `norm`, `roots` …); elementary functions on the decimal path with complex results.
 - [ ] Dhātupāṭha: the full JSON (now 1,396 entries, ~600 to go) — build `Dhatu.apln` from the JSON alone.
