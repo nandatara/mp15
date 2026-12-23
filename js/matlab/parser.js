@@ -28,7 +28,7 @@ export function lex(src) {
     lineStart = false;
     if (src.startsWith('...', i)) { while (i < src.length && src[i] !== '\n') i++; i++; line++; continue; }
     // numbers
-    const nm = /^(\d+\.?\d*(?:[eEdD][+-]?\d+)?|\.\d+(?:[eEdD][+-]?\d+)?)([ij](?![A-Za-z0-9_]))?/.exec(src.slice(i));
+    const nm = /^(\d+(?:\.(?![*\/\\^'])\d*)?(?:[eEdD][+-]?\d+)?|\.\d+(?:[eEdD][+-]?\d+)?)([ij](?![A-Za-z0-9_]))?/.exec(src.slice(i));   // 1./x is 1 ./ x
     if (nm && !(ch === '.' && !/\d/.test(src[i + 1] || ''))) {
       T.push({ k: 'num', v: parseFloat(nm[1].replace(/[dD]/, 'e')), raw: nm[1], imag: !!nm[2], line, sp }); i += nm[0].length; continue;
     }
@@ -160,7 +160,7 @@ export function parse(src, file = '') {
   function matrix() {
     const open = T[p++].v, close = open === '[' ? ']' : '}';
     const rows = []; let row = [];
-    const save = inMatrix, sa = allowEnd; inMatrix = 1; allowEnd = 0;
+    const save = inMatrix, sa = allowEnd; inMatrix = 1;            // end stays allowed: x([1 end]) is an index
     for (;;) {
       if (isOp(close)) { p++; break; }
       if (at('eof')) err(`'${open}' is not closed.`);

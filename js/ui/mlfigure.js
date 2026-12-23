@@ -22,6 +22,17 @@ function niceTicks(a, b, count) {
   return { ts, step };
 }
 const label = (v, step) => { const dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)); return Math.abs(v) >= 1e5 || (v && Math.abs(v) < 1e-4) ? v.toExponential(1) : v.toFixed(dec); };
+/** ticks for a logarithmic axis (positions are log10 values): whole decades, labelled 10ⁿ; under about a
+ *  decade, ordinary numbers at their logarithmic positions, as MATLAB does */
+function logTicks(a, b, count) {
+  if (b - a >= 1.5) {
+    const step = Math.max(1, Math.ceil((b - a) / count)), ts = [];
+    for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + 1e-9; v += step) ts.push(v);
+    return { ts, step, lab: v => tex('10^{' + Math.round(v) + '}') };
+  }
+  const lin = niceTicks(10 ** a, 10 ** b, count), ts = lin.ts.filter(v => v > 0).map(Math.log10);
+  return { ts, step: lin.step, lab: v => label(10 ** v, lin.step) };
+}
 export function drawFigure(cv, fig, width) {
   const dpr = window.devicePixelRatio || 1, W = width || cv.clientWidth || 640;
   const rows = fig.rows || 1, cols = fig.cols || 1, small = rows * cols > 1;
@@ -84,7 +95,8 @@ function drawAxes(g, f, X0, Y0, Wd, Ht, small) {
     const pw = W - R - L, ph = H - Bm - T, sc = Math.min(pw / (x1 - x0), ph / (y1 - y0));
     const ew = (x1 - x0) * sc, eh = (y1 - y0) * sc; L += (pw - ew) / 2; R += (pw - ew) / 2; T += (ph - eh) / 2; Bm += (ph - eh) / 2;
   }
-  xt = niceTicks(x0, x1, Math.max(3, Math.min(small ? 5 : 8, Math.floor((W - L - R) / 62)))); yt = niceTicks(y0, y1, Math.max(3, Math.min(small ? 5 : 7, Math.floor((H - T - Bm) / 34))));
+  const nx = Math.max(3, Math.min(small ? 5 : 8, Math.floor((W - L - R) / 62))), ny = Math.max(3, Math.min(small ? 5 : 7, Math.floor((H - T - Bm) / 34)));
+  xt = f.logx ? logTicks(x0, x1, nx) : niceTicks(x0, x1, nx); yt = f.logy ? logTicks(y0, y1, ny) : niceTicks(y0, y1, ny);
   const rev = f.ydir === 'reverse';
   const px = x => L + (x - x0) / (x1 - x0) * (W - L - R), py = y => (rev ? T + (y - y0) / (y1 - y0) * (H - T - Bm) : H - Bm - (y - y0) / (y1 - y0) * (H - T - Bm));
   g.font = (small ? 11 : 12) + 'px system-ui, sans-serif'; g.fillStyle = '#262626'; g.strokeStyle = '#262626'; g.lineWidth = 1;
@@ -97,9 +109,9 @@ function drawAxes(g, f, X0, Y0, Wd, Ht, small) {
   // grid and ticks
   if (!off) {
     g.textAlign = 'center'; g.textBaseline = 'top';
-    for (const v of xt.ts) { const X = px(v); if (f.grid) { g.strokeStyle = '#e3e3e3'; g.beginPath(); g.moveTo(X, T); g.lineTo(X, H - Bm); g.stroke(); } g.strokeStyle = '#262626'; g.beginPath(); g.moveTo(X, H - Bm); g.lineTo(X, H - Bm - 5); g.stroke(); g.fillText(f.logx ? tex('10^{' + label(v, xt.step) + '}') : label(v, xt.step), X, H - Bm + 5); }
+    for (const v of xt.ts) { const X = px(v); if (f.grid) { g.strokeStyle = '#e3e3e3'; g.beginPath(); g.moveTo(X, T); g.lineTo(X, H - Bm); g.stroke(); } g.strokeStyle = '#262626'; g.beginPath(); g.moveTo(X, H - Bm); g.lineTo(X, H - Bm - 5); g.stroke(); g.fillText(xt.lab ? xt.lab(v) : label(v, xt.step), X, H - Bm + 5); }
     g.textAlign = 'right'; g.textBaseline = 'middle';
-    for (const v of yt.ts) { const Y = py(v); if (f.grid) { g.strokeStyle = '#e3e3e3'; g.beginPath(); g.moveTo(L, Y); g.lineTo(W - R, Y); g.stroke(); } g.strokeStyle = '#262626'; g.beginPath(); g.moveTo(L, Y); g.lineTo(L + 5, Y); g.stroke(); g.fillText(f.logy ? tex('10^{' + label(v, yt.step) + '}') : label(v, yt.step), L - 6, Y); }
+    for (const v of yt.ts) { const Y = py(v); if (f.grid) { g.strokeStyle = '#e3e3e3'; g.beginPath(); g.moveTo(L, Y); g.lineTo(W - R, Y); g.stroke(); } g.strokeStyle = '#262626'; g.beginPath(); g.moveTo(L, Y); g.lineTo(L + 5, Y); g.stroke(); g.fillText(yt.lab ? yt.lab(v) : label(v, yt.step), L - 6, Y); }
     g.strokeRect(L, T, W - L - R, H - T - Bm);
   }
   // the series

@@ -28,6 +28,10 @@ export function asNum(v, what) {
   throw new MError(`Operator '${what}' is not supported for operands of type '${v.type === 'cell' ? 'cell' : v.type === 'fh' ? 'function_handle' : 'struct'}'.`);
 }
 
+/** single precision: a result with a single operand is rounded to single and marked so (as MATLAB) */
+export const fr32 = Math.fround;
+export function toSingle(R) { if (!R || R.type !== 'num') return R; for (let k = 0; k < R.n; k++) R.re[k] = fr32(R.re[k]); if (R.im) for (let k = 0; k < R.n; k++) R.im[k] = fr32(R.im[k]); R.single = true; return R; }
+const sg = (R, ...ops) => (ops.some(o => o && o.single) && R && R.type === 'num' && !R.logical ? toSingle(R) : R);
 /** elementwise binary op with implicit expansion; fr(a,b) for reals, fc(a,b,c,d) for complex → [re,im] */
 export function elementwise(A, B, op, fr, fc, logical = false) {
   A = asNum(A, op); B = asNum(B, op);
@@ -45,7 +49,7 @@ export function elementwise(A, B, op, fr, fc, logical = false) {
     else R.re[k] = fr(A.re[x], B.re[y]);
   }
   R.logical = logical;
-  return cx ? dropIm(R) : R;
+  return sg(cx ? dropIm(R) : R, A, B);
 }
 
 export function plus(A, B) { return elementwise(A, B, '+', (a, b) => a + b, (a, b, c, d) => [a + c, b + d]); }
@@ -60,7 +64,7 @@ export function epower(A, B) {
   let neg = false;
   if (!A.im && !B.im) { for (let k = 0; k < A.n; k++) if (A.re[k] < 0) { for (let m = 0; m < B.n; m++) if (!Number.isInteger(B.re[m])) neg = true; } }
   if (!neg && !A.im && !B.im) return elementwise(A, B, '.^', (a, b) => a ** b);
-  const a2 = A.im ? A : Object.assign(copyMat(A), { im: new Float64Array(A.n) });
+  const a2 = A.im ? A : Object.assign(copyMat(A), { im: new Float64Array(A.n) }); a2.single = A.single;
   return elementwise(a2, B, '.^', (a, b) => a ** b, cpow);
 }
 const cmpOp = (op, f) => (A, B) => elementwise(A, B, op, f, null, true);
@@ -68,7 +72,7 @@ export const eq = cmpOp('==', (a, b) => +(a === b)), ne = cmpOp('~=', (a, b) => 
 export const and = (A, B) => elementwise(A, B, '&', (a, b) => +(a !== 0 && b !== 0), null, true);
 export const or = (A, B) => elementwise(A, B, '|', (a, b) => +(a !== 0 || b !== 0), null, true);
 
-export function neg(A) { A = asNum(A, '-'); if (A.mp) return MP.neg(A); const R = new Mat(A.r, A.c, A.re.map(x => -x), A.im ? A.im.map(x => -x) : null); return R; }
+export function neg(A) { A = asNum(A, '-'); if (A.mp) return MP.neg(A); const R = new Mat(A.r, A.c, A.re.map(x => -x), A.im ? A.im.map(x => -x) : null); R.single = A.single; return R; }
 export function not(A) { A = asNum(A, '~'); const R = new Mat(A.r, A.c, A.re.map(x => +(x === 0))); R.logical = true; return R; }
 export function transpose(A, conj = true) {
   if (A.type === 'cell') { const R = new Cell(A.c, A.r); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) R.d[j + i * A.c] = A.d[i + j * A.r]; return R; }
@@ -76,7 +80,7 @@ export function transpose(A, conj = true) {
   const R = new Mat(A.c, A.r); if (A.im) R.im = new Float64Array(A.n);
   for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) { R.re[j + i * A.c] = A.re[i + j * A.r]; if (A.im) R.im[j + i * A.c] = (conj ? -1 : 1) * A.im[i + j * A.r]; }
   if (A.mp) { R.mp = new Array(A.n); for (let i = 0; i < A.r; i++) for (let j = 0; j < A.c; j++) R.mp[j + i * A.c] = A.mp[i + j * A.r]; }
-  R.char = A.char; R.logical = A.logical; return R;
+  R.char = A.char; R.logical = A.logical; R.single = A.single; return R;
 }
 
 export function mtimes(A, B) {
@@ -84,17 +88,18 @@ export function mtimes(A, B) {
   if (A.n === 1 || B.n === 1) return times(A, B);
   if (A.c !== B.r) throw new MError(`Incorrect dimensions for matrix multiplication (${A.r}×${A.c} times ${B.r}×${B.c}). Use '.*' for elementwise multiplication.`);
   if (anyMP(A, B)) { const M = MP.mtimes(A, B); if (M) return M; }
-  const R = new Mat(A.r, B.c), cx = A.im || B.im;
+  const R = new Mat(A.r, B.c), cx = A.im || B.im, one = (A.single || B.single) && !cx;
   if (cx) R.im = new Float64Array(A.r * B.c);
   for (let i = 0; i < A.r; i++) for (let j = 0; j < B.c; j++) {
     let s = 0, t = 0;
     for (let k = 0; k < A.c; k++) {
       const a = A.re[i + k * A.r], b = A.im ? A.im[i + k * A.r] : 0, c = B.re[k + j * B.r], d = B.im ? B.im[k + j * B.r] : 0;
+      if (one) { s = fr32(s + fr32(a * c)); continue; }      // single: accumulate in single, as sgemm
       s += a * c - b * d; t += a * d + b * c;
     }
     R.re[i + j * A.r] = s; if (cx) R.im[i + j * A.r] = t;
   }
-  return cx ? dropIm(R) : R;
+  return sg(cx ? dropIm(R) : R, A, B);
 }
 
 /* ---------- linear solves (real), with partial pivoting ---------- */
@@ -163,6 +168,7 @@ export function mldivide(A, B, warn) {
   if (A.im || B.im) throw new MError('\\ with complex matrices is not supported yet.');
   if (A.r !== B.r) throw new MError('Matrix dimensions must agree.');
   if (anyMP(A, B) && A.r === A.c) { const M = MP.mldivide(A, B); if (M) return M; }
+  if ((A.single || B.single) && A.r === A.c) return singleSolve(A, B, warn);
   if (A.r === A.c && A.r > 150) { const X = bandSolve(A, B); if (X) return X; }
   const a = toRows(A), b = toRows(B);
   if (A.r !== A.c) return fromRowsArr(lstsq(a, b), A.c, B.c);
@@ -177,6 +183,24 @@ export function mldivide(A, B, warn) {
     for (let i = 0; i < n; i++) X[i][col] = y[i];
   }
   return fromRowsArr(X, n, B.c);
+}
+/** A\B in single precision: LU with partial pivoting, every operation rounded to single */
+function singleSolve(A, B, warn) {
+  const n = A.r, a = toRows(A).map(r => r.map(fr32)), piv = [...Array(n).keys()];
+  for (let k = 0; k < n; k++) {
+    let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(a[i][k]) > Math.abs(a[p][k])) p = i;
+    if (p !== k) { [a[p], a[k]] = [a[k], a[p]]; [piv[p], piv[k]] = [piv[k], piv[p]]; }
+    if (a[k][k] === 0) { warn && warn('Matrix is singular to working precision.'); continue; }
+    for (let i = k + 1; i < n; i++) { const f = a[i][k] = fr32(a[i][k] / a[k][k]); for (let j = k + 1; j < n; j++) a[i][j] = fr32(a[i][j] - fr32(f * a[k][j])); }
+  }
+  const X = new Mat(n, B.c);
+  for (let c = 0; c < B.c; c++) {
+    const y = piv.map(p => fr32(B.re[p + c * n]));
+    for (let i = 0; i < n; i++) for (let k = 0; k < i; k++) y[i] = fr32(y[i] - fr32(a[i][k] * y[k]));
+    for (let i = n - 1; i >= 0; i--) { for (let k = i + 1; k < n; k++) y[i] = fr32(y[i] - fr32(a[i][k] * y[k])); y[i] = fr32(y[i] / a[i][i]); }
+    for (let i = 0; i < n; i++) X.re[i + c * n] = y[i];
+  }
+  X.single = true; return X;
 }
 /** A\B for a large banded matrix (finite-difference stencils, splines, tridiagonal systems): LU without pivoting
  *  inside the band, O(n·p·q). Returns null (the dense solver takes over) when the band is wide or a pivot is small. */
@@ -241,7 +265,7 @@ function outOfRange(k, ext, dims) { return new MError(dims === 1 ? `Index exceed
 export function indexGet(V, idx) {
   const isCell = V.type === 'cell';
   if (V.type === 'fh' || V.type === 'struct') { if (idx.length === 1 && idx[0] !== ':' && idx[0].n === 1 && idx[0].re[0] === 1) return V; throw new MError('Index exceeds the number of array elements.'); }
-  const mk = (r, c) => { if (isCell) return new Cell(r, c, new Array(r * c)); const R = new Mat(r, c); if (V.im) R.im = new Float64Array(r * c); if (V.mp) R.mp = new Array(r * c); R.char = V.char; R.logical = V.logical; return R; };
+  const mk = (r, c) => { if (isCell) return new Cell(r, c, new Array(r * c)); const R = new Mat(r, c); if (V.im) R.im = new Float64Array(r * c); if (V.mp) R.mp = new Array(r * c); R.char = V.char; R.logical = V.logical; R.single = V.single; return R; };
   const put = (R, k, s) => { if (isCell) R.d[k] = V.d[s]; else { R.re[k] = V.re[s]; if (V.im) R.im[k] = V.im[s]; if (V.mp) R.mp[k] = V.mp[s]; } };
   if (idx.length === 0) return V;
   if (idx.length === 1) {
@@ -276,7 +300,7 @@ function grow(V, r, c) {
 /** V(idx) = Rhs written into V itself, when nothing about V changes but values: no growth, deletion, type or
  *  complexity change. The interpreter calls it only for a variable no other name can see (copy on write). */
 export function indexSetInPlace(V, idx, Rhs) {
-  if (V.type !== 'num' || Rhs.type !== 'num' || V.mp || Rhs.mp || Rhs.im || V.char || V.logical || Rhs.char || !Rhs.n || V.sparseView) return false;
+  if (V.type !== 'num' || Rhs.type !== 'num' || V.mp || Rhs.mp || Rhs.im || V.char || V.logical || Rhs.char || !Rhs.n || V.sparseView || V.single) return false;
   try {
     let pos;
     if (idx.length === 1) { pos = positions(idx[0], V.n); for (const k of pos) if (k >= V.n) return false; }
@@ -291,7 +315,8 @@ export function indexSetInPlace(V, idx, Rhs) {
     return true;
   } catch { return false; }
 }
-export function indexSet(V, idx, Rhs, { brace = false } = {}) {
+export function indexSet(V, idx, Rhs, opt = {}) { const W = indexSet0(V, idx, Rhs, opt); return V && V.single && W && W.type === 'num' ? toSingle(W) : W; }
+function indexSet0(V, idx, Rhs, { brace = false } = {}) {
   if (!V) V = brace || (Rhs && Rhs.type === 'cell' && !brace) ? new Cell(0, 0) : new Mat(0, 0);
   if (brace && V.type !== 'cell') { if (V.type === 'num' && V.n === 0) V = new Cell(0, 0); else throw new MError('Brace indexing is not supported for variables of this type.'); }
   if (!brace && V.type === 'cell' && Rhs.type !== 'cell' && !(Rhs.type === 'num' && Rhs.n === 0)) throw new MError('Conversion to cell from double is not possible. Use { } to put a value in a cell.');
@@ -379,7 +404,7 @@ export function hcat(list) {
   const c = list.reduce((s, x) => s + x.c, 0), R = new Mat(r, c); const cx = list.some(v => v.im); if (cx) R.im = new Float64Array(r * c);
   const mp = anyMP(...list); if (mp) R.mp = new Array(r * c);
   let off = 0; for (const x of list) { R.re.set(x.re, off * r); if (x.im) R.im.set(x.im, off * r); if (mp) for (let k = 0; k < x.n; k++) R.mp[off * r + k] = x.mp ? x.mp[k] : Number.isFinite(x.re[k]) ? MP.dec(x.re[k]) : null; off += x.c; }
-  R.char = list.some(v => v.char); R.logical = list.every(v => v.logical); return R;
+  R.char = list.some(v => v.char); R.logical = list.every(v => v.logical); if (list.some(v => v.single)) toSingle(R); return R;
 }
 export function vcat(list) {
   list = list.filter(v => !(v.type === 'num' && v.r * v.c === 0));
@@ -397,7 +422,7 @@ export function vcat(list) {
   const r = list.reduce((s, x) => s + x.r, 0), R = new Mat(r, c); const cx = list.some(v => v.im); if (cx) R.im = new Float64Array(r * c);
   let off = 0; const mp = anyMP(...list); if (mp) R.mp = new Array(r * c);
   for (const x of list) { for (let i = 0; i < x.r; i++) for (let j = 0; j < c; j++) { R.re[off + i + j * r] = x.re[i + j * x.r]; if (x.im) R.im[off + i + j * r] = x.im[i + j * x.r]; if (mp) R.mp[off + i + j * r] = x.mp ? x.mp[i + j * x.r] : Number.isFinite(x.re[i + j * x.r]) ? MP.dec(x.re[i + j * x.r]) : null; } off += x.r; }
-  R.char = list.some(v => v.char); R.logical = list.every(v => v.logical); return R;
+  R.char = list.some(v => v.char); R.logical = list.every(v => v.logical); if (list.some(v => v.single)) toSingle(R); return R;
 }
 
 export function colonRange(a, s, b) {

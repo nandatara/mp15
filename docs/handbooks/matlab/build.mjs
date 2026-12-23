@@ -132,8 +132,12 @@ function commands(body) {
   return cmds;
 }
 function blockDepth(line) {
-  const code = tokens(line).filter(t => t[0] === 'kw').map(t => t[1]); let d = 0;
-  for (const w of code) { if (['if', 'for', 'while', 'switch', 'try', 'function'].includes(w)) d++; if (w === 'end') d--; }
+  let d = 0, paren = 0;                     // an 'end' inside ( ) or { } is an index, not a block end
+  for (const [k, w] of tokens(line)) {
+    if (k === 'op') { if ('({['.includes(w)) paren++; if (')}]'.includes(w)) paren--; continue; }
+    if (k !== 'kw' || paren > 0) continue;
+    if (['if', 'for', 'while', 'switch', 'try', 'function'].includes(w)) d++; if (w === 'end') d--;
+  }
   return d;
 }
 const round = x => (Number.isFinite(x) ? +x.toPrecision(7) : x === Infinity ? 1e308 : x === -Infinity ? -1e308 : null);

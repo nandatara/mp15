@@ -15,7 +15,7 @@ function map1(f, fc) {             // elementwise function of one argument; fc f
     const A = N(args[0], 'function'); const R = new Mat(A.r, A.c);
     if (A.im && fc) { R.im = new Float64Array(A.n); for (let k = 0; k < A.n; k++) { const [u, v] = fc(A.re[k], A.im[k]); R.re[k] = u; R.im[k] = v; } return dropIm(R); }
     for (let k = 0; k < A.n; k++) R.re[k] = f(A.re[k]);
-    return R;
+    return A.single ? O.toSingle(R) : R;
   };
 }
 /** real-valued unless the input leaves the real domain (sqrt(-1), log(-1), asin(2)) */
@@ -23,10 +23,10 @@ function mapDomain(f, ok, fc) {
   return args => {
     const A = N(args[0], 'function');
     let cx = !!A.im; if (!cx) for (let k = 0; k < A.n; k++) if (!ok(A.re[k])) { cx = true; break; }
-    if (!cx) { const R = new Mat(A.r, A.c); for (let k = 0; k < A.n; k++) R.re[k] = f(A.re[k]); return R; }
+    if (!cx) { const R = new Mat(A.r, A.c); for (let k = 0; k < A.n; k++) R.re[k] = f(A.re[k]); return A.single ? O.toSingle(R) : R; }
     const R = new Mat(A.r, A.c); R.im = new Float64Array(A.n);
     for (let k = 0; k < A.n; k++) { const [u, v] = fc(A.re[k], A.im ? A.im[k] : 0); R.re[k] = u; R.im[k] = v; }
-    return dropIm(R);
+    return A.single ? O.toSingle(dropIm(R)) : dropIm(R);
   };
 }
 const csqrt = (a, b) => { const m = Math.hypot(a, b); let u = Math.sqrt((m + a) / 2), v = Math.sqrt((m - a) / 2); if (b < 0) v = -v; return [u, v]; };
@@ -54,9 +54,9 @@ B.pi = (args, n, ctx) => (ctx && ctx.I.mp && ctx.I.mp.state.digits ? ctx.I.mp.pi
 B.e = () => num(Math.E);
 B.Inf = B.inf = args => fill(args, Infinity);
 B.NaN = B.nan = args => fill(args, NaN);
-B.eps = args => { if (args.length && !isStr(args[0])) { const x = Math.abs(S(args[0], 'eps')); if (!x) return num(2 ** -1074); const e = Math.floor(Math.log2(x)); return num(2 ** (e - 52)); } return num(2 ** -52); };
-B.realmax = () => num(Number.MAX_VALUE);
-B.realmin = () => num(2.2250738585072014e-308);
+B.eps = args => { if (args.length && isStr(args[0]) && toStr(args[0]) === 'single') return O.toSingle(num(2 ** -23)); if (args.length && args[0].single) { const x = Math.abs(args[0].re[0]); const e = Math.floor(Math.log2(x || 2 ** -126)); return O.toSingle(num(2 ** (e - 23))); } if (args.length && !isStr(args[0])) { const x = Math.abs(S(args[0], 'eps')); if (!x) return num(2 ** -1074); const e = Math.floor(Math.log2(x)); return num(2 ** (e - 52)); } return num(2 ** -52); };
+B.realmax = args => (args && args.length && isStr(args[0]) && toStr(args[0]) === 'single' ? O.toSingle(num(3.4028234663852886e38)) : num(Number.MAX_VALUE));
+B.realmin = args => (args && args.length && isStr(args[0]) && toStr(args[0]) === 'single' ? O.toSingle(num(1.1754943508222875e-38)) : num(2.2250738585072014e-308));
 B.intmax = () => num(2147483647);
 B.i = B.j = B.I = B.J = () => cplx(0, 1);
 B.true = args => { const R = fill(args, 1); R.logical = true; return R; };
@@ -68,14 +68,18 @@ function dims(args) {
   return [S(a[0], 'size'), S(a[1], 'size')];
 }
 function fill(args, x) { const [r, c] = dims(args); const R = new Mat(Math.max(0, r), Math.max(0, c)); R.re.fill(x); return R; }
-B.zeros = args => fill(args, 0);
-B.ones = args => fill(args, 1);
+const cls = (args, R) => (args.some(a => isStr(a) && toStr(a) === 'single') ? O.toSingle(R) : R);
+B.zeros = args => cls(args, fill(args, 0));
+B.ones = args => cls(args, fill(args, 1));
 B.eye = args => { const [r, c] = dims(args); return O.identity(r, c); };
-let seed = 42;
-const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.random(); };
+/* random numbers: Math.random, or a seeded generator (mulberry32) after rng(seed), so that runs repeat.
+   The sequence is Calculator+'s own: rng(1) here does not give MATLAB's numbers. */
+let rngState = null;
+const rnd = () => { if (rngState === null) return Math.random(); rngState = (rngState + 0x6D2B79F5) >>> 0; let t = rngState; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+B.rng = args => { if (!args.length) return; const a = args[0]; if (isStr(a)) { const w = toStr(a); rngState = w === 'shuffle' ? null : 0; } else rngState = S(a, 'rng') >>> 0; };
 B.rand = args => { if (args.length && isStr(args[0])) return; const [r, c] = dims(args); const R = new Mat(r, c); for (let k = 0; k < R.n; k++) R.re[k] = rnd(); return R; };
-B.randn = args => { const [r, c] = dims(args); const R = new Mat(r, c); for (let k = 0; k < R.n; k++) { const u = 1 - Math.random(), v = Math.random(); R.re[k] = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); } return R; };
-B.randi = args => { const lim = N(args[0], 'randi'); const lo = lim.n > 1 ? lim.re[0] : 1, hi = lim.n > 1 ? lim.re[1] : lim.re[0]; const [r, c] = dims(args.slice(1)); const R = new Mat(r, c); for (let k = 0; k < R.n; k++) R.re[k] = lo + Math.floor(Math.random() * (hi - lo + 1)); return R; };
+B.randn = args => { const [r, c] = dims(args); const R = new Mat(r, c); for (let k = 0; k < R.n; k++) { const u = 1 - rnd(), v = rnd(); R.re[k] = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); } return R; };
+B.randi = args => { const lim = N(args[0], 'randi'); const lo = lim.n > 1 ? lim.re[0] : 1, hi = lim.n > 1 ? lim.re[1] : lim.re[0]; const [r, c] = dims(args.slice(1)); const R = new Mat(r, c); for (let k = 0; k < R.n; k++) R.re[k] = lo + Math.floor(rnd() * (hi - lo + 1)); return R; };
 B.linspace = args => { const a = S(args[0], 'linspace'), b = S(args[1], 'linspace'), n = Math.floor(opt(args, 2, 100)); const R = new Mat(1, Math.max(n, 0)); for (let k = 0; k < n; k++) R.re[k] = n === 1 ? b : a + (b - a) * k / (n - 1); if (n > 1) { R.re[0] = a; R.re[n - 1] = b; } return R; };
 B.logspace = args => { const a = S(args[0], 'logspace'), b = S(args[1], 'logspace'), n = Math.floor(opt(args, 2, 50)); const R = new Mat(1, n); for (let k = 0; k < n; k++) R.re[k] = 10 ** (n === 1 ? b : a + (b - a) * k / (n - 1)); return R; };
 B.colon = args => O.colonRange(S(args[0], 'colon'), args.length > 2 ? S(args[1], 'colon') : 1, S(args[args.length - 1], 'colon'));
@@ -143,6 +147,9 @@ B.acos = mapDomain(Math.acos, x => Math.abs(x) <= 1, (a, b) => { const [s1, s2] 
 B.atan = map1(Math.atan);
 B.sinh = map1(Math.sinh); B.cosh = map1(Math.cosh); B.tanh = map1(Math.tanh);
 B.asinh = map1(Math.asinh); B.acosh = map1(Math.acosh); B.atanh = map1(Math.atanh);
+B.sech = map1(x => 1 / Math.cosh(x)); B.csch = map1(x => 1 / Math.sinh(x)); B.coth = map1(x => 1 / Math.tanh(x));
+B.asech = map1(x => Math.acosh(1 / x)); B.acsch = map1(x => Math.asinh(1 / x)); B.acoth = map1(x => Math.atanh(1 / x));
+B.asec = map1(x => Math.acos(1 / x)); B.acsc = map1(x => Math.asin(1 / x)); B.acot = map1(x => Math.atan(1 / x));
 B.sec = map1(x => 1 / Math.cos(x)); B.csc = map1(x => 1 / Math.sin(x)); B.cot = map1(x => 1 / Math.tan(x));
 const deg = Math.PI / 180;
 B.sind = map1(x => Math.sin(x * deg)); B.cosd = map1(x => Math.cos(x * deg)); B.tand = map1(x => Math.tan(x * deg));
@@ -188,7 +195,7 @@ B.mtimes = args => O.mtimes(args[0], args[1]);
 
 /* ---------- reductions ---------- */
 const sumF = xs => xs.reduce((s, x) => s + x, 0);
-B.sum = args => reduce(N(args[0], 'sum'), dimArg(args, 1), sumF, (xs, ys) => [sumF(xs), sumF(ys)]);
+B.sum = args => { const A = N(args[0], 'sum'); if (A.single && !A.im) return O.toSingle(reduce(A, dimArg(args, 1), xs => xs.reduce((s, x) => Math.fround(s + x), 0))); return reduce(A, dimArg(args, 1), sumF, (xs, ys) => [sumF(xs), sumF(ys)]); };
 B.prod = args => reduce(N(args[0], 'prod'), dimArg(args, 1), xs => xs.reduce((s, x) => s * x, 1));
 B.mean = args => reduce(N(args[0], 'mean'), dimArg(args, 1), xs => sumF(xs) / xs.length, (xs, ys) => [sumF(xs) / xs.length, sumF(ys) / ys.length]);
 B.median = args => reduce(N(args[0], 'median'), dimArg(args, 1), xs => { const s = xs.slice().sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; });
@@ -297,6 +304,7 @@ B.qr = (args, nout) => {
     for (let i = 0; i < m; i++) { let d = 0; for (let l = k; l < m; l++) d += Q[i][l] * v[l]; d *= 2 / vv; for (let l = k; l < m; l++) Q[i][l] -= d * v[l]; }
   }
   for (let i = 0; i < m; i++) for (let j = 0; j < Math.min(i, n); j++) R[i][j] = 0;
+  if (args.length > 1 && m > n) return nout > 1 ? [O.fromRowsArr(Q.map(r => r.slice(0, n)), m, n), O.fromRowsArr(R.slice(0, n), n, n)] : O.fromRowsArr(R.slice(0, n), n, n);   // qr(A, 0), qr(A, 'econ')
   return nout > 1 ? [O.fromRowsArr(Q, m, m), O.fromRowsArr(R, m, n)] : O.fromRowsArr(R, m, n);
 };
 function symEig(a) {                       // Jacobi for symmetric matrices: values ascending, vectors as columns
@@ -316,8 +324,25 @@ function symEig(a) {                       // Jacobi for symmetric matrices: val
   return { vals: order.map(i => A[i][i]), vecs: V.map(r => order.map(i => r[i])) };
 }
 /** eigenvalues of a general real matrix: Hessenberg reduction + shifted QR (EISPACK hqr) */
+/** Parlett–Reinsch balancing by powers of 2 (as LAPACK's xGEBAL and MATLAB's eig): eigenvalues unchanged,
+ *  rows and columns of comparable size, so the QR algorithm keeps its accuracy on badly scaled matrices. */
+function balance(H) {
+  const n = H.length; let done = false;
+  for (let sweep = 0; !done && sweep < 100; sweep++) {
+    done = true;
+    for (let i = 0; i < n; i++) {
+      let c = 0, r = 0; for (let j = 0; j < n; j++) if (j !== i) { c += Math.abs(H[j][i]); r += Math.abs(H[i][j]); }
+      if (!c || !r) continue;
+      let g = r / 2, f = 1; const s0 = c + r;
+      while (c < g) { f *= 2; c *= 4; }
+      g = r * 2; while (c > g) { f /= 2; c /= 4; }
+      if ((c + r) / f < 0.95 * s0) { done = false; for (let j = 0; j < n; j++) H[i][j] /= f; for (let j = 0; j < n; j++) H[j][i] *= f; }
+    }
+  }
+  return H;
+}
 function hqrEig(a) {
-  const n = a.length, H = a.map(r => r.slice());
+  const n = a.length, H = balance(a.map(r => r.slice()));
   for (let m = 1; m < n - 1; m++) {                                  // reduce to Hessenberg form by elimination
     let x = 0, i = m; for (let j = m; j < n; j++) if (Math.abs(H[j][m - 1]) > Math.abs(x)) { x = H[j][m - 1]; i = j; }
     if (i !== m) { [H[i], H[m]] = [H[m], H[i]]; for (let j = 0; j < n; j++) [H[j][i], H[j][m]] = [H[j][m], H[j][i]]; }
@@ -634,7 +659,7 @@ B.inline = (args, n, ctx) => { const s = toStr(args[0]); const vars = args.lengt
 
 /* ---------- types ---------- */
 B.class = args => str(className(args[0]));
-B.isa = args => { const c = className(args[0]), t = toStr(args[1]); return bool(c === t || (t === 'numeric' && (c === 'double')) || (t === 'float' && c === 'double')); };
+B.isa = args => { const c = className(args[0]), t = toStr(args[1]); return bool(c === t || ((t === 'numeric' || t === 'float') && (c === 'single')) || (t === 'numeric' && (c === 'double')) || (t === 'float' && c === 'double')); };
 B.isnumeric = args => bool(args[0].type === 'num' && !args[0].char && !args[0].logical);
 B.ischar = args => bool(isStr(args[0]) || (args[0].type === 'num' && args[0].char));
 B.iscell = args => bool(args[0].type === 'cell');
@@ -643,10 +668,11 @@ B.islogical = args => bool(args[0].type === 'num' && args[0].logical);
 B.is_function_handle = args => bool(args[0].type === 'fh');
 B.isfield = args => bool(args[0].type === 'struct' && args[0].f.has(toStr(args[1])));
 B.iscellstr = args => bool(args[0].type === 'cell' && args[0].d.every(isStr));
-B.double = args => { const A = N(args[0], 'double'); const R = copyMat(A); R.char = false; R.logical = false; R.mp = null; return R; };
+B.double = args => { const A = N(args[0], 'double'); const R = copyMat(A); R.char = false; R.logical = false; R.mp = null; R.single = false; return R; };
 B.logical = args => { const A = N(args[0], 'logical'); const R = new Mat(A.r, A.c, A.re.map(x => +(x !== 0))); R.logical = true; return R; };
+B.cast = args => (toStr(args[1]) === 'single' ? B.single([args[0]]) : B.double([args[0]]));
 B.int8 = B.int16 = B.int32 = B.int64 = B.uint8 = B.uint16 = B.uint32 = B.uint64 = B.round;
-B.single = args => { const A = N(args[0], 'single'); return new Mat(A.r, A.c, A.re.map(Math.fround)); };
+B.single = args => { const A = N(args[0], 'single'); const R = new Mat(A.r, A.c, A.re.slice(), A.im ? A.im.slice() : null); return O.toSingle(R); };
 B.cell = args => { const [r, c] = dims(args); return new Cell(r, c); };
 B.struct = args => { const s = new Struct(); for (let k = 0; k + 1 < args.length; k += 2) s.f.set(toStr(args[k]), args[k + 1].type === 'cell' && args[k + 1].n === 1 ? args[k + 1].d[0] : args[k + 1]); return s; };
 B.fieldnames = args => { const k = [...args[0].f.keys()]; return new Cell(k.length, 1, k.map(str)); };

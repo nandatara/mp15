@@ -19,7 +19,9 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 - [x] 11b: editor line numbers and error jump; `%%` sections; `subplot`, `figure(n)`, `stem/bar/stairs`; Save PNG and session; `digits(n)`; the APL bridge.
 - [x] 11c: sparse helpers, `pcg`/`ichol`, full `svd`, `odeset`, `ode23`, `ode23s`/`ode15s`, `fft`/`ifft`, `butter`/`filter`/`filtfilt`, `smoothdata`, `surf`/`mesh`/`contour`/`imagesc`/`quiver`, data, image and WAV files; ten worked problems in `examples/matlab`.
 - [ ] Next, as your files need them: complex `\` and `inv`, eigenvectors of complex eigenvalues, `spline` pp-form and `ppval`, true sparse storage (beyond ~5000 unknowns), a BDF `ode15s`, `gmres`/`bicgstab`, `fft2`, colour images (3-D arrays), lighting on surfaces.
-- [ ] MATLAB Handbook (11d): design done (build, PDF, Handbooks tab, primer sections 1–2, six sample problems). Next: primer sections 3–7; the problem batches of 25 as they arrive, graded and solved.
+- [x] MATLAB Handbook (11d): design (build, PDF, Handbooks tab, primer sections 1–2, six first problems).
+- [x] Batch 1 (11e): 25 problems in seven subjects, graded, solved and tested (107 pages). Engine: balanced `roots`/`eig`, true single precision, `besselj`, `ellipke`, `eigs`, `numgrid`/`delsq`, `dde23`, `qr(A,0)`, `expm`, `null`/`orth`, `vecnorm`, `isequal`, `rng`, `sech` and relatives; fixed `1./x` and `x([1 end])`.
+- [ ] Next: primer sections 3–7; batches 2, 3, … of 25 problems.
 - [ ] Phase 12 idea: PSpice/SPICE — read Probe CSV exports into the MATLAB tab; later an ngspice (WebAssembly) tab for netlists.
 - [ ] Multiprecision: more functions in decimal (`polyval`, `norm`, `roots` …); elementary functions on the decimal path with complex results.
 - [ ] Dhātupāṭha: the full JSON (now 1,396 entries, ~600 to go) — build `Dhatu.apln` from the JSON alone.

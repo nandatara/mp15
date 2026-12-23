@@ -44,9 +44,9 @@ export function truth(v) {                        // if/while: all elements nonz
   for (let k = 0; k < v.n; k++) { if (v.re[k] === 0 && !(v.im && v.im[k] !== 0)) return false; if (Number.isNaN(v.re[k])) throw new MError("NaN's cannot be converted to logicals."); }
   return true;
 }
-export function copyMat(m) { const o = new Mat(m.r, m.c, m.re.slice(), m.im ? m.im.slice() : null); o.char = m.char; o.logical = m.logical; if (m.mp) o.mp = m.mp.slice(); return o; }
+export function copyMat(m) { const o = new Mat(m.r, m.c, m.re.slice(), m.im ? m.im.slice() : null); o.char = m.char; o.logical = m.logical; o.single = m.single; if (m.mp) o.mp = m.mp.slice(); return o; }
 export function dropIm(m) { if (m.im && m.im.every(x => x === 0)) m.im = null; return m; }
-export const className = v => v.type === 'cell' ? 'cell' : v.type === 'fh' ? 'function_handle' : v.type === 'struct' ? 'struct' : v.char ? 'char' : v.logical ? 'logical' : 'double';
+export const className = v => v.type === 'cell' ? 'cell' : v.type === 'fh' ? 'function_handle' : v.type === 'struct' ? 'struct' : v.char ? 'char' : v.logical ? 'logical' : v.single ? 'single' : 'double';
 
 /* ---------------- display, as MATLAB's format short / long, loose / compact ---------------- */
 export const fmt = { long: false, compact: false };

@@ -1,4 +1,4 @@
-# Solutions to the Sample Problems
+# Solutions to the First Problems
 
 :::solution of=temp-table
 **Method.**

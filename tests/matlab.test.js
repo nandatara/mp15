@@ -191,3 +191,26 @@ test('handbooks: the MATLAB Handbook data (built by docs/handbooks/matlab/build.
   for (const [id, f] of Object.entries(B.figures)) assert.ok(html.includes(`data-fig="${id}"`) && f.axes.length, id);
   assert.ok(B.functions.includes('ode45') && B.functions.includes('fft'));
 });
+
+test('matlab 11e: single precision, balanced roots, 1./x, end inside [ ], rng, isequal', async () => {
+  const S = session();
+  await S.run("x = single(1)/3; c = class(x); s = single(0); for k = 1:1000, s = s + single(1/k); end; d = abs(double(s) - sum(1./(1:1000))); H = single(hilb(4)); y = H\\(H*ones(4,1,'single')); cy = class(y); e1 = eps('single');");
+  assert.equal(String.fromCharCode(...S.vec('c')), 'single'); assert.equal(String.fromCharCode(...S.vec('cy')), 'single');
+  assert.ok(S.num('d') > 1e-7 && S.num('d') < 1e-4); near(S.num('e1'), 2 ** -23, 1e-12);
+  await S.run('a = poly(1:20); b = a; b(2) = b(2) - 2^-23; r = roots(b); mi = max(abs(imag(r))); r0 = max(abs(sort(real(roots(poly(1:12)))) - (1:12)\'));');
+  near(S.num('mi'), 2.8126, 1e-3); assert.ok(S.num('r0') < 1e-6);
+  await S.run("v = 1./[1 2 4]; w = [1 2 3]; w([1 end]) = 0; rng(5); p = rand(1,3); rng(5); q = rand(1,3); same = isequal(p, q);");
+  assert.deepEqual(S.vec('v'), [1, 0.5, 0.25]); assert.deepEqual(S.vec('w'), [0, 2, 0]); assert.equal(S.num('same'), 1);
+});
+
+test('matlab 11e: besselj, ellipke, eigs on the L-shaped grid, dde23, qr economy, expm, null', async () => {
+  const S = session();
+  await S.run('j0 = besselj(0, 1); j20 = besselj(20, 1); [K, E] = ellipke(0.5);');
+  near(S.num('j0'), 0.765197686557967, 1e-14); near(S.num('j20') / 3.873503008524658e-25, 1, 1e-12); near(S.num('K'), 1.854074677301372, 1e-14); near(S.num('E'), 1.350643881047675, 1e-12);
+  await S.run("G = numgrid('L', 21); A = delsq(G)/(2/20)^2; n = size(A, 1); d = eigs(A, 3, 'sm');");
+  assert.equal(S.num('n'), 261); near(S.vec('d')[0], 9.68829, 1e-5); near(S.vec('d')[2], 19.57739, 1e-5);
+  await S.run('sol = dde23(@(t,y,Z) -Z, 1, 1, [0 2]); y2 = deval(sol, 2);');
+  near(S.num('y2'), -0.5, 1e-3);                                       // y' = -y(t-1), y = 1 for t <= 0: y(2) = 1 - 2 + 1/2
+  await S.run('[Q, R] = qr([1 2; 3 4; 5 6], 0); sq = size(Q); E1 = expm([0 1; -1 0]); ee = E1(1,2) - sin(1); N0 = null([1 1; 1 1]);');
+  assert.deepEqual(S.vec('sq'), [3, 2]); near(S.num('ee'), 0, 1e-14); near(Math.abs(S.vec('N0')[0]), Math.SQRT1_2, 1e-12);
+});

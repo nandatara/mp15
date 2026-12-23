@@ -674,6 +674,189 @@ export function installNumerics(B, G) {
     return R;
   };
 
+
+
+
+  B.vecnorm = args => {                                 // norms of the columns (or rows, dim = 2)
+    const A = N(args[0], 'vecnorm'), p = args.length > 1 && args[1].n ? S(args[1], 'vecnorm') : 2, dim = args.length > 2 ? S(args[2], 'vecnorm') : (A.r === 1 ? 2 : 1);
+    const nrm = xs => (p === Infinity ? Math.max(...xs.map(Math.abs)) : p === 1 ? xs.reduce((s, x) => s + Math.abs(x), 0) : Math.pow(xs.reduce((s, x) => s + Math.abs(x) ** p, 0), 1 / p));
+    if (dim === 1) { const R = new Mat(1, A.c); for (let j = 0; j < A.c; j++) R.re[j] = nrm(Array.from(A.re.subarray(j * A.r, (j + 1) * A.r))); return R; }
+    const R = new Mat(A.r, 1); for (let i = 0; i < A.r; i++) { const xs = []; for (let j = 0; j < A.c; j++) xs.push(A.re[i + j * A.r]); R.re[i] = nrm(xs); } return R;
+  };
+
+  /* ---- comparisons ---- */
+  const same = (a, b, nanEq) => {
+    if (a.type !== b.type) return false;
+    if (a.type === 'num') { if (a.r !== b.r || a.c !== b.c) return false; for (let k = 0; k < a.n; k++) { const x = a.re[k], y = b.re[k]; if (x !== y && !(nanEq && Number.isNaN(x) && Number.isNaN(y))) return false; const u = a.im ? a.im[k] : 0, v = b.im ? b.im[k] : 0; if (u !== v) return false; } return true; }
+    if (a.type === 'cell') return a.r === b.r && a.c === b.c && a.d.every((x, k) => same(x, b.d[k], nanEq));
+    if (a.type === 'struct') return a.f.size === b.f.size && [...a.f].every(([k, v]) => b.f.has(k) && same(v, b.f.get(k), nanEq));
+    return a === b;
+  };
+  B.isequal = args => bool(args.slice(1).every(b => same(args[0], b, false)));
+  B.isequaln = args => bool(args.slice(1).every(b => same(args[0], b, true)));
+  if (!B.randperm) B.randperm = args => { const n = S(args[0], 'randperm'), p = Array.from({ length: n }, (_, i) => i + 1); for (let i = n - 1; i > 0; i--) { const j = Math.floor(B.rand([]).re[0] * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return rowVec(args.length > 1 ? p.slice(0, S(args[1], 'randperm')) : p); };
+
+  /* ---- special functions ---- */
+  const besselJ = (nu, x) => {
+    if (x === 0) return nu === 0 ? 1 : 0;
+    if (Number.isInteger(nu) && nu < 0) return (nu % 2 ? -1 : 1) * besselJ(-nu, x);
+    if (Number.isInteger(nu) && Math.abs(x) > nu && Math.abs(x) > 2) {     // (1/π)∫₀^π cos(nτ − x sin τ) dτ: the trapezoid rule converges geometrically
+      const N = 2 * Math.ceil(Math.abs(x) + nu) + 64; let sum = 0;
+      for (let k = 0; k <= N; k++) { const t = Math.PI * k / N; sum += (k === 0 || k === N ? 0.5 : 1) * Math.cos(nu * t - x * Math.sin(t)); }
+      return sum / N;
+    }
+    let term = (x / 2) ** nu / gammaFn(nu + 1), s = term;                    // the power series: no cancellation when ν ≥ |x|
+    for (let k = 1; k < 500; k++) { term *= -(x * x / 4) / (k * (k + nu)); s += term; if (Math.abs(term) < 1e-17 * Math.abs(s)) break; }
+    return s;
+  };
+  const gammaFn = z => { if (Number.isInteger(z) && z > 0 && z < 171) { let p = 1; for (let k = 2; k < z; k++) p *= k; return p; } const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7]; if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * gammaFn(1 - z)); z -= 1; let a = c[0]; const t = z + g + 0.5; for (let k = 1; k < 9; k++) a += c[k] / (z + k); return Math.sqrt(2 * Math.PI) * t ** (z + 0.5) * Math.exp(-t) * a; };
+  B.besselj = args => { const nu = N(args[0], 'besselj'), X = N(args[1], 'besselj'), big = nu.n > X.n ? nu : X, R = new Mat(big.r, big.c); for (let k = 0; k < R.n; k++) R.re[k] = besselJ(nu.re[nu.n === 1 ? 0 : k], X.re[X.n === 1 ? 0 : k]); return R; };
+  B.ellipke = (args, nout) => {                       // complete elliptic integrals K(m), E(m) by the AGM (m = k²)
+    const M = N(args[0], 'ellipke'), K = new Mat(M.r, M.c), E = new Mat(M.r, M.c);
+    for (let i = 0; i < M.n; i++) {
+      const m = M.re[i]; if (m === 1) { K.re[i] = Infinity; E.re[i] = 1; continue; } if (!(m >= 0 && m < 1)) { K.re[i] = E.re[i] = NaN; continue; }
+      let a = 1, b = Math.sqrt(1 - m), c = Math.sqrt(m), sum = c * c / 2, pw = 0.5;
+      for (let k = 0; k < 60 && Math.abs(c) > 1e-17; k++) { const an = (a + b) / 2; c = (a - b) / 2; b = Math.sqrt(a * b); a = an; pw *= 2; sum += pw * c * c; }
+      K.re[i] = Math.PI / (2 * a); E.re[i] = K.re[i] * (1 - sum);
+    }
+    return nout >= 2 ? [K, E] : K;
+  };
+
+  /* ---- matrix functions ---- */
+  B.null = args => { const A = N(args[0], 'null'); const d = svdJacobi(A.r < A.c ? padRows(A, A.c) : A), tol = Math.max(A.r, A.c) * (d.s[0] || 0) * 2.22e-16; const r = Array.from(d.s).filter(x => x > tol).length, n = A.c, R = new Mat(n, n - r); for (let j = r; j < n; j++) for (let i = 0; i < n; i++) R.re[i + (j - r) * n] = d.V[i + j * n]; return R; };
+  const padRows = (A, m) => { const R = new Mat(m, A.c); for (let j = 0; j < A.c; j++) for (let i = 0; i < A.r; i++) R.re[i + j * m] = A.re[i + j * A.r]; return R; };
+  B.orth = args => { const A = N(args[0], 'orth'); const d = svdJacobi(A), tol = Math.max(A.r, A.c) * (d.s[0] || 0) * 2.22e-16; const r = Array.from(d.s).filter(x => x > tol).length, m = A.r, R = new Mat(m, r); R.re.set(d.U.subarray(0, m * r)); return R; };
+  B.expm = args => {                                    // scaling and squaring with the [6/6] Padé approximant
+    const A = N(args[0], 'expm'), n = A.r; let nrm = 0; for (let i = 0; i < n; i++) { let r = 0; for (let j = 0; j < n; j++) r += Math.abs(A.re[i + j * n]); nrm = Math.max(nrm, r); }
+    const sexp = Math.max(0, Math.ceil(Math.log2(nrm || 1)) + 1), X = O.times(A, num(2 ** -sexp)), c = [1, 1 / 2, 5 / 44, 1 / 66, 1 / 792, 1 / 15840, 1 / 665280];
+    let Nm = O.identity(n), Dm = O.identity(n), P = O.identity(n);
+    for (let k = 1; k <= 6; k++) { P = O.mtimes(X, P); Nm = O.plus(Nm, O.times(P, num(c[k]))); Dm = O.plus(Dm, O.times(P, num((k % 2 ? -1 : 1) * c[k]))); }
+    let E = O.mldivide(Dm, Nm); for (let k = 0; k < sexp; k++) E = O.mtimes(E, E); return E;
+  };
+
+  /* ---- grids for the Laplacian: numgrid and delsq, as MATLAB ---- */
+  B.numgrid = args => {
+    const R = toStr(args[0]).toUpperCase(), n = S(args[1], 'numgrid'), G = new Mat(n, n);
+    const xs = Array.from({ length: n }, (_, j) => (j === 0 ? -1 : j === n - 1 ? 1 : (-(n - 3) + 2 * (j - 1)) / (n - 1)));
+    const inside = (x, y) => x > -1 && x < 1 && y > -1 && y < 1 && (R === 'S' ? true : R === 'L' ? (x > 0 || y > 0) : R === 'C' ? ((x + 1) ** 2 + (y + 1) ** 2 > 1) : R === 'D' ? x * x + y * y < 1 : R === 'A' ? (x * x + y * y < 1 && x * x + y * y > 1 / 3) : true);
+    if (!'SLCDA'.includes(R)) throw new MError(`numgrid: region '${R}' is not available here (S, L, C, D, A are).`);
+    let k = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = xs[j], y = xs[n - 1 - i]; if (inside(x, y)) G.re[i + j * n] = ++k; }
+    return G;
+  };
+  B.delsq = args => {
+    const G = N(args[0], 'delsq'), m = G.r, n = G.c; let K = 0; for (const v of G.re) K = Math.max(K, v);
+    const A = new Mat(K, K), at = (i, j) => (i >= 0 && i < m && j >= 0 && j < n ? G.re[i + j * m] : 0);
+    for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) {
+      const p = at(i, j); if (!p) continue; A.re[(p - 1) * (K + 1)] = 4;
+      for (const [di, dj] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const q = at(i + di, j + dj); if (q) A.re[(p - 1) + (q - 1) * K] = -1; }
+    }
+    return spFlag(A);
+  };
+
+  /* ---- eigs: a few eigenvalues of a symmetric matrix by subspace iteration with Rayleigh–Ritz ---- */
+  const jacobiSym = a => {                               // small dense symmetric eigenproblem: [values, vectors as columns]
+    const n = a.length, A = a.map(r => r.slice()), V = a.map((r, i) => r.map((_, j) => +(i === j)));
+    for (let sweep = 0; sweep < 100; sweep++) {
+      let off = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += A[i][j] ** 2; if (off < 1e-30) break;
+      for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+        if (Math.abs(A[p][q]) < 1e-300) continue;
+        const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let k = 0; k < n; k++) { const x = A[k][p], y = A[k][q]; A[k][p] = c * x - s * y; A[k][q] = s * x + c * y; }
+        for (let k = 0; k < n; k++) { const x = A[p][k], y = A[q][k]; A[p][k] = c * x - s * y; A[q][k] = s * x + c * y; }
+        for (let k = 0; k < n; k++) { const x = V[k][p], y = V[k][q]; V[k][p] = c * x - s * y; V[k][q] = s * x + c * y; }
+      }
+    }
+    return [A.map((r, i) => r[i]), V];
+  };
+  B.eigs = async (args, nout, ctx) => {
+    const A = N(args[0], 'eigs'), n = A.r;
+    let k = args.length > 1 && !isStr(args[1]) ? Math.min(n, S(args[1], 'eigs')) : Math.min(6, n);
+    const sig = args.length > 2 ? (isStr(args[2]) ? toStr(args[2]).toLowerCase() : S(args[2], 'eigs')) : 'largestabs';
+    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) if (Math.abs(A.re[i + j * n] - A.re[j + i * n]) > 1e-12 * (Math.abs(A.re[i + j * n]) + 1)) throw new MError('eigs: only symmetric matrices are supported here; use eig.');
+    const small = sig === 'sm' || sig === 'smallestabs', shift = typeof sig === 'number' ? sig : small ? 0 : null;
+    if (n <= 60) {                                        // small: all eigenvalues densely
+      const [w, V] = jacobiSym(O.toRows(A)); let idx = w.map((_, i) => i);
+      idx.sort((a, b) => (shift !== null ? Math.abs(w[a] - shift) - Math.abs(w[b] - shift) : sig === 'sa' || sig === 'smallestreal' ? w[a] - w[b] : sig === 'la' || sig === 'largestreal' ? w[b] - w[a] : Math.abs(w[b]) - Math.abs(w[a])));
+      idx = idx.slice(0, k); const d = idx.map(i => w[i]);
+      if (nout < 2) return colVec(d);
+      const Vm = new Mat(n, k); idx.forEach((i, c) => { for (let r = 0; r < n; r++) Vm.re[r + c * n] = V[r][i]; }); const D = new Mat(k, k); d.forEach((v, i) => { D.re[i + i * k] = v; });
+      return [Vm, D];
+    }
+    const p = Math.min(n, Math.max(2 * k, k + 8));
+    const As = shift !== null ? O.minus(A, O.times(O.identity(n), num(shift))) : null;
+    const Ac = csr(A), mulA = X => { const R = new Mat(n, X.c), y = new Float64Array(n); for (let c = 0; c < X.c; c++) { spmv(Ac, X.re.subarray(c * n, (c + 1) * n), y); R.re.set(y, c * n); } return R; };
+    const apply = X => (As ? O.mldivide(As, X) : mulA(X));
+    let X = new Mat(n, p); for (let q = 0; q < X.n; q++) X.re[q] = Math.sin(q * 1.618 + 0.3) + (q % (n + 1) === 0 ? 1 : 0);
+    let w = [], Vr = null, its = 400;
+    for (let it = 0; it < 400; it++) {
+      X = apply(X);
+      const Q = B.orth([X]); if (Q.c < k) throw new MError('eigs: the subspace collapsed.');
+      const AQ = mulA(Q), T = O.toRows(O.mtimes(O.transpose(Q), AQ)), [ev, U] = jacobiSym(T);
+      let idx = ev.map((_, i) => i); idx.sort((a, b) => (shift !== null ? Math.abs(ev[a] - shift) - Math.abs(ev[b] - shift) : Math.abs(ev[b]) - Math.abs(ev[a])));
+      const Um = new Mat(Q.c, Q.c); idx.forEach((i, c) => { for (let r = 0; r < Q.c; r++) Um.re[r + c * Q.c] = U[r][i]; });
+      Vr = O.mtimes(Q, Um); w = idx.map(i => ev[i]); X = Vr;
+      let res = 0, scale = Math.max(...w.map(Math.abs)) || 1;
+      const AV = mulA(Vr);
+      for (let c = 0; c < k; c++) { let r2 = 0; for (let r = 0; r < n; r++) r2 += (AV.re[r + c * n] - w[c] * Vr.re[r + c * n]) ** 2; res = Math.max(res, Math.sqrt(r2)); }
+      if (res < 1e-10 * scale) { its = it + 1; break; }
+      if (it % 10 === 9) { await yieldUI(); if (ctx.I.stop) throw new MError('Operation terminated by user.'); }
+    }
+    const d = w.slice(0, k);
+    if (nout < 2) return colVec(d);
+    const Vm = new Mat(n, k); Vm.re.set(Vr.re.subarray(0, n * k)); const D = new Mat(k, k); d.forEach((v, i) => { D.re[i + i * k] = v; });
+    return [Vm, D];
+  };
+
+  /* ---- dde23: delay differential equations y'(t) = f(t, y(t), y(t − τ₁), …) with constant lags ---- */
+  B.dde23 = async (args, nout, ctx) => {
+    const f = args[0], lags = Array.from(N(args[1], 'dde23').re), hist = args[2], tspan = N(args[3], 'dde23');
+    const opts = args.length > 4 && isStruct(args[4]) ? args[4] : null, og = w => { if (!opts) return null; for (const [k, v] of opts.f) if (k.toLowerCase() === w && v.type === 'num' && v.n) return v; return null; };
+    const rtol = og('reltol') ? og('reltol').re[0] : 1e-3, atolv = og('abstol'), t0 = tspan.re[0], tf = tspan.re[tspan.n - 1];
+    let y0;
+    const histAt = async t => {
+      if (hist.type === 'fh') return Float64Array.from((await ctx.call(hist, [num(t)], 1))[0].re);
+      if (isStruct(hist)) return Float64Array.from(B.deval([hist, num(t)]).re);
+      return Float64Array.from(hist.re);
+    };
+    y0 = await histAt(t0); const m = y0.length, atol = new Float64Array(m).fill(atolv ? atolv.re[0] : 1e-6);
+    const T = [t0], Y = [y0], Fv = [];
+    const past = async t => {                              // y(t) from the history or the steps taken so far (cubic Hermite)
+      if (t <= t0) return histAt(t);
+      let lo = 0, hi = T.length - 1; if (t >= T[hi]) return Y[hi];
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (T[mid] <= t) lo = mid; else hi = mid; }
+      const h = T[hi] - T[lo], s = (t - T[lo]) / h; return hermite(Y[lo], Y[hi], Fv[lo], Fv[hi], h, s);
+    };
+    let nfev = 0;
+    const F = async (t, y, tAhead, yAhead) => {
+      const Z = new Mat(m, lags.length);
+      for (let j = 0; j < lags.length; j++) { const tj = t - lags[j]; const zj = tAhead !== undefined && tj > T[T.length - 1] ? yAhead : await past(tj); for (let i = 0; i < m; i++) Z.re[i + j * m] = zj[i]; }
+      nfev++; return Float64Array.from((await ctx.call(f, [num(t), colVec(Array.from(y)), Z], 1))[0].re);
+    };
+    Fv.push(await F(t0, y0));
+    const minlag = Math.min(...lags.filter(l => l > 0)), hmax = Math.min(0.1 * (tf - t0), minlag);
+    let t = t0, y = y0, h = Math.min(hmax, 0.01 * (tf - t0)), steps = 0;
+    const a = [[], [1 / 2], [0, 3 / 4], [2 / 9, 1 / 3, 4 / 9]], c = [0, 1 / 2, 3 / 4, 1], E = [-5 / 72, 1 / 12, 1 / 9, -1 / 8];
+    while (t < tf - 1e-12 * Math.abs(tf)) {
+      if (t + h > tf) h = tf - t;
+      const K = [Fv[Fv.length - 1]];
+      for (let s = 1; s < 4; s++) { const ys = y.map((yi, i) => yi + h * a[s].reduce((acc, aij, j) => acc + aij * K[j][i], 0)); K.push(await F(t + c[s] * h, ys, t + h, ys)); }
+      const yn = y.map((yi, i) => yi + h * (2 / 9 * K[0][i] + 1 / 3 * K[1][i] + 4 / 9 * K[2][i]));
+      const e = yn.map((_, i) => h * E.reduce((acc, ej, j) => acc + ej * K[j][i], 0));
+      const err = errNorm(e, y, yn, { atol, rtol });
+      if (err <= 1 || h < 1e-12 * Math.max(1, Math.abs(t))) {
+        t += h; y = yn; T.push(t); Y.push(yn); Fv.push(K[3]); steps++;
+        h = Math.min(hmax, h * Math.min(5, 0.8 * (err ? err ** (-1 / 3) : 5)));
+        if (steps % 200 === 0) { await yieldUI(); if (ctx.I.stop) throw new MError('Operation terminated by user.'); }
+        if (steps > STEP_LIMIT) throw new MError('dde23: too many steps.');
+      } else h *= Math.max(0.1, 0.8 * err ** (-1 / 3));
+    }
+    const sol = new Struct(); sol.f.set('solver', str('dde23')); sol.f.set('x', rowVec(T));
+    const Ym = new Mat(m, T.length), Pm = new Mat(m, T.length); T.forEach((_, q) => { for (let i = 0; i < m; i++) { Ym.re[i + q * m] = Y[q][i]; Pm.re[i + q * m] = Fv[q][i]; } });
+    sol.f.set('y', Ym); sol.f.set('yp', Pm); sol.f.set('history', hist);
+    const sts = new Struct(); sts.f.set('nsteps', num(steps)); sts.f.set('nfevals', num(nfev)); sol.f.set('stats', sts);
+    return sol;
+  };
+
   /* ---- Nelder–Mead ---- */
   B.fminsearch = async (args, nout, ctx) => {
     const f = args[0], x0 = N(args[1], 'fminsearch'), n = x0.n, opts = args.length > 2 && isStruct(args[2]) ? args[2] : null;

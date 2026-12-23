@@ -1,7 +1,8 @@
-# Sample Problems
+# First Problems
 
-These problems show the design of Part II. The problems you send in batches of 25 will be grouped by subject
-into sections like this one, each problem with its grade and, where it has one, its source.
+These first problems need only the primer. The sections after this one take the subjects of a course in
+numerical analysis in turn, from floating-point arithmetic to spectral methods for partial differential
+equations. Every problem carries its grade and, where it has one, its source.
 
 :::problem id=temp-table grade=1 title="A conversion table" source=""
 Make a two-column table of temperatures from $0$ to $100\,^\circ$C in steps of $10$, with the Fahrenheit
