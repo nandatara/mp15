@@ -1,6 +1,6 @@
 # Calculator+ — TODO for next time
 
-Status on 23 December 2026: phases 1–11l done, 183 tests passing. The Sanskrit tab and the Sanskrit Dictionary are linked both ways (11k); the Dictionary tab searches the Sanskrit Dictionary and Lexicon (English ↔ French, German, Spanish, Russian) (11l). The MATLAB Handbook is complete: a seven-section primer and four problem sets (106 graded problems with solutions), 297 pages, in the Handbooks tab and as a PDF. The two MP-15 handbooks are rebuilt and current, with full bookmarks, and the Handbooks tab reads them with a table of contents, page box and text search.
+Status on 23 December 2026: phases 1–11l done, 183 tests passing. The Sanskrit tab and the Sanskrit Dictionary are linked both ways (11k); the Dictionary tab searches the Sanskrit Dictionary and Lexicon (English ↔ French, German, Spanish, Russian) (11l); the गीता tab reads the Bhagavad Gītā with every word analysed (11m, 11n). The MATLAB Handbook is complete: a seven-section primer and four problem sets (106 graded problems with solutions), 297 pages, in the Handbooks tab and as a PDF. The two MP-15 handbooks are rebuilt and current, with full bookmarks, and the Handbooks tab reads them with a table of contents, page box and text search.
 The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātupāṭha browser, and the Aṣṭādhyāyī with page images and commentaries.
 
 ## Waiting for your input

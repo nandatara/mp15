@@ -91,7 +91,7 @@ export function mountDict(root) {
       `<a href="#skt/decl/${encodeURIComponent(r.slp)}/${G}">Declension</a>`];
     const occ = [...new Map(((await concordance())[r.slp] || []).map(o => [o[0], o])).values()];      // one link per verse
     const gita = occ.length ? `<p class="dacts">In the Bhagavad Gītā (${occ.length}): ${occ.slice(0, 24).map(([v, w]) =>
-      `<a href="${GITA_URL}#${v.replace(':', '.')}/grammar" target="_blank" rel="noopener" title="${esc(w)}">${v.replace(':', '.')}</a>`).join(' · ')}${occ.length > 24 ? ' …' : ''}</p>` : '';
+      `<a href="#gita/${v.replace(':', '/')}/${encodeURIComponent(w)}" title="${esc(w)}">${v.replace(':', '.')}</a>`).join(' · ')}${occ.length > 24 ? ' …' : ''}</p>` : '';
     return `${''}<div class="dhead"><h2 lang="sa">${esc(r.deva)}</h2><span class="dsub">${esc(slpToIast(r.slp))}</span>
         <a class="dext" href="${r.url}" target="_blank" rel="noopener">All ${r.dicts} dictionaries ↗</a></div>
       <p class="dacts">In the Sanskrit tab: ${acts.join(' · ')}</p>${gita}
