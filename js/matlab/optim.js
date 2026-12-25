@@ -68,14 +68,23 @@ function simplexLP(c, A, b, Aeq, beq, lb, ub) {
   const pivot = (pr, pc) => { const p = T[pr][pc]; for (let k = 0; k <= W; k++) T[pr][k] /= p; for (let i = 0; i < m; i++) if (i !== pr && T[i][pc]) { const f = T[i][pc]; for (let k = 0; k <= W; k++) T[i][k] -= f * T[pr][k]; } basis[pr] = pc; };
   const eps = 1e-9; let iters = 0;
   const run = (obj, allowed) => {                                    // minimize obj·z over the current tableau
+    let bland = false, degenerate = 0;
     for (let guard = 0; guard < 50 * (W + m + 10); guard++) {
       iters++;
-      let pc = -1;
-      for (let k = 0; k < W; k++) { if (!allowed(k) || basis.includes(k)) continue; let red = obj[k]; for (let i = 0; i < m; i++) red -= obj[basis[i]] * T[i][k]; if (red < -eps) { pc = k; break; } }  // Bland
+      // entering column: Dantzig's rule (most negative reduced cost), switching to Bland's rule after a run of
+      // degenerate pivots so that the method cannot cycle
+      let pc = -1, most = -eps;
+      const inBasis = new Uint8Array(W); for (const k of basis) inBasis[k] = 1;
+      for (let k = 0; k < W; k++) {
+        if (!allowed(k) || inBasis[k]) continue;
+        let red = obj[k]; for (let i = 0; i < m; i++) red -= obj[basis[i]] * T[i][k];
+        if (bland ? red < -eps : red < most) { pc = k; most = red; if (bland) break; }
+      }
       if (pc < 0) return 'optimal';
       let pr = -1, best = Infinity;
       for (let i = 0; i < m; i++) if (T[i][pc] > eps) { const q = T[i][W] / T[i][pc]; if (q < best - 1e-12 || (Math.abs(q - best) <= 1e-12 && basis[i] < basis[pr])) { best = q; pr = i; } }
       if (pr < 0) return 'unbounded';
+      if (best < 1e-12) { if (++degenerate > 50) bland = true; } else { degenerate = 0; bland = false; }
       pivot(pr, pc);
     }
     return 'maxiter';

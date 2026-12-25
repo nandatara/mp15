@@ -628,9 +628,9 @@ export function installNumerics(B, G) {
   B.optimget = B.odeget;
   const odeOpts = (o, m, span, solver) => {
     const get = w => { if (!isStruct(o)) return null; for (const [k, v] of o.f) if (k.toLowerCase() === w && v.type === 'num' && v.n) return v; return isStruct(o) ? [...o.f].find(([k]) => k.toLowerCase() === w)?.[1] ?? null : null; };
-    const rt = get('reltol'), at = get('abstol'), hm = get('maxstep'), h0 = get('initialstep'), st = get('stats'), rf = get('refine'), jac = get('jacobian');
+    const rt = get('reltol'), at = get('abstol'), hm = get('maxstep'), h0 = get('initialstep'), st = get('stats'), rf = get('refine'), jac = get('jacobian'), ev = get('events');
     const atol = new Float64Array(m).fill(1e-6); if (at) for (let i = 0; i < m; i++) atol[i] = at.re[at.n === 1 ? 0 : i];
-    return { rtol: rt ? rt.re[0] : 1e-3, atol, hmax: hm ? hm.re[0] : 0.1 * Math.abs(span), h0: h0 ? h0.re[0] : 0, stats: !!(st && isStr(st) && /on/i.test(toStr(st))), refine: rf ? rf.re[0] : solver === 'ode45' ? 4 : 1, jac };
+    return { rtol: rt ? rt.re[0] : 1e-3, atol, hmax: hm ? hm.re[0] : 0.1 * Math.abs(span), h0: h0 ? h0.re[0] : 0, stats: !!(st && isStr(st) && /on/i.test(toStr(st))), refine: rf ? rf.re[0] : solver === 'ode45' ? 4 : 1, jac, events: ev && ev.type === 'fh' ? ev : null };
   };
   const odeOutput = (name, T, Y, YP, m, nout, ctx, stats, o, interp) => {
     if (o.stats) ctx.out(`${stats.ok} successful steps\n${stats.fail} failed attempts\n${stats.nfev} function evaluations${stats.njac !== undefined ? `\n${stats.njac} partial derivatives\n${stats.nlu} LU decompositions\n${stats.nsolve} solutions of linear systems` : ''}\n`);
@@ -646,7 +646,37 @@ export function installNumerics(B, G) {
       const sts = new Struct(); sts.f.set('nsteps', num(stats.ok)); sts.f.set('nfailed', num(stats.fail)); sts.f.set('nfevals', num(stats.nfev)); s.f.set('stats', sts);
       void interp; return s;
     }
+    if (nout > 2) {                           // [t, y, te, ye, ie]
+      const ev = o.evlog || [], te = colVec(ev.map(e => e.t)), ye = new Mat(ev.length, m), ie = colVec(ev.map(e => e.i + 1));
+      ev.forEach((e, r) => { for (let j = 0; j < m; j++) ye.re[r + j * ev.length] = e.y[j]; });
+      return [Tm, Ym, te, ye, ie];
+    }
     return [Tm, Ym];
+  };
+  /** event location (odeset 'Events'): [value, isterminal, direction] = events(t, y); a sign change in a step is
+   *  located by bisection on the step's interpolant. Returns the terminal event, if any, as {th, y}. */
+  const eventChecker = (C, ctx) => {
+    const fn = C.o.events; if (!fn) return null;
+    C.o.evlog = [];
+    const evalE = async (t, y) => { const r = await ctx.call(fn, [num(t), colVec(Array.from(y)), ...C.extra], 3); return { v: Array.from(r[0].re), term: r[1] ? Array.from(r[1].re) : [], dirn: r[2] ? Array.from(r[2].re) : [] }; };
+    let prev = null;
+    return {
+      async init(t, y) { prev = (await evalE(t, y)).v; },
+      async step(t, h, yn, at) {
+        const cur = await evalE(t + h, yn); let hit = null;
+        for (let i = 0; i < cur.v.length; i++) {
+          const a = prev[i], b = cur.v[i], d = cur.dirn[i] || 0;
+          if (!(a * b < 0 || (b === 0 && a !== 0))) continue;
+          if ((d > 0 && !(b > a)) || (d < 0 && !(b < a))) continue;
+          let lo = 0, hi = 1, glo = a;
+          for (let it = 0; it < 60; it++) { const mid = (lo + hi) / 2, g = (await evalE(t + mid * h, at(mid))).v[i]; if (g === 0) { lo = hi = mid; break; } if (g * glo < 0) hi = mid; else { lo = mid; glo = g; } }
+          const th = hi, ye = th >= 1 ? Float64Array.from(yn) : at(th);
+          C.o.evlog.push({ t: t + th * h, y: ye, i });
+          if (cur.term[i] && (!hit || th < hit.th)) hit = { th, y: ye };
+        }
+        prev = cur.v; return hit;
+      },
+    };
   };
   const odeCommon = (args, ctx, solver) => {
     const f = args[0], tspan = N(args[1], solver), y0 = N(args[2], solver);
@@ -697,6 +727,7 @@ export function installNumerics(B, G) {
     let t = C.t0, y = Float64Array.from(C.y0.re), f0 = await F(t, y);
     let h = startStep(t, tf, y, f0, o, pow) * dir;
     const out = collector(C, hermite); out.YP[0] = f0;
+    const evc = eventChecker(C, ctx); if (evc) await evc.init(t, y);
     // Dormand–Prince continuous extension (as MATLAB's ntrp45)
     const BI = [[1, -183 / 64, 37 / 12, -145 / 128], [0, 0, 0, 0], [0, 1500 / 371, -1000 / 159, 1000 / 371], [0, -125 / 32, 125 / 12, -375 / 64], [0, 9477 / 3392, -729 / 106, 25515 / 6784], [0, -11 / 7, 11 / 3, -55 / 28], [0, 3 / 2, -4, 5 / 2]];
     while ((tf - t) * dir > 1e-13 * Math.max(1, Math.abs(tf))) {
@@ -712,6 +743,11 @@ export function installNumerics(B, G) {
       const err = errNorm(e, y, yn, o);
       if (err <= 1 || Math.abs(h) <= hmin) {
         const dense = DP ? th => { const r = new Float64Array(m); const b = BI.map(row => th * (row[0] + th * (row[1] + th * (row[2] + th * row[3])))); for (let i = 0; i < m; i++) { let acc = y[i]; for (let j = 0; j < 7; j++) acc += h * b[j] * K[j][i]; r[i] = acc; } return r; } : null;
+        if (evc) {
+          const at = th => (dense ? dense(th) : hermite(y, yn, f0, K[stages - 1], h, th));
+          const hit = await evc.step(t, h, yn, at);
+          if (hit) { stats.ok++; out.T.push(t + hit.th * h); out.Y.push(Float64Array.from(hit.y)); out.YP.push(null); break; }   // terminal event: stop here
+        }
         out.add(t, h, y, yn, f0, K[stages - 1], dense);
         t += h; y = yn; f0 = K[stages - 1]; stats.ok++;
         h *= Math.min(5, 0.8 * (err ? err ** -pow : 5));
