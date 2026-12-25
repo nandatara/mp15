@@ -31,6 +31,13 @@ const BACKTICK = {
 const BAR = '← + − × ÷ * ⍟ ⌹ ○ ! ? | ⌈ ⌊ ⊥ ⊤ ⊣ ⊢ = ≠ ≤ < > ≥ ≡ ≢ ∨ ∧ ⍲ ⍱ ↑ ↓ ⊂ ⊃ ⊆ ⌷ ⍋ ⍒ ⍳ ⍸ ∊ ⍷ ∪ ∩ ~ / \\ ⌿ ⍀ , ⍪ ⍴ ⌽ ⊖ ⍉ ¨ ⍨ ⍣ . ∘ ⍤ ⍥ @ ⌸ ⍎ ⍕ ⋄ ⍝ → ⍵ ⍺ ∇ & ¯ ⍬ ⎕ ⍞'.split(' ');
 const HINT = { '⍴': 'shape · reshape', '⍳': 'indices · index of', '⍸': 'where · interval index', '⊂': 'enclose · partitioned enclose', '⊃': 'first · pick', '↑': 'mix · take', '↓': 'split · drop', '∊': 'enlist · member', '⍷': 'find', '⌷': 'index', '⍋': 'grade up', '⍒': 'grade down', '≡': 'depth · match', '≢': 'tally · not match', '⍤': 'rank', '⍥': 'over', '⍣': 'power', '⌸': 'key', '@': 'at', '⍨': 'commute', '¨': 'each', '∘': 'compose · outer product ∘.f', '⎕': 'system name', '⍬': 'empty vector', '⋄': 'statement separator', '⍝': 'comment' };
 
+/** Run a line in the APL tab (from the Handbooks tab's APL Idioms): switch to the tab, which runs the queued line. */
+let queuedLine = null;
+export function aplRun(text) {
+  queuedLine = text;
+  window.dispatchEvent(new CustomEvent('mp15-tab', { detail: 'apl' }));
+}
+
 export function mountApl(root) {
   let first = false;
   if (!I) { first = true; I = aplInterp(); try { const saved = localStorage.getItem('mp15-apl-transcript'); if (saved) transcript = JSON.parse(saved).slice(-400); } catch (e) { /* none */ } }
@@ -177,6 +184,10 @@ export function mountApl(root) {
   }
   draw(); fit();
   setTimeout(() => inp.focus(), 0);
+  if (queuedLine != null) {                     // a line sent from the APL Idioms handbook (written for ⎕IO←1)
+    const t = queuedLine; queuedLine = null;
+    Promise.resolve(restoring).then(() => { inp.value = sys.IO === 1 ? t : '⎕IO←1 ⋄ ' + t; submit(); });
+  }
 }
 const isErr = o => /^(\w+ ERROR|WS FULL|INTERNAL ERROR)/.test(o);
 const keyFor = g => Object.keys(BACKTICK).find(k => BACKTICK[k] === g);

@@ -577,6 +577,16 @@ def('⍪', table, (a, w) => catenate(asArr(a), asArr(w), 0), { axisFn: k => new 
 def('⌽', w => reverse(w), (a, w) => rotate(a, w, asArr(w).shape.length - 1), { axisFn: k => new Fn('⌽', w => reverse(w, k), (a, w) => rotate(a, w, k)) });
 def('⊖', w => reverse(w, 0), (a, w) => rotate(a, w, 0), { axisFn: k => new Fn('⊖', w => reverse(w, k), (a, w) => rotate(a, w, k)) });
 def('⍉', transpose, dyadicTranspose);
+PRIMS['?'] = new Fn('?', scalarFns['?'], (a, w) => {   // deal: X distinct random integers from ⍳Y
+  const x = toInt(scalarNum(a), '?'), y = toInt(scalarNum(w), '?'); if (x < 0 || y < 0 || x > y) domain();
+  const p = Array.from({ length: y }, (_, i) => i + IO());
+  for (let i = 0; i < x; i++) { const j = i + Math.floor(rand() * (y - i)); const t = p[i]; p[i] = p[j]; p[j] = t; }
+  return new Arr([x], p.slice(0, x));
+}, { prim: '?' });
+PRIMS['≠'] = new Fn('≠', w => {   // unique mask: 1 for the first occurrence of each major cell
+  w = asArr(w); if (w.shape.length === 0) return new Arr([1], [1]);
+  const cs = majorCells(w), seen = []; return new Arr([cs.length], cs.map(c => (seen.some(x => match(x, c, ct())) ? 0 : (seen.push(c), 1))));
+}, scalarDy['≠'], { prim: '≠', scalar: true });
 def('↑', mix, (a, w) => take(a, w), { axisFn: k => new Fn('↑', mix, (a, w) => take(intVec(a), w, toVec(asArr(k)).data.map(x => x))) });
 def('↓', w => split(w), (a, w) => drop(a, w), { axisFn: k => new Fn('↓', w => split(w, k), (a, w) => drop(a, w, [k])) });
 def('⊂', w => enclose(asArr(w)), partitionedEnclose, { axisFn: k => new Fn('⊂', w => encloseAxis(w, k), (a, w) => partitionedEnclose(a, w, k)) });
@@ -705,6 +715,34 @@ function inner(f, g) {
     }
     return new Arr(a.shape.slice(0, -1).concat(w.shape.slice(1)), d);
   });
+}
+/** f⍤g with a function on the right: atop, f (g ⍵) and f (⍺ g ⍵) */
+function atop(f, g) { return new Fn(`${f.name}⍤${g.name}`, w => f.monad(g.monad(w)), (a, w) => f.monad(g.dyad(a, w))); }
+/** f⌺s, the stencil: ⍺ f ⍵ for every neighbourhood ⍵ of size s (odd sizes; a second row of s gives movements of 1),
+ *  padded with the prototype; ⍺ is the number of fill cells per axis, positive before and negative after. */
+function stencil(f, sv) {
+  const S = asArr(sv); let size, step;
+  if (S.shape.length === 2) { size = S.data.slice(0, S.shape[1]).map(x => toInt(x, '⌺')); step = S.data.slice(S.shape[1]).map(x => toInt(x, '⌺')); }
+  else { size = toVec(S).data.map(x => toInt(x, '⌺')); step = size.map(() => 1); }
+  if (size.some(x => x < 1 || x % 2 === 0) || step.some(x => x !== 1)) err(16, 'NONCE ERROR: ⌺ supports odd neighbourhood sizes with movement 1');
+  return new Fn(`${f.name}⌺`, w => {
+    w = asArr(w); const k = size.length; if (k > w.shape.length) rankErr();
+    const frame = w.shape.slice(0, k), rest = w.shape.slice(k), restN = prod(rest), fill = prototype(w);
+    const strides = []; let st = restN; for (let i = w.shape.length - 1, j = k - 1; j >= 0; i--, j--) { strides[j] = st; st *= w.shape[j]; }
+    const results = [], pos = new Array(k).fill(0), nfr = prod(frame), win = prod(size);
+    for (let o = 0; o < nfr; o++) {
+      const d = new Array(win * restN), off = new Array(k).fill(0), pad = pos.map((p, i) => { const h = (size[i] - 1) / 2, lo = p - h, hi = p + h - (frame[i] - 1); return lo < 0 ? -lo : hi > 0 ? -hi : 0; });
+      for (let q = 0; q < win; q++) {
+        let src = 0, inside = true;
+        for (let i = 0; i < k; i++) { const x = pos[i] - (size[i] - 1) / 2 + off[i]; if (x < 0 || x >= frame[i]) { inside = false; break; } src += x * strides[i]; }
+        for (let t = 0; t < restN; t++) d[q * restN + t] = inside ? w.data[src + t] : fill;
+        for (let i = k - 1; i >= 0; i--) { if (++off[i] < size[i]) break; off[i] = 0; }
+      }
+      results.push(f.dyad(new Arr([k], pad), new Arr(size.concat(rest), d)));
+      for (let i = k - 1; i >= 0; i--) { if (++pos[i] < frame[i]) break; pos[i] = 0; }
+    }
+    const m = mixResults(results); return new Arr(frame.concat(m.shape.slice(1)), m.data);
+  }, null);
 }
 function rankOp(f, kv) {
   const k = intVec(kv, '⍤');
@@ -835,11 +873,11 @@ export const OPS2 = {
   '∘': (l, r) => jot(l, r),
   '.': (l, r) => (l.k === 'jot' ? outer(r.f) : inner(l.f, r.f)),
   '⍣': (l, r) => powerOp(l, r),
-  '⍤': (l, r) => rankOp(l.f, r.v),
+  '⍤': (l, r) => (r.k === 'F' ? atop(l.f, r.f) : rankOp(l.f, r.v)),
   '⍥': (l, r) => over(l, r),
   '@': (l, r) => atOp(l, r),
   '⍠': (l) => l.f,
-  '⌺': () => err(16, 'NONCE ERROR: ⌺ is not supported yet'),
+  '⌺': (l, r) => stencil(l.f, r.v),
 };
 void fnOf; void zilde; void vec; void typeProto; void emptyLike; void isChar; void isNum;
 export { mix, split, take, drop, enlist, reshapeFn, catenate, transposeBy, majorCells, replicate, expand };

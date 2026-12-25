@@ -44,3 +44,20 @@ which runs `matlab/build.mjs` and then `latexmk -xelatex matlab.tex`.
 
 The **Handbooks** tab reads this handbook with ▶ Run and Open in MATLAB buttons, and shows the PDF handbooks
 with pdf.js.
+
+## APL Idioms
+
+`apl/idioms.txt` is the **APL Idioms** handbook: 420 short APL expressions for everyday tasks in 14 categories, in the spirit of
+[APLcart](https://aplcart.info) (the collection itself is written for Calculator+). One idiom per line:
+`syntax ¦ description ¦ keywords ¦ example values`, under `## Category` headings; the names in a syntax follow a fixed
+convention (X Y arrays, V vector, B Boolean, M matrix, S string, N numbers, I integer, C character, F G H functions).
+Build with
+
+```
+npm run handbook:apl
+```
+
+which runs `apl/build.mjs`: every idiom is run on the APL tab's interpreter (⎕IO←1) with its example values, an idiom
+that fails stops the build, and `js/manuals/apl-idioms.js` is written with the results. The **Handbooks** tab shows it
+as a searchable list (words, or glyphs to search the syntax), by category; clicking an idiom shows the example run, and
+**Try in the APL tab** sends it there. `tests/apl-idioms.test.js` re-runs every idiom against its stored result.

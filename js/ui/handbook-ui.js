@@ -8,6 +8,7 @@ const SHELF = [
   { id: 'matlab', title: 'MATLAB Handbook', kind: 'html', pdf: 'docs/handbooks/matlab.pdf' },
   { id: 'owners', title: 'MP-15 Owner’s Handbook', kind: 'pdf', pdf: 'docs/handbooks/MP-15 Owners Handbook.pdf' },
   { id: 'problems', title: 'MP-15 Problem-Solving Handbook', kind: 'pdf', pdf: 'docs/handbooks/MP-15 Problem-Solving Handbook.pdf' },
+  { id: 'apl', title: 'APL Idioms', kind: 'idioms' },
 ];
 const GRADE = { 1: 'Basic', 2: 'Standard', 3: 'Advanced', 4: 'Project' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -67,6 +68,7 @@ export async function mountHandbooks(root) {
     const b = SHELF.find(x => x.id === state.book) || SHELF[0];
     anchorKey = null; side.scrollTop = 0;
     if (b.kind === 'pdf') return showPdf(b);
+    if (b.kind === 'idioms') return showIdioms();
     drawTools(); drawToc(); drawChapter(state.ch);
   }
 
@@ -155,6 +157,52 @@ export async function mountHandbooks(root) {
     const w = q.toLowerCase().split(/\s+/)[0], page = $('#hbpage');
     const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT); let n;
     while ((n = walker.nextNode())) { const i = n.nodeValue.toLowerCase().indexOf(w); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + w.length); const m = document.createElement('mark'); r.surroundContents(m); m.scrollIntoView({ block: 'center' }); return; } }
+  }
+
+  /* ---------- APL Idioms: a searchable list in the style of APLcart (docs/handbooks/apl/idioms.txt) ---------- */
+  async function showIdioms() {
+    const IDI = (await import('../manuals/apl-idioms.js')).default;
+    if (state.book !== 'apl') return;
+    const all = IDI.idioms.map((x, i) => ({ ...x, i, hay: (x.d + ' ' + x.k + ' ' + IDI.categories[x.c]).toLowerCase() }));
+    let cat = state.idiomCat ?? -1, query = state.idiomQ || '', open = -1;
+    $('#hbtools').innerHTML = `<input id="hbsearch" type="search" placeholder="Search ${all.length} idioms: words or glyphs" aria-label="Search the idioms" value="${esc(query)}">
+      <p class="idnames">X Y arrays · V vector · B Boolean · M matrix · S string · N numbers · I integer · C character · F G H functions. ⎕IO←1.</p>`;
+    const glyph = /[^\x00-\x7F]/;
+    const matches = x => {
+      if (cat >= 0 && x.c !== cat) return false;
+      if (!query) return true;
+      return query.split(/\s+/).filter(Boolean).every(w => (glyph.test(w) ? x.s.includes(w) : x.hay.includes(w.toLowerCase()) || x.s.includes(w)));
+    };
+    function drawCats() {
+      const n = c => all.filter(x => (c < 0 || x.c === c) && (!query || matches({ ...x, c: c < 0 ? x.c : c }))).length;
+      $('#hbtoc').innerHTML = `<div class="hbpart">Categories</div>` + [-1, ...IDI.categories.map((_, k) => k)].map(c =>
+        `<button type="button" class="hbch idcat${c === cat ? ' on' : ''}" data-cat="${c}"><b>${esc(c < 0 ? 'All idioms' : IDI.categories[c])}</b><i>${n(c)}</i></button>`).join('');
+    }
+    function drawList() {
+      const hits = all.filter(matches), page = $('#hbpage');
+      page.innerHTML = `<div class="hbhead"><div class="hbsec">APL Idioms${cat >= 0 ? ' · ' + esc(IDI.categories[cat]) : ''}</div><h1>${hits.length} idiom${hits.length === 1 ? '' : 's'}${query ? ' for “' + esc(query) + '”' : ''}</h1></div>
+        <p class="idintro">Short APL expressions for everyday tasks, in the spirit of <a href="https://aplcart.info" target="_blank" rel="noopener">APLcart</a>. Click an idiom to see it run on an example; <b>Try</b> sends it to the APL tab. Every example below was computed by the APL tab's own interpreter.</p>
+        <table class="idtab"><tbody>${hits.map(x => `<tr class="idrow${x.i === open ? ' open' : ''}" data-i="${x.i}"><td class="ids"><code>${esc(x.s)}</code></td><td class="idd">${esc(x.d)}${cat < 0 ? `<small>${esc(IDI.categories[x.c])}</small>` : ''}</td></tr>` +
+          (x.i === open ? `<tr class="idex"><td colspan="2"><pre>${x.x ? esc('      ' + x.x.split(' ⋄ ').join('\n      ')) + '\n' : ''}${esc('      ' + x.s)}\n${esc(x.r)}</pre>
+            <div class="idbtns"><button type="button" class="btn idtry" data-i="${x.i}">Try in the APL tab</button><button type="button" class="btn idcopy" data-i="${x.i}">Copy</button><span class="idkeys">${esc(x.k)}</span></div></td></tr>` : '')).join('')}</tbody></table>`;
+    }
+    const redraw = () => { state.idiomCat = cat; state.idiomQ = query; save(); drawCats(); drawList(); };
+    $('#hbsearch').oninput = e => { query = e.target.value.trim(); open = -1; redraw(); };
+    $('#hbtoc').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b) return; cat = +b.dataset.cat; open = -1; redraw(); $('#hbpage').scrollTop = 0; };
+    $('#hbpage').onclick = async e => {
+      const t = e.target.closest('.idtry'), c = e.target.closest('.idcopy');
+      if (t || c) {
+        const x = all[+(t || c).dataset.i], text = (x.x ? x.x + ' ⋄ ' : '') + x.s;
+        if (t) { const { aplRun } = await import('./apl-ui.js'); aplRun(text); }
+        else { try { await navigator.clipboard.writeText(x.s); c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1200); } catch (err) { /* no clipboard */ } }
+        return;
+      }
+      const r = e.target.closest('.idrow'); if (!r || e.target.closest('a')) return;
+      const i = +r.dataset.i, top = r.getBoundingClientRect().top;
+      open = open === i ? -1 : i; drawList();
+      const r2 = $('#hbpage').querySelector(`.idrow[data-i="${i}"]`); if (r2) $('#hbpage').scrollTop += r2.getBoundingClientRect().top - top;   // the row stays where it was clicked
+    };
+    drawCats(); drawList();
   }
 
   /* ---------- PDF handbooks (pdf.js from the CDN; a link to the file if it cannot load) ---------- */

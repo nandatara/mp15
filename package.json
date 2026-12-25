@@ -8,7 +8,8 @@
     "test": "node --test",
     "serve": "python3 -m http.server 8000",
     "handbooks": "node docs/handbooks/gen.mjs && cd docs/handbooks && latexmk -xelatex owners.tex problems.tex",
-    "handbook:matlab": "node docs/handbooks/matlab/build.mjs && cd docs/handbooks && latexmk -xelatex matlab.tex"
+    "handbook:matlab": "node docs/handbooks/matlab/build.mjs && cd docs/handbooks && latexmk -xelatex matlab.tex",
+    "handbook:apl": "node docs/handbooks/apl/build.mjs"
   },
   "devDependencies": {
     "decimal.js": "10.4.3"

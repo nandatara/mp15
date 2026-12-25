@@ -1,0 +1,453 @@
+# The APL Idioms handbook: source. Built by build.mjs into js/manuals/apl-idioms.js; every example is run on the APL tab's interpreter.
+# Format:  ## Category      then one idiom per line, fields separated by " ¦ ":
+#   syntax ¦ description ¦ keywords ¦ example values (assignments separated by ⋄; the syntax is then evaluated)
+# Names in the syntax: X Y arrays, V vector, B Boolean vector, M matrix, S string, N numbers, I integer, C character, F G functions.
+# ⎕IO is 1.
+
+## Arithmetic and numbers
++/V ¦ Sum ¦ total add plus reduce ¦ V←3 1 4 1 5
+×/V ¦ Product ¦ multiply times reduce ¦ V←1 2 3 4
+!I ¦ Factorial ¦ permutations gamma ¦ I←5
+×/⍳I ¦ Factorial by product of 1…I ¦ factorial ¦ I←6
+X!Y ¦ Binomial coefficient: ways to choose X from Y ¦ combinations choose n k ¦ X←2 ⋄ Y←5
+⍳I ¦ The first I natural numbers ¦ index generator integers range iota ¦ I←6
+X+⍳Y-X ¦ Integers from X+1 to Y ¦ range interval ¦ X←3 ⋄ Y←8
+X+(Y-X)×(¯1+⍳N)÷N-1 ¦ N evenly spaced values from X to Y ¦ linspace grid range step ¦ X←0 ⋄ Y←1 ⋄ N←5
+0=2|N ¦ Which numbers are even ¦ parity divisible ¦ N←1 2 3 4 5 6
+2|N ¦ Which numbers are odd ¦ parity remainder ¦ N←1 2 3 4 5 6
+0=X|Y ¦ Is Y divisible by X ¦ divisor multiple remainder modulo ¦ X←3 ⋄ Y←9 10 12
+(0=I|⍨⍳I)/⍳I ¦ Divisors of I ¦ factors ¦ I←36
+2=+/0=I|⍨⍳I ¦ Is I prime (exactly two divisors) ¦ prime test ¦ I←97
+{(2=+⌿0=⍵∘.|⍵)/⍵}⍳I ¦ Primes up to I ¦ sieve prime numbers ¦ I←30
+{(~⍵∊⍵∘.×⍵)/⍵}1↓⍳I ¦ Primes up to I: those not in the multiplication table ¦ sieve prime ¦ I←30
+X∨Y ¦ Greatest common divisor ¦ gcd hcf ¦ X←12 ⋄ Y←18
+X∧Y ¦ Least common multiple ¦ lcm ¦ X←4 ⋄ Y←6
+∨/V ¦ Greatest common divisor of a list ¦ gcd ¦ V←12 18 30
+∧/V ¦ Least common multiple of a list ¦ lcm ¦ V←4 6 10
+10⊥V ¦ Number from its decimal digits ¦ digits to number join ¦ V←1 2 3
+((1+⌊10⍟I)⍴10)⊤I ¦ Decimal digits of a number, by encode ¦ digits split ¦ I←4096
+⍎¨⍕I ¦ Decimal digits of a number, via the string ¦ digits ¦ I←4096
++/⍎¨⍕I ¦ Digit sum ¦ digits cross sum ¦ I←4096
+2⊥B ¦ Number from binary digits ¦ binary decode base 2 ¦ B←1 0 1 1
+(I⍴2)⊤N ¦ Binary representation with I digits ¦ binary encode base 2 bits ¦ I←4 ⋄ N←5
+((1+⌊2⍟I)⍴2)⊤I ¦ Binary digits of I, no leading zeros ¦ binary encode bits ¦ I←19
+16⊥¯1+'0123456789ABCDEF'⍳S ¦ Number from hexadecimal ¦ hex base 16 ¦ S←'FF'
+'0123456789ABCDEF'[1+((1+⌊16⍟I)⍴16)⊤I] ¦ Hexadecimal representation ¦ hex base 16 format ¦ I←255
+⌊0.5+N ¦ Round to the nearest integer ¦ rounding ¦ N←2.4 2.5 ¯2.5 3.7
+X×⌊0.5+N÷X ¦ Round to the nearest multiple of X ¦ rounding quantize ¦ X←0.25 ⋄ N←1.1 1.2 1.4
+(10*-I)×⌊0.5+N×10*I ¦ Round to I decimal places ¦ rounding decimals ¦ I←2 ⋄ N←3.14159 2.71828
+N-⌊N ¦ Fractional part ¦ fraction mantissa ¦ N←3.25 ¯1.5
+(×N)×⌊|N ¦ Truncate towards zero ¦ integer part trunc ¦ N←2.7 ¯2.7
+×N ¦ Sign of each number ¦ signum ¦ N←¯3 0 5
+|N ¦ Absolute value ¦ magnitude ¦ N←¯3 0 5
+X⌈Y⌊N ¦ Clamp N between X and Y ¦ clip limit bound ¦ X←0 ⋄ Y←10 ⋄ N←¯5 3 12
+N=⌊N ¦ Which numbers are whole ¦ integer test ¦ N←1 1.5 2
+(⌊N*0.5)=N*0.5 ¦ Which numbers are perfect squares ¦ square test ¦ N←16 17 25
+÷N ¦ Reciprocals ¦ inverse one over ¦ N←1 2 4
+N*0.5 ¦ Square roots ¦ sqrt ¦ N←4 9 2
+X⍟Y ¦ Logarithm of Y to base X ¦ log ¦ X←2 ⋄ Y←8 1024
+*1 ¦ The number e ¦ constant exp euler ¦
+○1 ¦ The number π ¦ pi constant ¦
+N×○÷180 ¦ Degrees to radians ¦ angle convert ¦ N←0 90 180
+N×180÷○1 ¦ Radians to degrees ¦ angle convert ¦ N←1.5707963268
+1 2 3○N ¦ Sine, cosine and tangent ¦ trigonometry sin cos tan ¦ N←0.5
++/N*2 ¦ Sum of squares ¦ squares ¦ N←1 2 3
+(+/N*2)*0.5 ¦ Euclidean length of a vector ¦ norm magnitude distance ¦ N←3 4
+(+/(X-Y)*2)*0.5 ¦ Euclidean distance between two points ¦ distance ¦ X←0 0 ⋄ Y←3 4
+X+.×Y ¦ Dot product ¦ inner product scalar product ¦ X←1 2 3 ⋄ Y←4 5 6
+N[1]+N[2]×X ¦ Evaluate a linear function ¦ polynomial line ¦ N←3 2 ⋄ X←0 1 2
+X⊥N ¦ Evaluate a polynomial with coefficients N (highest first) at X ¦ polynomial horner ¦ N←1 0 ¯2 ⋄ X←3
+(N[2]*2)-4×N[1]×N[3] ¦ Discriminant of a quadratic ¦ quadratic ¦ N←1 ¯3 2
+(-N[2]+1 ¯1×((N[2]*2)-4×N[1]×N[3])*0.5)÷2×N[1] ¦ Roots of a quadratic with real roots ¦ quadratic equation solve ¦ N←1 ¯3 2
++\N ¦ Running total ¦ cumulative sum prefix scan ¦ N←1 2 3 4
+2-⍨/N ¦ Differences between neighbours ¦ delta first difference ¦ N←1 4 9 16
+{⍵,+/¯2↑⍵}⍣(I-2)⊢1 1 ¦ The first I Fibonacci numbers ¦ fibonacci sequence ¦ I←10
+{⍵=1:,1 ⋄ 0=2|⍵:⍵,∇⍵÷2 ⋄ ⍵,∇1+3×⍵}I ¦ The Collatz sequence from I down to 1 ¦ collatz hailstone recursion ¦ I←6
++/1=V∨I ¦ Euler's totient: numbers up to I coprime to I ¦ totient phi coprime ¦ I←12 ⋄ V←⍳12
+{⍵≤1:1 ⋄ ⍵×∇⍵-1}I ¦ Factorial by recursion ¦ recursion dfn ¦ I←6
+{⍺←0 1 ⋄ ⍵=0:⊃⍺ ⋄ (1↓⍺,+/⍺)∇⍵-1}I ¦ The I-th Fibonacci number, tail recursive ¦ fibonacci recursion ¦ I←30
+
+## Statistics
+(+/V)÷≢V ¦ Mean ¦ average arithmetic mean ¦ V←2 4 4 4 5 5 7 9
+(+/÷≢)V ¦ Mean, as a train (fork) ¦ average tacit fork ¦ V←2 4 4 4 5 5 7 9
+{(+/⍵)÷≢⍵}V ¦ Mean, as a dfn ¦ average ¦ V←2 4 4 4 5 5 7 9
+(×/V)*÷≢V ¦ Geometric mean ¦ average ¦ V←1 2 4 8
+(≢V)÷+/÷V ¦ Harmonic mean ¦ average ¦ V←1 2 4
+{(+/(⍵-(+/⍵)÷≢⍵)*2)÷≢⍵}V ¦ Variance (population) ¦ spread dispersion ¦ V←2 4 4 4 5 5 7 9
+{((+/(⍵-(+/⍵)÷≢⍵)*2)÷≢⍵)*0.5}V ¦ Standard deviation (population) ¦ spread sigma ¦ V←2 4 4 4 5 5 7 9
+{((+/(⍵-(+/⍵)÷≢⍵)*2)÷¯1+≢⍵)*0.5}V ¦ Standard deviation (sample) ¦ spread ¦ V←2 4 4 4 5 5 7 9
+{(⍵-(+/⍵)÷≢⍵)÷((+/(⍵-(+/⍵)÷≢⍵)*2)÷≢⍵)*0.5}V ¦ Standardize: z-scores ¦ normalize scale ¦ V←2 4 4 4 5 5 7 9
+{0.5×+/⍵[(⍋⍵)[⌈2÷⍨0 1+≢⍵]]}V ¦ Median ¦ middle ¦ V←7 1 3 9 4 6
+(⌈/V)-⌊/V ¦ Range ¦ spread max min ¦ V←7 1 3 9 4
+(⌊/,⌈/)V ¦ Minimum and maximum ¦ extremes ¦ V←7 1 3 9 4
+⌈/V ¦ Maximum ¦ largest ¦ V←7 1 3 9 4
+⌊/V ¦ Minimum ¦ smallest ¦ V←7 1 3 9 4
+V⍳⌈/V ¦ Position of the (first) maximum ¦ argmax index ¦ V←7 1 9 3 9
+⍸V=⌈/V ¦ All positions of the maximum ¦ argmax where ¦ V←7 1 9 3 9
+{⊃⍵[⍒+/⍵∘.=⍵]}V ¦ Mode: the most frequent value ¦ frequency most common ¦ V←1 3 3 2 3 2
+{⍺,≢⍵}⌸V ¦ Frequency table: each value and its count ¦ histogram count tally key ¦ V←1 3 3 2 3 2
++⌿V∘.=X ¦ Count how often each X occurs in V ¦ frequency count ¦ V←1 3 3 2 3 2 ⋄ X←1 2 3 4
++/X∘.≤V ¦ Count of V not less than each threshold X ¦ cumulative frequency ¦ V←1 5 7 3 9 ⋄ X←0 4 8
+(V-⌊/V)÷(⌈/V)-⌊/V ¦ Scale to the range 0–1 ¦ normalize min max ¦ V←10 15 20 30
+V÷+/V ¦ Proportions of the total ¦ normalize fraction share ¦ V←1 1 2
+100×V÷+/V ¦ Percentages of the total ¦ percent share ¦ V←1 1 2
+(X+/V)÷X ¦ Moving average over windows of X ¦ rolling mean sliding ¦ X←3 ⋄ V←1 2 3 4 5 6
+X+/V ¦ Moving sums over windows of X ¦ rolling sum sliding n-wise reduce ¦ X←2 ⋄ V←1 2 3 4 5
+X⌈/V ¦ Moving maximum ¦ rolling max sliding ¦ X←3 ⋄ V←1 3 2 5 4
+(+\V)÷⍳≢V ¦ Running mean ¦ cumulative average ¦ V←2 4 6 8
+{(+/⍺×⍵)÷+/⍺}/X Y ¦ Weighted mean of Y with weights X ¦ weighted average ¦ X←1 2 1 ⋄ Y←10 20 30
+(+/(X-(+/X)÷≢X)×Y-(+/Y)÷≢Y)÷≢X ¦ Covariance (population) ¦ covariance ¦ X←1 2 3 4 ⋄ Y←2 4 5 8
+{a←⍺-(+/⍺)÷≢⍺ ⋄ b←⍵-(+/⍵)÷≢⍵ ⋄ (+/a×b)÷((+/a*2)×+/b*2)*0.5}/X Y ¦ Correlation coefficient ¦ pearson correlation ¦ X←1 2 3 4 ⋄ Y←2 4 5 8
+Y⌹1,⍪X ¦ Least-squares line through (X,Y): intercept and slope ¦ regression fit linear ¦ X←1 2 3 4 ⋄ Y←2.1 3.9 6.2 7.8
+Y⌹X∘.*0 1 2 ¦ Least-squares quadratic fit ¦ regression polynomial fit ¦ X←0 1 2 3 4 ⋄ Y←1 2 5 10 17
+(+/V≥X)÷≢V ¦ Fraction of values at least X ¦ proportion exceedance ¦ V←3 8 5 9 1 ⋄ X←5
+{⍵[⍋⍵]}V ¦ Sorted copy, for order statistics ¦ sort ascending ¦ V←7 1 3 9 4
+'*'⍴⍨¨V ¦ Text histogram bars ¦ chart bar plot stars ¦ V←3 1 4
+
+## Booleans and masks
++/B ¦ Count of ones ¦ number true count ¦ B←1 0 1 1 0
+∨/B ¦ Is any true ¦ any some exists ¦ B←0 0 1 0
+∧/B ¦ Are all true ¦ all every ¦ B←1 1 0 1
+~∨/B ¦ Is none true ¦ none ¦ B←0 0 0
+B⍳1 ¦ Position of the first 1 ¦ first true index ¦ B←0 0 1 0 1
+(1+≢B)-(⌽B)⍳1 ¦ Position of the last 1 (0 if none) ¦ last true index ¦ B←0 1 0 1 0
+⍸B ¦ Positions of the ones ¦ where indices true ¦ B←0 1 1 0 1
+B/V ¦ Keep the items where B is 1 ¦ compress filter select ¦ B←1 0 1 0 ⋄ V←10 20 30 40
+(~B)/V ¦ Drop the items where B is 1 ¦ remove filter ¦ B←1 0 1 0 ⋄ V←10 20 30 40
+∨\B ¦ Ones from the first 1 onwards ¦ after first ¦ B←0 0 1 0 1
+∧\B ¦ Leading ones ¦ prefix while ¦ B←1 1 0 1 1
+⌽∧\⌽B ¦ Trailing ones ¦ suffix while ¦ B←1 0 1 1 1
+<\B ¦ Only the first 1 ¦ first true mark ¦ B←0 1 1 0 1
+≠\B ¦ Toggle at each 1 (parity scan) ¦ between pairs flip ¦ B←0 1 0 0 1 0
+B∨≠\B ¦ Mark the stretches between pairs of ones, inclusive ¦ inside quotes delimiters ¦ B←0 1 0 0 1 0
+B>¯1↓0,B ¦ Starts of runs of ones ¦ rising edge begin ¦ B←0 1 1 0 1 1 1
+B>1↓B,0 ¦ Ends of runs of ones ¦ falling edge end ¦ B←0 1 1 0 1 1 1
+{⌈/0,≢¨⍵⊆⍵}B ¦ Length of the longest run of ones ¦ run streak ¦ B←1 1 0 1 1 1 0 1
+≢¨B⊆B ¦ Lengths of the runs of ones ¦ run lengths ¦ B←1 1 0 1 1 1 0 1
+~B ¦ Not ¦ negate invert ¦ B←1 0 1
+X≠Y ¦ Exclusive or ¦ xor differ ¦ X←0 0 1 1 ⋄ Y←0 1 0 1
+X⍲Y ¦ Not and (nand) ¦ nand ¦ X←0 0 1 1 ⋄ Y←0 1 0 1
+X⍱Y ¦ Not or (nor) ¦ nor ¦ X←0 0 1 1 ⋄ Y←0 1 0 1
+X≤Y ¦ Implication: X implies Y ¦ implies ¦ X←0 0 1 1 ⋄ Y←0 1 0 1
+2|+/B ¦ Parity of the ones ¦ odd even xor ¦ B←1 0 1 1
+I↑1 ¦ A 1 followed by zeros ¦ unit vector one-hot ¦ I←5
+X=⍳Y ¦ One-hot vector: 1 at position X of Y ¦ unit vector indicator ¦ X←3 ⋄ Y←5
+(⍳Y)∊X ¦ Mask with ones at positions X ¦ indicator membership ¦ X←2 5 ⋄ Y←6
+(V>X)-(V<X) ¦ Compare with X: ¯1 below, 0 equal, 1 above ¦ sign compare ¦ V←1 5 3 ⋄ X←3
+∧/2≤/V ¦ Is V ascending (non-decreasing) ¦ sorted monotone increasing ¦ V←1 2 2 5
+∧/2</V ¦ Is V strictly increasing ¦ sorted monotone ¦ V←1 2 2 5
+∧/2≥/V ¦ Is V non-increasing ¦ sorted descending monotone ¦ V←5 3 3 1
+1≥≢∪V ¦ Are all items equal ¦ same constant uniform ¦ V←7 7 7
+(≢V)=≢∪V ¦ Are all items distinct ¦ unique no duplicates ¦ V←1 2 3 2
+
+## Searching and sets
+X∊Y ¦ Which items of X are in Y ¦ member contains in ¦ X←1 2 3 4 ⋄ Y←2 4 6
+Y⍳X ¦ Positions of X in Y (1 + length if absent) ¦ index of search find ¦ Y←'abcde' ⋄ X←'dax'
+(X∊Y)/X ¦ Items of X that are in Y ¦ intersection filter keep ¦ X←1 2 3 4 ⋄ Y←2 4 6
+X∩Y ¦ Intersection ¦ common shared ¦ X←1 2 3 4 ⋄ Y←2 4 6
+X∪Y ¦ Union ¦ combine merge ¦ X←1 2 3 ⋄ Y←3 4
+X~Y ¦ Items of X not in Y ¦ without difference remove except ¦ X←1 2 3 4 5 ⋄ Y←2 4
+∪V ¦ Unique items, in order of first occurrence ¦ distinct nub dedupe ¦ V←3 1 3 2 1
+≠V ¦ Mask of first occurrences ¦ unique mask nub sieve ¦ V←3 1 3 2 1
+(~≠V)/V ¦ Repeated occurrences (all but the first) ¦ duplicates ¦ V←3 1 3 2 1 3
+∪(~≠V)/V ¦ Values that occur more than once ¦ duplicates repeated ¦ V←3 1 3 2 1 4
+{⍵/⍨1=+/⍵∘.=⍵}V ¦ Values that occur exactly once ¦ singletons unique only ¦ V←3 1 3 2 1 4
++/X=V ¦ How many times X occurs in V ¦ count occurrences ¦ X←3 ⋄ V←3 1 3 2 3
+⍸V=X ¦ All positions of X in V ¦ find where index ¦ X←3 ⋄ V←3 1 3 2 3
+X⍷Y ¦ Starting positions of the pattern X in Y, as a mask ¦ find substring search ¦ X←'an' ⋄ Y←'banana'
+⍸X⍷Y ¦ Starting positions of the pattern X in Y ¦ find substring index ¦ X←'an' ⋄ Y←'banana'
+∨/X⍷Y ¦ Does Y contain the pattern X ¦ contains substring ¦ X←'nan' ⋄ Y←'banana'
++/X⍷Y ¦ How many (possibly overlapping) occurrences of X in Y ¦ count substring ¦ X←'ana' ⋄ Y←'banana'
+X⍸Y ¦ Interval index: which bin of the sorted cut points X each Y falls in ¦ bins histogram classify bucket ¦ X←0 10 20 30 ⋄ Y←5 10 25 31
+'FDCBA'[1+60 70 80 90⍸Y] ¦ Letter grades from scores ¦ classify bins grade ¦ Y←55 72 88 91
+X≡Y ¦ Are X and Y identical ¦ match equal same ¦ X←1 2 3 ⋄ Y←1 2 3
+X≢Y ¦ Do X and Y differ ¦ not match ¦ X←1 2 3 ⋄ Y←1 2 4
+∧/X∊Y ¦ Is X a subset of Y ¦ subset contains all ¦ X←2 4 ⋄ Y←1 2 3 4
+(⍳⌈/V)~V ¦ Missing numbers in 1…max ¦ gaps absent ¦ V←1 2 4 7
+V⍳⍨V ¦ Index of the first occurrence of each item ¦ self index classify ¦ V←'abcab'
+{⍵⍳⍨∪⍵}V ¦ Group number of each item (in order of first occurrence) ¦ classify categorize label ¦ V←'abcab'
+
+## Selecting and rearranging
+I↑V ¦ First I items ¦ take head prefix ¦ I←3 ⋄ V←10 20 30 40 50
+(-I)↑V ¦ Last I items ¦ take tail suffix ¦ I←2 ⋄ V←10 20 30 40 50
+I↓V ¦ Drop the first I items ¦ rest tail ¦ I←2 ⋄ V←10 20 30 40 50
+(-I)↓V ¦ Drop the last I items ¦ init ¦ I←2 ⋄ V←10 20 30 40 50
+⊃V ¦ First item ¦ head ¦ V←10 20 30
+⊃⌽V ¦ Last item ¦ tail end ¦ V←10 20 30
+¯1↑V ¦ Last item, as a one-item vector ¦ tail ¦ V←10 20 30
+I⌷V ¦ Item at position I ¦ index select pick ¦ I←2 ⋄ V←10 20 30
+V[X] ¦ Items at positions X ¦ index select ¦ X←3 1 ⋄ V←10 20 30
+V[(⍳≢V)~X] ¦ Remove the items at positions X ¦ delete drop at ¦ X←2 4 ⋄ V←10 20 30 40 50
+(I↑V),X,I↓V ¦ Insert X after position I ¦ insert splice ¦ I←2 ⋄ X←99 ⋄ V←10 20 30 40
+X@I⊢V ¦ Replace the item at position I by X ¦ amend at update set ¦ X←0 ⋄ I←2 ⋄ V←10 20 30
+X@(⍸B)⊢V ¦ Replace the items where B is 1 ¦ amend at mask ¦ X←0 ⋄ B←0 1 0 1 ⋄ V←1 2 3 4
+(X@{⍵<0})V ¦ Replace negative values by X ¦ amend at where condition ¦ X←0 ⋄ V←3 ¯1 4 ¯5
+V×V≥0 ¦ Replace negative values by zero ¦ relu clip positive ¦ V←3 ¯1 4 ¯5
+V[I×⍳⌊(≢V)÷I] ¦ Every I-th item ¦ step stride every nth ¦ I←2 ⋄ V←10 20 30 40 50 60
+(1 0⍴⍨≢V)/V ¦ Items at odd positions ¦ alternate every other ¦ V←10 20 30 40 50
+(0 1⍴⍨≢V)/V ¦ Items at even positions ¦ alternate every other ¦ V←10 20 30 40 50
+⌽V ¦ Reverse ¦ flip backwards ¦ V←1 2 3 4
+I⌽V ¦ Rotate left by I ¦ shift cycle circular ¦ I←1 ⋄ V←1 2 3 4
+(-I)⌽V ¦ Rotate right by I ¦ shift cycle circular ¦ I←1 ⋄ V←1 2 3 4
+(-≢V)↑I↓V ¦ Shift left by I, filling with zeros ¦ shift fill ¦ I←1 ⋄ V←1 2 3 4
+(≢V)↑(I⍴0),V ¦ Shift right by I, filling with zeros ¦ shift fill lag ¦ I←1 ⋄ V←1 2 3 4
+V,X ¦ Append ¦ catenate concatenate join ¦ V←1 2 ⋄ X←3 4
+X,V ¦ Prepend ¦ catenate ¦ V←1 2 ⋄ X←0
+I⍴V ¦ Repeat V cyclically to length I ¦ reshape cycle recycle ¦ I←7 ⋄ V←1 2 3
+I/V ¦ Repeat each item I times ¦ replicate duplicate stretch ¦ I←2 ⋄ V←1 2 3
+X/V ¦ Repeat each item by its own count ¦ replicate expand counts run-length decode ¦ X←3 0 2 ⋄ V←'abc'
+{(⍵≠¯1↓0,⍵)/⍵}V ¦ Remove consecutive duplicates ¦ squeeze runs dedupe adjacent ¦ V←1 1 2 2 2 3 1 1
+(≢V)⍴X ¦ A vector of X with the length of V ¦ fill constant ¦ V←1 2 3 4 ⋄ X←0
+V[?⍨≢V] ¦ Shuffle randomly ¦ random permutation deal ¦ V←1 2 3 4 5
+X?Y ¦ X distinct random integers from 1…Y ¦ deal random sample lottery ¦ X←6 ⋄ Y←49
+?I⍴X ¦ I random integers from 1…X ¦ roll random dice ¦ I←5 ⋄ X←6
+(⌈(≢V)÷2)↑V ¦ First half ¦ split half ¦ V←1 2 3 4 5 6
+V[⌈2÷⍨0 1+≢V] ¦ Middle item(s) ¦ center ¦ V←1 2 3 4 5 6
+X⊃Y ¦ Pick: item X of Y, reaching into nested arrays ¦ index deep ¦ X←2 1 ⋄ Y←(1 2)(3 4)
+
+## Sorting and grading
+V[⍋V] ¦ Sort ascending ¦ order ascending ¦ V←3 1 4 1 5 9 2 6
+V[⍒V] ¦ Sort descending ¦ order descending reverse ¦ V←3 1 4 1 5 9 2 6
+⍋V ¦ The permutation that sorts V ascending ¦ grade up order ¦ V←30 10 20
+⍋⍋V ¦ Rank of each item (1 = smallest) ¦ ranking order statistics ¦ V←30 10 20
+⍋⍒V ¦ Rank of each item, largest first ¦ ranking ¦ V←30 10 20
+I↑V[⍒V] ¦ Largest I values ¦ top n maximum ¦ I←3 ⋄ V←3 1 4 1 5 9 2 6
+I↑V[⍋V] ¦ Smallest I values ¦ bottom n minimum ¦ I←3 ⋄ V←3 1 4 1 5 9 2 6
+Y[⍋X] ¦ Sort Y by the keys X ¦ sort by key ¦ X←3 1 2 ⋄ Y←'cab'
+M[⍋M;] ¦ Sort the rows of a matrix ¦ sort rows lexicographic ¦ M←3 2⍴3 1 1 2 1 1
+M[⍋M[;I];] ¦ Sort the rows of a matrix by column I ¦ sort rows by column ¦ I←2 ⋄ M←3 2⍴1 30 2 10 3 20
+S[⍋S] ¦ Sort characters ¦ alphabetical order ¦ S←'banana'
+V[⍋⎕C V] ¦ Sort strings case-insensitively (plain ⍋ puts capitals first) ¦ alphabetical case fold ¦ V←'banana' 'Cherry' 'apple'
+V[⍋≢¨V] ¦ Sort by length ¦ order length ¦ V←'ccc' 'a' 'bb'
+(⍋V)⍳⍳≢V ¦ Inverse permutation (equals ⍋⍋V) ¦ invert permutation ¦ V←30 10 20
+V[⍋X⍳V] ¦ Sort V into the order given by X ¦ custom order collation ¦ X←'rgb' ⋄ V←'bgrrbg'
+(X[⍋X])≡Y[⍋Y] ¦ Are X and Y permutations of each other ¦ anagram same items ¦ X←'listen' ⋄ Y←'silent'
+
+## Shape and structure
+⍴Y ¦ Shape ¦ dimensions size ¦ Y←2 3⍴⍳6
+≢Y ¦ Number of major cells (rows, or items of a vector) ¦ tally count length ¦ Y←2 3⍴⍳6
+≢⍴Y ¦ Rank (number of axes) ¦ dimensions ¦ Y←2 3⍴⍳6
+×/⍴Y ¦ Number of elements ¦ size count ¦ Y←2 3⍴⍳6
+≡Y ¦ Depth ¦ nesting level ¦ Y←(1 2)(3 (4 5))
+,Y ¦ Ravel: all elements as a vector ¦ flatten list ¦ Y←2 3⍴⍳6
+∊Y ¦ Enlist: all simple elements of a nested array ¦ flatten deep ¦ Y←(1 2)(3 (4 5))
+X⍴Y ¦ Reshape ¦ matrix from vector ¦ X←2 3 ⋄ Y←⍳6
+⍪V ¦ A vector as a one-column matrix ¦ table column ¦ V←1 2 3
+(1,⍴V)⍴V ¦ A vector as a one-row matrix ¦ row matrix ¦ V←1 2 3
+⍉M ¦ Transpose ¦ swap rows columns ¦ M←2 3⍴⍳6
+1 1⍉M ¦ Main diagonal ¦ diagonal ¦ M←3 3⍴⍳9
++/1 1⍉M ¦ Trace ¦ diagonal sum ¦ M←3 3⍴⍳9
+⊖M ¦ Reverse the rows (flip vertically) ¦ flip upside down ¦ M←3 2⍴⍳6
+⌽M ¦ Reverse each row (flip horizontally) ¦ mirror ¦ M←2 3⍴⍳6
+⌽⍉M ¦ Rotate a matrix 90° clockwise ¦ rotate turn ¦ M←2 3⍴⍳6
+⍉⌽M ¦ Rotate a matrix 90° anticlockwise ¦ rotate turn ¦ M←2 3⍴⍳6
+⌽⊖M ¦ Rotate a matrix 180° ¦ rotate turn ¦ M←2 3⍴⍳6
+X⍪Y ¦ Stack matrices vertically ¦ catenate rows ¦ X←1 3⍴1 2 3 ⋄ Y←1 3⍴4 5 6
+X,Y ¦ Join matrices side by side ¦ catenate columns ¦ X←2 1⍴1 2 ⋄ Y←2 2⍴3 4 5 6
+M[I;] ¦ Row I of a matrix ¦ select row ¦ I←2 ⋄ M←3 3⍴⍳9
+M[;I] ¦ Column I of a matrix ¦ select column ¦ I←2 ⋄ M←3 3⍴⍳9
+↓M ¦ The rows of a matrix as a vector of vectors ¦ split rows ¦ M←2 3⍴⍳6
+↓⍉M ¦ The columns of a matrix as a vector of vectors ¦ split columns ¦ M←2 3⍴⍳6
+↑Y ¦ Mix: a vector of vectors as a matrix (padded) ¦ matrix from rows ¦ Y←(1 2)(3 4 5)
+X↑M ¦ Top-left corner of a matrix, or pad it ¦ take submatrix ¦ X←2 2 ⋄ M←3 3⍴⍳9
+1 1↓M ¦ Drop the first row and column ¦ submatrix ¦ M←3 3⍴⍳9
+(∨/M≠0)⌿M ¦ Remove rows that are all zero ¦ delete empty rows ¦ M←3 2⍴1 2 0 0 3 4
+(∨⌿M≠0)/M ¦ Remove columns that are all zero ¦ delete empty columns ¦ M←2 3⍴1 0 2 3 0 4
+
+## Matrices and linear algebra
+I I⍴1,I⍴0 ¦ Identity matrix ¦ unit eye ¦ I←3
+∘.=⍨⍳I ¦ Identity matrix, by an outer product ¦ unit eye ¦ I←3
+∘.×⍨⍳I ¦ Multiplication table ¦ times table outer product ¦ I←5
+∘.+⍨⍳I ¦ Addition table ¦ outer product ¦ I←4
+∘.≤⍨⍳I ¦ Upper triangular mask ¦ triangle ¦ I←4
+∘.≥⍨⍳I ¦ Lower triangular mask ¦ triangle ¦ I←4
+M×∘.≤⍨⍳≢M ¦ Upper triangle of a matrix ¦ triu triangular ¦ M←3 3⍴⍳9
+1=|∘.-⍨⍳I ¦ Tridiagonal mask: entries next to the diagonal ¦ band off-diagonal ¦ I←4
+X+.×Y ¦ Matrix product ¦ multiply matmul ¦ X←2 2⍴1 2 3 4 ⋄ Y←2 2⍴5 6 7 8
+M+.×V ¦ Matrix times vector ¦ multiply ¦ M←2 2⍴1 2 3 4 ⋄ V←1 1
+⌹M ¦ Matrix inverse ¦ invert ¦ M←2 2⍴4 7 2 6
+Y⌹M ¦ Solve the linear system M x = Y ¦ equations solve ¦ Y←1 2 ⋄ M←2 2⍴2 1 1 3
++.×⍨M ¦ Matrix square ¦ power multiply ¦ M←2 2⍴1 1 1 0
++.×/I⍴⊂M ¦ Matrix to the power I ¦ power multiply fibonacci ¦ I←10 ⋄ M←2 2⍴1 1 1 0
+M≡⍉M ¦ Is the matrix symmetric ¦ symmetric test ¦ M←2 2⍴1 2 2 1
++/M ¦ Row sums ¦ sum rows ¦ M←2 3⍴⍳6
++⌿M ¦ Column sums ¦ sum columns ¦ M←2 3⍴⍳6
+⌈/M ¦ Row maxima ¦ max rows ¦ M←2 3⍴3 1 2 5 9 4
+M÷⍤1⊢+⌿M ¦ Divide each column by its sum ¦ normalize columns ¦ M←2 2⍴1 3 3 1
+M-⍤1⊢(+⌿M)÷≢M ¦ Subtract the column means ¦ center columns ¦ M←3 2⍴1 2 3 4 5 9
+M×⍤1⊢V ¦ Multiply each row elementwise by V ¦ scale columns broadcast ¦ M←2 3⍴⍳6 ⋄ V←1 10 100
+M×⍤1 0⊢V ¦ Multiply each row by the matching item of V ¦ scale rows rank ¦ M←2 3⍴⍳6 ⋄ V←1 10
+(+/X×Y)÷((+/X*2)×+/Y*2)*0.5 ¦ Cosine of the angle between two vectors ¦ angle similarity ¦ X←1 0 ⋄ Y←1 1
+((1⌽X)×¯1⌽Y)-(¯1⌽X)×1⌽Y ¦ Cross product of 3-vectors ¦ vector product ¦ X←1 0 0 ⋄ Y←0 1 0
+(M[1;1]×M[2;2])-M[1;2]×M[2;1] ¦ Determinant of a 2×2 matrix ¦ determinant ¦ M←2 2⍴3 8 4 6
+∘.{⍺+⍵-1}⍨⍳I ¦ Hankel-type matrix: constant along anti-diagonals ¦ hankel ¦ I←4
+|∘.-⍨⍳I ¦ Toeplitz distance matrix |i−j| ¦ toeplitz distance ¦ I←4
+÷¯1+∘.+⍨⍳I ¦ Hilbert matrix ¦ hilbert ill-conditioned ¦ I←3
+(0,⍳I)∘.!0,⍳I ¦ Pascal's triangle as a matrix of binomial coefficients ¦ binomial pascal ¦ I←4
+{(0,⍵)+⍵,0}⍣I⊢1 ¦ Row I of Pascal's triangle ¦ binomial coefficients pascal ¦ I←5
+
+## Strings and text
+⎕C S ¦ Lower case ¦ lowercase fold case ¦ S←'Hello World'
+1 ⎕C S ¦ Upper case ¦ uppercase capitals ¦ S←'Hello World'
+(1 ⎕C 1↑S),1↓S ¦ Capitalize the first letter ¦ title case ¦ S←'hello'
+{(1 ⎕C 1↑⍵),1↓⍵}¨V ¦ Capitalize each word ¦ title case words ¦ V←'hello' 'big' 'world'
+⌽S ¦ Reverse a string ¦ reverse ¦ S←'stressed'
+S≡⌽S ¦ Is it a palindrome ¦ palindrome ¦ S←'level'
+{⍵≡⌽⍵}⎕C S~' ' ¦ Is it a palindrome, ignoring case and spaces ¦ palindrome ¦ S←'Never odd or even'
+≢S ¦ Length of a string ¦ length count characters ¦ S←'hello'
+S~' ' ¦ Remove all spaces ¦ strip delete blanks ¦ S←' a b  c '
+{(∨\⍵≠' ')/⍵}S ¦ Remove leading spaces ¦ trim left ltrim ¦ S←'   hello '
+{(⌽∨\⌽⍵≠' ')/⍵}S ¦ Remove trailing spaces ¦ trim right rtrim ¦ S←'   hello   '
+{((∨\⍵≠' ')∧⌽∨\⌽⍵≠' ')/⍵}S ¦ Remove leading and trailing spaces ¦ trim strip ¦ S←'   hello world   '
+{⍵/⍨~'  '⍷⍵}S ¦ Collapse runs of spaces to one ¦ squeeze whitespace ¦ S←'a   b  c'
+{1↓¨(⍵=' ')⊂⍵}' ',S ¦ Split into words, keeping empty ones ¦ split partition ¦ S←'ab c  d'
+(S≠' ')⊆S ¦ Split into words ¦ split tokenize words ¦ S←'the quick  brown fox'
+(S≠X)⊆S ¦ Split on a separator character ¦ split delimiter csv ¦ S←'a,b,,c' ⋄ X←','
+{1↓¨(⍵=X)⊂⍵}X,S ¦ Split on a separator, keeping empty fields ¦ split csv fields ¦ S←'a,b,,c' ⋄ X←','
+≢(S≠' ')⊆S ¦ Number of words ¦ word count ¦ S←'the quick brown fox'
+⌽¨(S≠' ')⊆S ¦ Reverse each word ¦ words reverse ¦ S←'hello world'
+1↓∊' ',¨V ¦ Join words with spaces ¦ join concatenate implode ¦ V←'the' 'quick' 'fox'
+1↓∊X,¨V ¦ Join with a separator ¦ join delimiter ¦ V←'a' 'b' 'c' ⋄ X←','
+1↓∊' ',¨⌽(S≠' ')⊆S ¦ Reverse the order of words ¦ words reverse order ¦ S←'one two three'
+X≡(≢X)↑Y ¦ Does Y start with X ¦ starts with prefix begins ¦ X←'pre' ⋄ Y←'prefix'
+X≡(-≢X)↑Y ¦ Does Y end with X ¦ ends with suffix ¦ X←'fix' ⋄ Y←'prefix'
+⎕UCS S ¦ Character codes ¦ ascii unicode ord ¦ S←'AZaz'
+⎕UCS N ¦ Characters from codes ¦ chr unicode ascii ¦ N←72 105
+S∊⎕D ¦ Which characters are digits ¦ numeric test ¦ S←'a1b22'
+S∊⎕A,⎕C ⎕A ¦ Which characters are letters ¦ alphabetic test ¦ S←'a1B!'
+10⊥¯1+⎕D⍳S ¦ Number from a string of digits ¦ parse integer ¦ S←'2026'
+⍎S ¦ Execute: the value of a string ¦ evaluate parse numbers ¦ S←'3 4 5'
+⍕N ¦ Format: numbers as a string ¦ to string text ¦ N←3 4.5 ¯6
+(-I)↑'0000000',⍕N ¦ Pad a number with leading zeros ¦ zero fill ¦ I←5 ⋄ N←42
+I↑S ¦ Pad (or cut) a string to length I on the right ¦ pad truncate fixed width ¦ I←8 ⋄ S←'abc'
+(-I)↑S ¦ Pad a string to length I on the left (right-justify) ¦ pad right align ¦ I←8 ⋄ S←'abc'
+I↑(-⌊(I+≢S)÷2)↑S ¦ Centre a string in width I ¦ center pad ¦ I←9 ⋄ S←'abc'
+↑V ¦ A vector of strings as a character matrix ¦ mix table pad ¦ V←'apple' 'fig' 'kiwi'
+X@(⍸S=Y)⊢S ¦ Replace each occurrence of character Y by X ¦ substitute replace ¦ X←'_' ⋄ Y←' ' ⋄ S←'a b c'
+(Y,S)[(X,S)⍳S] ¦ Translate characters: each in X becomes the one at the same place in Y ¦ translate map transliterate ¦ X←'abc' ⋄ Y←'xyz' ⋄ S←'aabbcd'
+X ⎕R Y⊢S ¦ Replace a pattern (regular expression) ¦ replace regex substitute ¦ X←'o' ⋄ Y←'0' ⋄ S←'foo boo'
++/S=C ¦ Count a character ¦ occurrences ¦ C←'s' ⋄ S←'mississippi'
+{⍺,≢⍵}⌸S ¦ Character frequencies ¦ histogram count letters ¦ S←'mississippi'
+⎕A[1+26|(⎕A⍳S)-1-I] ¦ Caesar cipher: shift capital letters by I ¦ rot cipher encrypt ¦ I←3 ⋄ S←'HELLO'
+∧/⎕A∊1 ⎕C S ¦ Does the text use every letter (pangram) ¦ pangram alphabet ¦ S←'The quick brown fox jumps over the lazy dog'
+{⍵[⍋⍵]}¨V ¦ Sort the letters of each word, to compare anagrams ¦ anagram key ¦ V←'listen' 'silent' 'enlist'
+{⍵/⍨(⍳≢⍵)∊⍵⍳⍵}S ¦ Unique characters in order ¦ distinct nub ¦ S←'mississippi'
+'''',S,'''' ¦ Put quotes around a string ¦ quote ¦ S←'abc'
+{⍵/⍨1+⍵=''''}S ¦ Double the quotes inside a string (APL quoting) ¦ escape quote ¦ S←'it''s'
+∊I⍴⊂S ¦ Repeat a string I times ¦ repeat replicate ¦ I←3 ⋄ S←'ab'
+
+## Nested arrays and each
+≢¨Y ¦ Length of each item ¦ lengths sizes count each ¦ Y←'apple' 'fig' 'kiwi'
+⌈/≢¨Y ¦ Length of the longest item ¦ longest max length ¦ Y←'apple' 'fig' 'kiwi'
+Y⊃⍨⊃⍒≢¨Y ¦ The longest item ¦ longest ¦ Y←'apple' 'banana' 'kiwi'
++/¨Y ¦ Sum of each item ¦ sum each ¦ Y←(1 2)(3 4 5)
+⊂Y ¦ Enclose: treat an array as a single item ¦ box scalar ¦ Y←1 2 3
+⊃Y ¦ First item, disclosed ¦ first unbox ¦ Y←(1 2)(3 4 5)
+(⊂X),Y ¦ Prepend X as a single item ¦ catenate nested ¦ X←1 2 ⋄ Y←(3 4)(5 6)
+X,¨Y ¦ Pair up corresponding items ¦ zip pairs each ¦ X←1 2 3 ⋄ Y←4 5 6
+↓⍉↑Y ¦ Transpose a vector of equal-length vectors ¦ unzip zip transpose ¦ Y←(1 2 3)(4 5 6)
+X∘,¨Y ¦ Catenate X to the front of each item ¦ each left bind ¦ X←0 ⋄ Y←(1 2)(3 4)
+I⍴⊂Y ¦ I copies of an array as items ¦ repeat replicate ¦ I←3 ⋄ Y←1 2
+⊂⍤1⊢M ¦ Enclose each row ¦ rows split ¦ M←2 3⍴⍳6
+{⍵⊆⍨⍵≠0}V ¦ Split a vector at zeros ¦ partition segments ¦ V←1 2 0 3 0 0 4 5
+(+\B)⊆V ¦ Partition: start a new group at each 1 of B ¦ partition groups ¦ B←1 0 1 0 0 ⋄ V←1 2 3 4 5
+B⊂V ¦ Partitioned enclose: new group at each 1 ¦ cut segments groups ¦ B←1 0 1 0 0 ⋄ V←1 2 3 4 5
+((≢V)⍴I↑1)⊂V ¦ Chunks of length I ¦ chunks blocks batches ¦ I←2 ⋄ V←1 2 3 4 5
+⊃,/Y ¦ Join all items ¦ flatten concatenate ¦ Y←(1 2)(3)(4 5)
+{⍵[⍋⍵]}¨Y ¦ Sort each item ¦ sort each ¦ Y←(3 1 2)(9 7 8)
+I⊃¨Y ¦ Item I of each item ¦ pick each column ¦ I←2 ⋄ Y←(1 2 3)(4 5 6)
+⊃¨Y ¦ First of each item ¦ heads first each ¦ Y←(1 2 3)(4 5 6)
+⊃∘⌽¨Y ¦ Last of each item ¦ last each ¦ Y←(1 2 3)(4 5 6)
+1=≡Y ¦ Is the array simple (not nested) ¦ simple depth test ¦ Y←1 2 3
+
+## Grouping and key
+{⍺,≢⍵}⌸V ¦ Count each distinct value ¦ frequency group count ¦ V←'abcab'
+X{⍺,+/⍵}⌸Y ¦ Sum Y for each distinct key in X ¦ group by sum aggregate ¦ X←'abab' ⋄ Y←1 2 3 4
+X{⊂⍵}⌸Y ¦ Group the items of Y by the keys in X ¦ group by bucket ¦ X←1 2 1 2 3 ⋄ Y←'abcde'
+{⊂⍵}⌸V ¦ Positions of each distinct value ¦ group indices ¦ V←'abcab'
+{≢⍵}⌸V ¦ Counts of the distinct values, in order of appearance ¦ frequency count ¦ V←3 1 3 3 1
+(∪V),⍪{≢⍵}⌸V ¦ Table of values and counts ¦ frequency table ¦ V←3 1 3 3 1
+X{⍺,(+/⍵)÷≢⍵}⌸Y ¦ Mean of Y for each key in X ¦ group by average ¦ X←'abab' ⋄ Y←1 2 3 4
+X{⍺,⌈/⍵}⌸Y ¦ Maximum of Y for each key in X ¦ group by max ¦ X←'abab' ⋄ Y←1 5 3 4
+(∪V)/⍨1<{≢⍵}⌸V ¦ Distinct values that occur more than once ¦ duplicates ¦ V←3 1 3 2 3
+{(1,2≠/⍵)/⍵}V ¦ Collapse runs to their value ¦ run-length values squeeze ¦ V←'aaabccdd'
+{≢¨(1,2≠/⍵)⊂⍵}V ¦ Lengths of the runs ¦ run lengths ¦ V←'aaabccdd'
+{b←1,2≠/⍵ ⋄ (b/⍵),⍪≢¨b⊂⍵}V ¦ Run-length encoding ¦ rle compress runs ¦ V←'aaabccdd'
+
+## Reductions and scans
++\V ¦ Running sum ¦ cumulative prefix ¦ V←1 2 3 4
+×\V ¦ Running product ¦ cumulative ¦ V←1 2 3 4
+⌈\V ¦ Running maximum ¦ cumulative high water mark ¦ V←3 1 4 1 5 2
+⌊\V ¦ Running minimum ¦ cumulative ¦ V←3 1 4 1 5 2
+-/V ¦ Alternating sum ¦ alternating series ¦ V←1 2 3 4 5
+-\V ¦ Alternating running sums ¦ alternating ¦ V←1 2 3 4
+÷/V ¦ Alternating product (a continued ratio) ¦ alternating ¦ V←1 2 3 4
+2+/V ¦ Sums of neighbouring pairs ¦ pairwise adjacent ¦ V←1 2 3 4
+2×/V ¦ Products of neighbouring pairs ¦ pairwise adjacent ¦ V←1 2 3 4
+2=/V ¦ Which neighbours are equal ¦ adjacent equal ¦ V←1 1 2 3 3
+(⌈\V)-V ¦ Drawdown: distance below the running maximum ¦ drawdown peak ¦ V←3 5 4 6 2
+(+\V)-V ¦ Sum of the preceding items ¦ exclusive scan prefix ¦ V←1 2 3 4
+⌽+\⌽V ¦ Sums from each item to the end ¦ suffix sums reverse scan ¦ V←1 2 3 4
+{0.5×⍵+X÷⍵}⍣≡1 ¦ Square root of X by Newton's iteration to a fixed point ¦ sqrt newton heron fixpoint ¦ X←2
+{1+÷⍵}⍣≡1 ¦ Golden ratio as the fixed point of 1+1/x ¦ phi continued fraction fixpoint ¦
+2○⍣≡1 ¦ Fixed point of cosine (the Dottie number) ¦ fixpoint cos power ¦
+
+## Operators, trains and functions
+F⍨Y ¦ Selfie: Y F Y ¦ commute duplicate ¦ F←× ⋄ Y←3
+X F⍨Y ¦ Swap the arguments: Y F X ¦ commute swap ¦ F←- ⋄ X←1 ⋄ Y←10
+F¨Y ¦ Apply F to each item ¦ map each ¦ F←{⍵×2} ⋄ Y←1 2 3
+X∘.F Y ¦ Outer product: F between every pair ¦ table all pairs ¦ F←+ ⋄ X←1 2 ⋄ Y←10 20 30
+F⍣I⊢Y ¦ Apply F I times ¦ power repeat iterate ¦ F←{⍵×2} ⋄ I←5 ⋄ Y←1
+F⍣≡Y ¦ Apply F until the result stops changing ¦ fixpoint converge power ¦ F←{⌊⍵÷2} ⋄ Y←100
+F∘G Y ¦ Composition: F applied to G Y ¦ compose ¦ F←- ⋄ G←| ⋄ Y←¯3 4
+X F⍥G Y ¦ Over: G applied to both arguments, then F ¦ over preprocess ¦ F←= ⋄ G←| ⋄ X←¯3 ⋄ Y←3
+X(F⍤G)Y ¦ Atop: F applied to X G Y ¦ atop ¦ F←- ⋄ G←+ ⋄ X←1 ⋄ Y←2
+F⍤1⊢M ¦ Apply F to each row ¦ rank rows ¦ F←{+/⍵} ⋄ M←2 3⍴⍳6
+(F G H)Y ¦ Fork: (F Y) G (H Y) ¦ train tacit fork ¦ F←+/ ⋄ G←÷ ⋄ H←≢ ⋄ Y←1 2 3 4
+X(F G H)Y ¦ Dyadic fork: (X F Y) G (X H Y) ¦ train tacit fork ¦ F←+ ⋄ G←, ⋄ H←- ⋄ X←5 ⋄ Y←3
+(G H)Y ¦ Atop train: G (H Y) ¦ train tacit atop ¦ G←- ⋄ H←⌽ ⋄ Y←1 2 3
+(⊢⊆⍨' '≠⊢)S ¦ Split into words, tacit ¦ train words split ¦ S←'tacit is fun'
+(⌈/-⌊/)V ¦ Range, tacit ¦ train spread ¦ V←3 9 1 7
+(⊢≡⌽)S ¦ Palindrome test, tacit ¦ train palindrome ¦ S←'racecar'
+(≢⍤∪)V ¦ Number of distinct items ¦ count unique atop ¦ V←3 1 3 2 1
+(⍳⍤≢)V ¦ Indices of the items ¦ iota tally positions ¦ V←'abc'
+F/V ¦ Insert F between the items ¦ reduce fold ¦ F←{⍺,'-',⍵} ⋄ V←'a' 'b' 'c'
+F\V ¦ Running F ¦ scan prefix ¦ F←⌈ ⋄ V←1 3 2 5 4
+X F/V ¦ F over windows of length X ¦ n-wise windows sliding ¦ F←+ ⋄ X←3 ⋄ V←1 2 3 4 5
+F⌸V ¦ F of each distinct value and its positions ¦ key group ¦ F←{⍺,≢⍵} ⋄ V←'abcab'
+(F@I)Y ¦ Apply F only at positions I ¦ at amend modify ¦ F←{⍵×10} ⋄ I←2 3 ⋄ Y←1 2 3 4
+{⍺←10 ⋄ ⍺+⍵}Y ¦ Default left argument in a dfn ¦ optional argument ¦ Y←5
+{⍵≤1:⍵ ⋄ (∇⍵-1)+∇⍵-2}I ¦ Recursion with ∇ (Fibonacci) ¦ recursive dfn self ¦ I←10
+{⍵:'yes' ⋄ 'no'}B ¦ Guards: choose by a condition ¦ if then else conditional ¦ B←1
+
+## Classic programs
+{⊃1 ⍵∨.∧3 4=+/,¯1 0 1∘.⊖¯1 0 1∘.⌽⊂⍵}M ¦ Conway's Game of Life: one generation (on a torus) ¦ life cellular automaton ¦ M←5 5⍴0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0
+{c←⍵[2;2] ⋄ n←(+/,⍵)-c ⋄ (n=3)∨c∧n=2}⌺3 3⊢M ¦ Game of Life with the stencil operator (zero border) ¦ life stencil automaton ¦ M←5 5⍴0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0
+{+/,⍵}⌺3 3⊢M ¦ Sum over each 3×3 neighbourhood ¦ stencil convolution box filter ¦ M←3 3⍴⍳9
+{(+/⍵)÷3}⌺3⊢V ¦ Smooth a vector with a 3-point average (zero padded) ¦ stencil moving average filter ¦ V←0 0 3 0 0
+' *'[1+M] ¦ Draw a Boolean matrix ¦ picture display ¦ M←3 3⍴1 0 1 0 1 0 1 0 1
+' *'[1+(⍳I)∘.≥⍳I] ¦ A triangle of stars ¦ picture pattern ¦ I←4
+' *'[1+2|(0,⍳I-1)∘.!0,⍳I-1] ¦ Sierpinski triangle from Pascal's triangle mod 2 ¦ fractal pattern ¦ I←8
+{⍵⍴'□■'[1+2|+/¨⍳⍵]}2⍴I ¦ Checkerboard ¦ chess board pattern ¦ I←4
+(⍳I)∘.{0=⍺|⍵}⍳I ¦ Divisibility table ¦ divides table ¦ I←6
+{(⊂⍋⍵)⌷⍵}V ¦ Sort, using squad index ¦ sort squad ¦ V←3 1 2
+{0=≢⍵:⍬ ⋄ p←⍵[?≢⍵] ⋄ (∇⍵/⍨⍵<p),(⍵/⍨⍵=p),∇⍵/⍨⍵>p}V ¦ Quicksort ¦ sort recursion ¦ V←3 1 4 1 5 9 2 6
+X{⍵=0:⍺ ⋄ ⍵∇⍵|⍺}Y ¦ Euclid's algorithm for the gcd ¦ gcd euclid recursion ¦ X←48 ⋄ Y←18
+{⍵≤1:⍬ ⋄ d←⊃⍸0=⍵|⍨1↓⍳⍵ ⋄ (d+1),∇⍵÷d+1}I ¦ Prime factorization ¦ factors primes ¦ I←360
+{⍵=0:⍬ ⋄ (∇⌊⍵÷2),2|⍵}I ¦ Binary digits by recursion ¦ binary base 2 ¦ I←10
+{⍵≡⌽⍵}⍕I ¦ Is a number a palindrome ¦ palindrome digits ¦ I←12321
+I=+/(⍎¨⍕I)*≢⍕I ¦ Is I an Armstrong (narcissistic) number ¦ narcissistic digits ¦ I←153
+I=+/¯1↓(0=I|⍨⍳I)/⍳I ¦ Is I a perfect number ¦ perfect divisors ¦ I←28
+1=≢∪(+⌿M),(+/M),(+/1 1⍉M),+/1 1⍉⌽M ¦ Is M a magic square ¦ magic square sums ¦ M←3 3⍴2 7 6 9 5 1 4 3 8
+{⍵,⍪+/⍵}M ¦ Append row totals ¦ totals table ¦ M←2 2⍴1 2 3 4
+{⍵⍪+⌿⍵}M ¦ Append column totals ¦ totals table ¦ M←2 2⍴1 2 3 4
+X×(1+Y)*⍳I ¦ Compound growth of X at rate Y over I periods ¦ interest compound finance ¦ X←100 ⋄ Y←0.05 ⋄ I←3
+X×Y÷1-(1+Y)*-I ¦ Loan payment per period (principal X, rate Y, I periods) ¦ annuity mortgage finance ¦ X←10000 ⋄ Y←0.01 ⋄ I←12
++/X÷(1+Y)*⍳≢X ¦ Net present value of cash flows X at rate Y ¦ npv discount finance ¦ X←100 100 100 ⋄ Y←0.1
+24 60 60⊤I ¦ Seconds as hours, minutes and seconds ¦ time convert mixed radix ¦ I←3725
+24 60 60⊥V ¦ Hours, minutes and seconds as seconds ¦ time convert mixed radix ¦ V←1 2 5
+0 7⊤I ¦ Weeks and days ¦ mixed radix divmod ¦ I←23
+0 X⊤Y ¦ Quotient and remainder (divmod) ¦ divide modulo ¦ X←7 ⋄ Y←23
+3↑⎕TS ¦ Today's date: year, month, day ¦ date now time stamp ¦
+{0=400|⍵:1 ⋄ 0=100|⍵:0 ⋄ 0=4|⍵}I ¦ Is the year a leap year ¦ calendar leap ¦ I←2024
+(0=4|N)∧(0≠100|N)∨0=400|N ¦ Leap years, vectorized ¦ calendar leap ¦ N←1900 2000 2023 2024
