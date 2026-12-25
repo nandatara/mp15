@@ -21,3 +21,9 @@ Minimize $\tfrac12\mathbf x^{\mathsf T}A\mathbf x - \mathbf b^{\mathsf T}\mathbf
 :::problem id=neldermead grade=2 title="Nelder–Mead on a non-smooth function" source="Nelder and Mead 1965"
 Use the derivative-free `fminsearch` to minimize $f(\mathbf x) = |x_1 - 1.5| + 2|x_2 + 0.7| + 0.1(x_1^2 + x_2^2)$.
 :::
+
+<!-- phase 11o problems -->
+
+:::problem id=kkt grade=3 title="Equality constraints: Newton's method on the KKT system" source="Karush 1939, Kuhn and Tucker 1951"
+Minimize $x_1^2 + x_2^2 + x_3^2$ subject to $x_1 + 2x_2 + 3x_3 = 6$ and $x_1^2 + x_3^2 = 1$ by Newton's method on the first-order conditions of the Lagrangian $\mathcal L = f - \boldsymbol\lambda^{\mathsf T}\mathbf c$, and verify the second-order condition on the tangent space.
+:::

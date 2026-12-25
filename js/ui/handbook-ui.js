@@ -42,6 +42,22 @@ export async function mountHandbooks(root) {
       <article class="hbpage" id="hbpage" tabindex="-1"></article>
     </div>`;
   const $ = s => root.querySelector(s);
+  const side = root.querySelector('.hbside');
+  /* Redraw the contents list without moving it under the reader's pointer: the entry that was clicked (or the
+     highlighted one) keeps its height on screen, so expanding one chapter and collapsing another cannot make
+     the list jump. */
+  let anchorKey = null;                                            // data-ch / data-o of the entry last clicked
+  const keyOf = el => el && (el.dataset.ch != null ? 'ch:' + el.dataset.ch : el.dataset.o != null ? 'o:' + el.dataset.o : null);
+  const findKey = k => k && $('#hbtoc').querySelector(k.startsWith('ch:') ? `[data-ch="${k.slice(3)}"]` : `[data-o="${k.slice(2)}"]`);
+  function stableToc(draw) {
+    const old = findKey(anchorKey) || $('#hbtoc .on'), key = keyOf(old);
+    const y = old ? old.getBoundingClientRect().top : null, top = side.scrollTop;
+    draw();
+    side.scrollTop = top;
+    const now = findKey(key);
+    if (now && y != null) side.scrollTop += now.getBoundingClientRect().top - y;
+  }
+  side.addEventListener('pointerdown', e => { const el = e.target.closest('[data-ch],[data-o]'); anchorKey = keyOf(el); });
   $('#hbbook').value = state.book;
   $('#hbbook').onchange = () => { state.book = $('#hbbook').value; save(); show(); };
   if (!BOOK) BOOK = (await import('../manuals/matlab-handbook.js')).default;
@@ -49,6 +65,7 @@ export async function mountHandbooks(root) {
   const chapters = () => BOOK.parts.flatMap(p => p.chapters.map(c => ({ ...c, part: p.title })));
   function show() {
     const b = SHELF.find(x => x.id === state.book) || SHELF[0];
+    anchorKey = null; side.scrollTop = 0;
     if (b.kind === 'pdf') return showPdf(b);
     drawTools(); drawToc(); drawChapter(state.ch);
   }
@@ -66,7 +83,8 @@ export async function mountHandbooks(root) {
       save(); drawTools(); drawToc(); applyGrades();
     };
   }
-  function drawToc() {
+  function drawToc() { stableToc(drawTocNow); }
+  function drawTocNow() {
     const all = chapters();
     $('#hbtoc').innerHTML = BOOK.parts.map(p => `<div class="hbpart">${esc(p.title)}</div>` + p.chapters.map(c => {
       const k = all.findIndex(x => x.id === c.id), on = k === state.ch;
@@ -92,7 +110,7 @@ export async function mountHandbooks(root) {
     }
     drawToc();
     if (target) { const el = page.querySelector('#' + CSS.escape(target)); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); return; } }
-    page.scrollTop = 0; page.scrollIntoView({ block: 'nearest' });
+    page.scrollTop = 0;
   }
   function applyGrades() {
     $('#hbpage').querySelectorAll('section.prob, section.sol').forEach(s => {
@@ -169,21 +187,26 @@ export async function mountHandbooks(root) {
     // Levels shown in full: as deep as keeps the list short (parts and chapters); deeper entries only inside the current chapter.
     let full = 0; while (full < 2 && items.filter(it => it.depth <= full + 1).length <= 45) full++;
     const ancestors = k => { const a = []; for (let p = k; p >= 0; p = items[p].parent) a.push(p); return a; };
-    let searching = false;
-    function drawPdfToc() {
+    let searching = false, shape = '', deferred = false, picked = false;
+    // While the pointer is over the list (or the list has focus) it is left alone; the update waits until the pointer leaves.
+    const busy = () => side.matches(':hover') || side.contains(document.activeElement) && document.activeElement !== $('#hbpn');
+    side.onpointerleave = () => { if (deferred && state.book === b.id) { deferred = false; drawPdfToc(); } };
+    function drawPdfToc(force) {
       if (searching) return;
       if (!items.length) { $('#hbtoc').innerHTML = `<p class="hbwait">${doc.numPages} pages</p>`; return; }
       let at = -1; items.forEach((it, k) => { if (it.page && it.page <= cur) at = k; });
       const open = new Set(at >= 0 ? ancestors(at) : []);
-      $('#hbtoc').innerHTML = items.map((it, k) => {
-        if (it.depth > full && !open.has(it.parent)) return '';
-        const cls = `hbch pdfo d${it.depth}${k === at ? ' on' : open.has(k) ? ' path' : ''}`;
-        return `<button type="button" class="${cls}" data-o="${k}"><b>${esc(it.title)}</b>${it.page ? `<i>${it.page}</i>` : ''}</button>`;
-      }).join('');
-      const on = $('#hbtoc .on'); if (on) { const t = $('#hbtoc'), side = root.querySelector('.hbside'); const r = on.getBoundingClientRect(), sr = side.getBoundingClientRect(); if (r.top < sr.top + 60 || r.bottom > sr.bottom - 10) on.scrollIntoView({ block: 'nearest' }); void t; }
+      const shown = items.map((it, k) => (it.depth > full && !open.has(it.parent) ? -1 : k)).filter(k => k >= 0);
+      const cls = k => `hbch pdfo d${items[k].depth}${k === at ? ' on' : open.has(k) ? ' path' : ''}`;
+      const key = shown.join(',');
+      const wait = key !== shape && !force && !picked && busy(); if (wait) deferred = true;   // the list would change shape under the pointer: wait
+      if (key === shape || wait) $('#hbtoc').querySelectorAll('[data-o]').forEach(el => { el.className = cls(+el.dataset.o); });   // same entries: only the highlight moves
+      else stableToc(() => { shape = key; deferred = false; picked = false; $('#hbtoc').innerHTML = shown.map(k => `<button type="button" class="${cls(k)}" data-o="${k}"><b>${esc(items[k].title)}</b>${items[k].page ? `<i>${items[k].page}</i>` : ''}</button>`).join(''); });
+      const on = $('#hbtoc .on');
+      if (on && !busy()) { const r = on.getBoundingClientRect(), sr = side.getBoundingClientRect(); if (r.top < sr.top + 60 || r.bottom > sr.bottom - 10) side.scrollTop += r.top - sr.top - sr.height / 3; }
     }
     $('#hbtoc').onclick = e => {
-      const o = e.target.closest('[data-o]'); if (o) { const p = items[+o.dataset.o].page; if (p) jump(p); return; }
+      const o = e.target.closest('[data-o]'); if (o) { const p = items[+o.dataset.o].page; if (p) { picked = true; jump(p); } return; }   // a chosen entry may reshape the list: it stays under the pointer
       const h = e.target.closest('[data-hit]'); if (h) jump(+h.dataset.hit);
     };
 
@@ -199,7 +222,7 @@ export async function mountHandbooks(root) {
     let pending = 0;
     $('#hbsearch').oninput = async e => {
       const q = e.target.value.trim(), ticket = ++pending;
-      if (!q) { searching = false; drawPdfToc(); return; }
+      if (!q) { searching = false; shape = ''; drawPdfToc(true); return; }
       searching = true;
       const T = await pageTexts(); if (ticket !== pending) return;
       const words = q.toLowerCase().split(/\s+/), hits = [];
@@ -233,7 +256,7 @@ export async function mountHandbooks(root) {
     $('#hbpn').onchange = e => { const n = Math.max(1, Math.min(doc.numPages, Math.round(+e.target.value || 1))); jump(n); e.target.blur(); };
     $('#hbzi').onclick = () => { zoom = Math.min(2.5, zoom * 1.2); state.pdfZoom = zoom; save(); layout(); };
     $('#hbzo').onclick = () => { zoom = Math.max(0.5, zoom / 1.2); state.pdfZoom = zoom; save(); layout(); };
-    layout(); drawPdfToc();
+    layout(); drawPdfToc(true);
   }
   show();
 }

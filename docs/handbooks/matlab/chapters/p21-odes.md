@@ -19,3 +19,9 @@ Solve $y' = -10y + \sin t$, $y(0) = 1$, on $[0, 5]$ with `ode45` at `RelTol` $10
 :::problem id=shooting grade=2 title="The linear shooting method" source="Keller 1968"
 Solve $y'' = y + x$ on $[0,1]$, $y(0) = 0$, $y(1) = 1$, by combining two initial value solutions.
 :::
+
+<!-- phase 11o problems -->
+
+:::problem id=robertson grade=3 title="Robertson's stiff chemical kinetics" source="Robertson 1966"
+Solve the Robertson system $y_1' = -0.04y_1 + 10^4y_2y_3$, $y_2' = 0.04y_1 - 10^4y_2y_3 - 3\cdot10^7y_2^2$, $y_3' = 3\cdot10^7y_2^2$, $y(0) = (1, 0, 0)$, on $[0, 40]$ with `ode15s`, check that $y_1 + y_2 + y_3 = 1$ is conserved, and compare with `ode45` on $[0, 0.5]$.
+:::

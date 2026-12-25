@@ -171,3 +171,39 @@ format short
 
 **Discussion.** For linear problems shooting needs no iteration: superposition gives the answer in two solves; for nonlinear problems the slope is found by a root finder (the secant or Newton method). The program's agreement is limited by the default `ode45` tolerances (`RelTol` $10^{-3}$), giving about six digits here. Shooting becomes unstable when the solutions of the initial value problem grow fast, as for $y'' = 100y$, where $u_2(1) \approx e^{10}/20$; multiple shooting, or a global method like finite differences or collocation (`bvp4c`), avoids that.
 :::
+
+<!-- phase 11o problems -->
+
+:::solution of=robertson
+**Method.**
+:::steps
+1. The species $y_2$ reacts on a time scale of $10^{-4}$ or faster while $y_1$ and $y_3$ change on a scale of 10–100: the eigenvalues of the Jacobian differ by many orders of magnitude.
+2. Give `AbsTol` per component: $y_2$ is of order $10^{-5}$, so it needs an absolute tolerance far below the others.
+3. The sum of the right-hand sides is zero, so $y_1 + y_2 + y_3$ must stay equal to 1.
+:::
+
+**Program.**
+
+```matlab-file robertson_kinetics.m
+%% Robertson's stiff chemical kinetics
+f = @(t,y) [-0.04*y(1) + 1e4*y(2)*y(3);
+             0.04*y(1) - 1e4*y(2)*y(3) - 3e7*y(2)^2;
+             3e7*y(2)^2];
+o = odeset('RelTol', 1e-4, 'AbsTol', [1e-6 1e-10 1e-6]);
+[t, y] = ode15s(f, [0 40], [1; 0; 0], o);
+fprintf('ode15s: %d steps,  y(40) = [%.6f %.4e %.6f]\n', numel(t)-1, y(end,:));
+fprintf('mass conservation: |sum(y)-1| <= %.1e\n', max(abs(sum(y,2) - 1)));
+[t2, y2] = ode45(f, [0 0.5], [1; 0; 0], o);
+fprintf('ode45 needs %d steps for t in [0, 0.5] alone\n', numel(t2)-1);
+J = @(y) [-0.04, 1e4*y(3), 1e4*y(2); 0.04, -1e4*y(3)-6e7*y(2), -1e4*y(2); 0, 6e7*y(2), 0];
+fprintf('Jacobian eigenvalues at t = 40: %s\n', mat2str(sort(eig(J(y(end,:)')))', 4));
+```
+
+```matlab
+robertson_kinetics
+```
+
+**Check.** At $t = 40$ the Jacobian has eigenvalues near $-3400$, $-0.02$ and $0$ (the conservation law): a stiffness ratio of $10^5$. An explicit method must keep $h|\lambda| \lesssim 3$, i.e. $h \lesssim 10^{-3}$, long after the fast transient is over, which is why `ode45` needs more than a thousand steps for the first half-second alone.
+
+**Discussion.** Robertson's problem is the standard test for stiff solvers; it is usually run to $t = 10^{11}$, where $y_2$ has almost vanished and an implicit method takes steps of $10^{10}$. Implicit methods conserve linear invariants exactly (up to the solution of their nonlinear equations), which explains the rounding-level conservation. Compare van der Pol ({{problem:vanderpol}}), whose stiffness comes and goes along the orbit.
+:::

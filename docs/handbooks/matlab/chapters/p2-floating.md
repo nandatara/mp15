@@ -26,3 +26,9 @@ with `besselj` and explain.
 Sum the harmonic series $\sum_{k=1}^{N} 1/k$ for $N = 10^5$ in single precision forwards, backwards, and with
 Kahan's compensated summation, and compare the errors against the sum in double precision.
 :::
+
+<!-- phase 11o problems -->
+
+:::problem id=horner grade=1 title="Evaluating a polynomial near a multiple root" source="Kahan; Higham 2002, §5.1"
+Plot $(x-1)^8$ for $0.99 \le x \le 1.01$ twice: from the factored form and from the expanded coefficients by Horner's rule (`polyval`). Explain the difference with the condition number of polynomial evaluation.
+:::

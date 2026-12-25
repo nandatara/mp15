@@ -189,3 +189,42 @@ norm(cyc - (c(1:8) + [c(9:end) 0]))
 
 **Discussion.** The convolution theorem turns the $O(n^2)$ product into $O(n\log n)$, the basis of fast multiplication of polynomials and of large integers (Schönhage–Strassen) and of fast filtering. In floating point the FFT product is accurate in the norm sense but small coefficients of the product lose relative accuracy; for exact integer products, number-theoretic transforms modulo a prime avoid rounding altogether. Calculator+'s `fft` uses radix 2 when $L$ is a power of two and Bluestein's algorithm otherwise; here $L = 1023$.
 :::
+
+<!-- phase 11o problems -->
+
+:::solution of=gibbs
+**Method.**
+:::steps
+1. Near the jump the partial sum behaves like $\frac2\pi\mathrm{Si}(2\pi Kx)$, whose maximum $\frac2\pi\mathrm{Si}(\pi) = 1.17898$ does not depend on $K$: the overshoot narrows but never shrinks.
+2. The sigma factors average the partial sum over one period of its highest harmonic, a smoothing that damps the overshoot.
+3. $\mathrm{Si}(\pi) = \int_0^\pi \frac{\sin t}t\,dt$ by `integral`.
+:::
+
+**Program.**
+
+```matlab-file gibbs_sigma.m
+%% The Gibbs phenomenon and the Lanczos sigma factors
+x = linspace(0, 0.5, 4001);                       % half a period of the square wave sign(sin 2 pi x)
+for K = [10 50 250]
+    k = 1:2:K;                                     % odd harmonics only
+    S = (4/pi) * sum(sin(2*pi*k'*x) ./ k', 1);
+    sig = sin(pi*k/(K+1)) ./ (pi*k/(K+1));         % Lanczos sigma factors
+    Ss = (4/pi) * sum(sig' .* sin(2*pi*k'*x) ./ k', 1);
+    fprintf('K = %3d   max of partial sum %.5f   with sigma factors %.5f\n', K, max(S), max(Ss));
+end
+fprintf('limit (2/pi) Si(pi) = %.5f\n', 2/pi*integral(@(t) sin(t)./t, 0, pi));
+plot(x, S, x, Ss); title('Square wave: partial sum and sigma-smoothed sum');
+```
+
+```matlab
+gibbs_sigma
+```
+
+**Check.** The maximum converges to $1.17898$: an overshoot of $0.179$, which is $9\%$ of the jump from $-1$ to $1$. With the sigma factors it drops to about $1.024$. The width of the overshoot shrinks like $1/K$ — its location is $x \approx 1/(2K)$:
+
+```matlab
+x = linspace(0, 0.05, 20001); K = 250; k = 1:2:K; S = (4/pi)*sum(sin(2*pi*k'*x)./k', 1); [~, i] = max(S); x(i)*2*K
+```
+
+**Discussion.** The Gibbs phenomenon is the reason Fourier and spectral methods ring near discontinuities and shocks. It is not a numerical error: the partial sums converge pointwise everywhere except at the jump, but not uniformly. Filters such as Lanczos's sigma factors, Fejér averaging or exponential filters trade the overshoot for a smeared jump; the same issue appears in spectral solutions of hyperbolic equations (the KdV and Burgers problems, {{problem:burgers}}).
+:::

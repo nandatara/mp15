@@ -186,3 +186,49 @@ f = @(x) abs(x(1) - 1.5) + 2*abs(x(2) + 0.7) + 0.1*(x(1)^2 + x(2)^2);
 
 **Discussion.** The answer agrees with the exact one to about $2\times10^{-5}$, consistent with the default tolerances; tighter tolerances give more digits. Gradient-based methods have trouble at such kinks, where the gradient jumps. Nelder–Mead is robust and simple, but it has no convergence theory in general (McKinnon found a smooth convex function on which it stalls), and it becomes slow beyond about ten variables.
 :::
+
+<!-- phase 11o problems -->
+
+:::solution of=kkt
+**Method.**
+:::steps
+1. At a minimum $\nabla f = J_c^{\mathsf T}\boldsymbol\lambda$ and $\mathbf c = \mathbf 0$: five equations in $\mathbf x$ and $\boldsymbol\lambda$.
+2. Newton's step solves $\begin{pmatrix}\nabla^2_{xx}\mathcal L & -J_c^{\mathsf T}\\ J_c & 0\end{pmatrix}\begin{pmatrix}\Delta\mathbf x\\ \Delta\boldsymbol\lambda\end{pmatrix} = -\begin{pmatrix}\nabla f - J_c^{\mathsf T}\boldsymbol\lambda\\ \mathbf c\end{pmatrix}$, with $\nabla^2_{xx}\mathcal L = 2I - 2\lambda_2\,\mathrm{diag}(1,0,1)$.
+3. A minimum needs $Z^{\mathsf T}\nabla^2_{xx}\mathcal L\,Z > 0$, where the columns of $Z$ (`null(Jc)`) span the tangent space of the constraints.
+:::
+
+**Program.**
+
+```matlab-file kkt_newton.m
+%% Equality-constrained minimization by Newton's method on the KKT system
+% minimize x1^2 + x2^2 + x3^2  subject to  x1 + 2 x2 + 3 x3 = 6  and  x1^2 + x3^2 = 1
+c  = @(x) [x(1) + 2*x(2) + 3*x(3) - 6; x(1)^2 + x(3)^2 - 1];
+Jc = @(x) [1 2 3; 2*x(1) 0 2*x(3)];
+z = [1; 1; 1; 0; 0];                             % x and the multipliers lambda
+for k = 1:20
+    x = z(1:3); lam = z(4:5);
+    F = [2*x - Jc(x)'*lam; c(x)];                % gradient of the Lagrangian f - lambda'*c, and c
+    H = 2*eye(3) - 2*lam(2)*diag([1 0 1]);       % Hessian of the Lagrangian
+    dz = -[H, -Jc(x)'; Jc(x), zeros(2)] \ F;
+    z = z + dz;
+    if norm(dz) < 1e-13, break; end
+end
+x = z(1:3); lam = z(4:5); Z = null(Jc(x));       % tangent directions of the constraints
+fprintf('%d Newton steps: x = %s, lambda = %s\n', k, mat2str(x', 6), mat2str(lam', 6));
+fprintf('f = %.6f   |c| = %.1e   projected Hessian %.4f\n', x'*x, norm(c(x)), Z'*(2*eye(3) - 2*lam(2)*diag([1 0 1]))*Z);
+```
+
+```matlab
+kkt_newton
+```
+
+**Check.** Newton converges in 7 steps; the projected Hessian is positive, so the point is a strict local minimum. The constraints define a closed curve (an ellipse in space), and a second start finds the other critical point on it — a constrained *maximum*, recognized by its negative projected Hessian:
+
+```matlab
+c = @(x) [x(1)+2*x(2)+3*x(3)-6; x(1)^2+x(3)^2-1]; Jc = @(x) [1 2 3; 2*x(1) 0 2*x(3)];
+z = [-1; 1; -1; 0; 0]; for k = 1:30, x = z(1:3); l = z(4:5); z = z - [2*eye(3)-2*l(2)*diag([1 0 1]), -Jc(x)'; Jc(x), zeros(2)] \ [2*x - Jc(x)'*l; c(x)]; end
+x = z(1:3); l = z(4:5); Z = null(Jc(x)); [x' x'*x Z'*(2*eye(3) - 2*l(2)*diag([1 0 1]))*Z]
+```
+
+**Discussion.** Newton's method on the KKT system is the core of sequential quadratic programming (SQP), MATLAB's `fmincon` 'sqp' algorithm: each step is the solution of a quadratic program with linearized constraints. It finds critical points of the Lagrangian, not necessarily minima — the second-order check is what tells them apart. The KKT matrix is symmetric indefinite (after negating one block row), which is why $LDL^{\mathsf T}$ with $2\times2$ pivots, not Cholesky, is the factorization of choice for large problems.
+:::

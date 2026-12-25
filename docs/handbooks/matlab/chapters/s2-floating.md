@@ -335,3 +335,41 @@ fprintf('Single Kahan     : %.10f (err = %.3e)\n', s_kahan, abs(double(s_kahan)-
 p04_kahan_summation
 ```
 :::
+
+<!-- phase 11o problems -->
+
+:::solution of=horner
+**Method.**
+:::steps
+1. `poly(ones(1,8))` gives the expanded coefficients $1, -8, 28, \dots, 1$; `polyval` evaluates them by Horner's rule.
+2. The factored form $(x-1)^8$ is computed with one subtraction and is accurate to a few ulps.
+3. The condition number of evaluating $p(x) = \sum c_kx^k$ is $\kappa = \sum|c_k||x|^k\,/\,|p(x)|$; Horner's rule makes errors of about $u\sum|c_k||x|^k$.
+:::
+
+**Program.**
+
+```matlab-file horner_near_root.m
+%% Evaluating (x-1)^8 near x = 1
+x = linspace(0.99, 1.01, 401);
+c = poly(ones(1,8));                 % coefficients of the expanded (x-1)^8
+pe = polyval(c, x);                  % Horner on the expanded form
+pf = (x - 1).^8;                     % the factored form
+fprintf('largest |p(x)| (factored): %.2e\n', max(abs(pf)));
+fprintf('largest error of Horner  : %.2e\n', max(abs(pe - pf)));
+cond = polyval(abs(c), abs(x)) ./ abs(pf);
+fprintf('condition number at x = 1.001: %.2e\n', cond(find(x >= 1.001, 1)));
+plot(x, pe, x, pf); legend('Horner, expanded', 'factored'); title('(x-1)^8 near x = 1');
+```
+
+```matlab
+horner_near_root
+```
+
+**Check.** The noise stays below the error bound $u\sum|c_k||x|^k = u(1+|x|)^8 \approx 2.2\times10^{-16}\cdot 2^8$:
+
+```matlab
+eps*2^8
+```
+
+**Discussion.** Near $x = 1$ the function is about $10^{-16}$ while the terms of the expanded sum are of order 1–70, so their rounding errors (about $10^{-14}$) are a hundred times larger than the value itself: the plot of the Horner values is pure noise around zero. Nothing is wrong with Horner's rule — it is backward stable — but the problem "evaluate this polynomial from its coefficients" has condition number $2.6\times10^{26}$ at $x = 1.001$. The cure is a better representation (here the factored form), not a better algorithm. Compare Wilkinson's polynomial ({{problem:wilkinson}}), where the same ill-conditioning shows up in the roots.
+:::

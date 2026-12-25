@@ -200,3 +200,123 @@ end
 p18_tanh_sinh
 ```
 :::
+
+<!-- phase 11o problems -->
+
+:::solution of=nystrom
+**Method.**
+:::steps
+1. With nodes $s_j$ and weights $w_j$, require $y_i - \sum_j K(s_i, s_j)\,w_j\,y_j = f(s_i)$: a linear system $(I - KW)\mathbf y = \mathbf f$.
+2. The error of the solution is of the order of the quadrature error: $O(h^2)$ for the midpoint rule, and spectrally small for Gauss.
+3. The Gauss nodes and weights come from the Golub–Welsch eigenvalue problem ({{problem:golubwelsch}}), mapped to $[0, 1]$.
+:::
+
+**Program.**
+
+```matlab-file nystrom_fredholm.m
+%% A Fredholm equation of the second kind by Nystrom's method
+% y(t) - int_0^1 t*s*y(s) ds = f(t), with f chosen so that y = exp(t)
+f = @(t) exp(t) - t;                      % since int_0^1 s*exp(s) ds = 1
+for N = [4 8 16]
+    [s, w] = deal(((1:N)' - 0.5)/N, ones(N,1)/N);   % midpoint rule
+    K = s*s';                                % K(t_i, s_j) = t_i s_j
+    y = (eye(N) - K.*w') \ f(s);             % collocate at the nodes
+    fprintf('midpoint N=%2d  max error %.3e\n', N, max(abs(y - exp(s))));
+end
+for N = [2 3 4]                              % Gauss-Legendre nodes on [0,1]
+    b = 0.5./sqrt(1 - (2*(1:N-1)).^(-2)); [V, D] = eig(diag(b,1) + diag(b,-1));
+    s = (diag(D) + 1)/2; w = V(1,:)'.^2;
+    y = (eye(N) - (s*s').*w') \ f(s);
+    fprintf('Gauss    N=%2d  max error %.3e\n', N, max(abs(y - exp(s))));
+end
+```
+
+```matlab
+nystrom_fredholm
+```
+
+**Check.** The midpoint errors fall by 4 per doubling of $N$; Gauss with 4 points is already at $10^{-8}$. Nyström's method also gives the solution between the nodes, by using the equation itself as the interpolation formula, $y(t) = f(t) + \sum_j K(t, s_j)w_jy_j$:
+
+```matlab
+N = 4; b = 0.5./sqrt(1 - (2*(1:N-1)).^(-2)); [V, D] = eig(diag(b,1) + diag(b,-1));
+s = (diag(D) + 1)/2; w = V(1,:)'.^2; f = @(t) exp(t) - t;
+y = (eye(N) - (s*s').*w') \ f(s); t = 0.3; abs(f(t) + t*s'*(w.*y) - exp(t))
+```
+
+**Discussion.** Integral equations of the second kind are well posed — the operator $I - K$ is a compact perturbation of the identity — so a good quadrature rule gives a good solution, with the accuracy of the rule. Equations of the *first* kind, $\int K y = f$, are ill-posed: their discretizations have rapidly decaying singular values and need regularization ({{problem:tikhonov}}).
+:::
+
+:::solution of=volterra
+**Method.**
+:::steps
+1. At $t_i$ the integral over $[0, t_i]$ uses only the values $y_0, \dots, y_i$: the trapezoidal rule gives $y_i = 1 + h\big(\tfrac12y_0 + y_1 + \dots + y_{i-1} + \tfrac12y_i\big)$.
+2. The unknown $y_i$ appears only with weight $h/2$, so each step solves a scalar equation: the system is lower triangular.
+3. The error should be $O(h^2)$.
+:::
+
+**Program.**
+
+```matlab-file volterra_trapezoid.m
+%% A Volterra equation of the second kind: marching with the trapezoidal rule
+% y(t) = 1 + int_0^t y(s) ds, whose solution is exp(t)
+for N = [10 20 40 80]
+    h = 1/N; y = zeros(N+1,1); y(1) = 1;
+    for i = 2:N+1
+        S = h*(y(1)/2 + sum(y(2:i-1)));      % the known part of the trapezoidal sum
+        y(i) = (1 + S) / (1 - h/2);          % the new value appears with weight h/2
+    end
+    fprintf('N=%3d   error at t=1: %.3e\n', N, abs(y(end) - exp(1)));
+end
+```
+
+```matlab
+volterra_trapezoid
+```
+
+**Check.** The errors fall by 4 per doubling. For this kernel the method is equivalent to the trapezoidal rule for $y' = y$ — differentiate the equation — so the step factor is $(1 + h/2)/(1 - h/2)$:
+
+```matlab
+h = 0.1; ((1 + h/2)/(1 - h/2))^10 - exp(1)
+```
+
+**Discussion.** Volterra equations are the integral form of initial-value problems, with memory: the kernel $K(t, s)$ weighs the whole past. The lower-triangular structure makes every quadrature rule into a marching scheme, and the work grows like $N^2$ because each step sums over all earlier values (unless the kernel has special structure, such as a convolution).
+:::
+
+:::solution of=hpintegrate
+**Method.**
+:::steps
+1. $dx/du = \frac{3(b-a)}4(1 - u^2)$ vanishes at both ends, so the transformed integrand $f(x(u))\,x'(u)$ is better behaved near the endpoints: here $f \sim x^{-1/2}$ and $x \sim (1+u)^2$, so the singularity disappears.
+2. The midpoint rule never evaluates the endpoints, where $f$ may be infinite.
+3. Compare the errors for $n = 8, 32, 128, 512$.
+:::
+
+**Program.**
+
+```matlab-file hp15c_integrate.m
+%% Integrating like the HP-15C: substitute, then never sample an endpoint
+f = @(x) 1./sqrt(x);                         % integrable singularity at x = 0; exact integral 2
+a = 0; b = 1;
+x = @(u) (a+b)/2 + (b-a)/4*u.*(3 - u.^2);    % maps [-1,1] onto [a,b] with dx/du = 0 at the ends
+dx = @(u) 3*(b-a)/4*(1 - u.^2);
+g = @(u) f(x(u)).*dx(u);
+for n = [8 32 128 512]
+    u = -1 + (2*(1:n) - 1)/n;                 % midpoints: the endpoints are never used
+    Iu = 2/n*sum(g(u));
+    xm = a + (b-a)*((1:n) - 0.5)/n;           % plain midpoint rule in x, for comparison
+    Ix = (b-a)/n*sum(f(xm));
+    fprintf('n=%4d   substituted %.10f (err %.1e)   plain %.10f (err %.1e)\n', n, Iu, abs(Iu-2), Ix, abs(Ix-2));
+end
+```
+
+```matlab
+hp15c_integrate
+```
+
+**Check.** With the substitution the error falls by 16 per factor of 4 in $n$ — second order, as for a smooth integrand — while the plain midpoint rule converges only like $n^{-1/2}$, the size of the neglected piece near the singularity. Calculator+'s `integral` uses the same substitution (as MATLAB's `quadgk` does):
+
+```matlab
+integral(@(x) 1./sqrt(x), 0, 1) - 2
+```
+
+**Discussion.** Kahan's design for the HP-34C (*Handheld calculator evaluates integrals*, HP Journal, August 1980) had to work on a machine with almost no memory and users who would integrate anything. The substitution makes $dx/du$ vanish quadratically at both ends, which tames integrable endpoint singularities, and the sampling points never include an endpoint, so $\int_0^1 \ln x\,dx$ or $\int_0^1 \sin x/x\,dx$ cause no division by zero. The calculator combined it with Romberg-style extrapolation on nonuniformly spaced samples; the same idea, pushed to a double-exponential substitution, gives tanh-sinh quadrature ({{problem:tanhsinh}}).
+:::

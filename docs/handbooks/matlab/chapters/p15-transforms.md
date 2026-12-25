@@ -19,3 +19,9 @@ Smooth noisy samples of $e^{-x^2}$ by fitting a quadratic by least squares in a 
 :::problem id=fftmul grade=2 title="Fast polynomial multiplication by the FFT" source="Cooley and Tukey 1965"
 Multiply two random polynomials of degree 511 by zero-padded FFT convolution and compare with `conv`.
 :::
+
+<!-- phase 11o problems -->
+
+:::problem id=gibbs grade=2 title="The Gibbs phenomenon and Lanczos's sigma factors" source="Wilbraham 1848, Gibbs 1899, Lanczos 1956"
+Sum the Fourier series of the square wave $\mathrm{sign}(\sin2\pi x)$, $\frac4\pi\sum_{k\ \mathrm{odd}}\frac{\sin2\pi kx}{k}$, up to $K = 10, 50, 250$. Show that the maximum of the partial sum tends to $\frac2\pi\mathrm{Si}(\pi) \approx 1.179$, not 1, and that multiplying the terms by Lanczos's factors $\sigma_k = \mathrm{sinc}(k/(K+1))$ reduces the overshoot.
+:::

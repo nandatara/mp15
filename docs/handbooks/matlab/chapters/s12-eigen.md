@@ -260,3 +260,210 @@ sum(abs(A), 2) - abs(diag(A))
 
 **Discussion.** Gershgorin's theorem costs nothing and often localizes eigenvalues well enough, for example to show a matrix is nonsingular (no disc contains 0) or that an iteration matrix has spectral radius below 1. Applying it to $A^{\mathsf T}$, or to $D^{-1}AD$ for a diagonal $D$ chosen to shrink one disc, sharpens it. The eigenvalues here are within about $0.03$ of the diagonal entries, much closer than the radii suggest. (Writing this check exposed gaps in Calculator+'s complex arithmetic. `eig`, `diag`, `det`, `trace`, `sort`, `prod`, `cumsum`, `dot`, `inv` and `\` used to ignore the imaginary parts or refuse complex input; they now handle it.)
 :::
+
+<!-- phase 11o problems -->
+
+:::solution of=springmass
+**Method.**
+:::steps
+1. Newton's law $M\ddot{\mathbf x} = -K\mathbf x$ with $\mathbf x = \mathbf v\cos\omega t$ gives $K\mathbf v = \omega^2M\mathbf v$.
+2. $K$ is tridiagonal: $K_{ii} = k_i + k_{i+1}$ (no $k_{n+1}$), $K_{i,i+1} = -k_{i+1}$; $M$ is diagonal and positive.
+3. With $M = LL^{\mathsf T}$ the problem becomes $(L^{-1}KL^{-\mathsf T})\mathbf w = \omega^2\mathbf w$ with $\mathbf v = L^{-\mathsf T}\mathbf w$.
+:::
+
+**Program.**
+
+```matlab-file spring_mass_chain.m
+%% Natural frequencies of a spring-mass chain: K v = w^2 M v
+m = [2 1 1 0.5]; k = [100 80 60 40];          % masses (kg) and springs (N/m); spring 1 is fixed to the wall
+n = numel(m); M = diag(m); K = zeros(n);
+for i = 1:n
+    K(i,i) = k(i) + (i < n)*k(min(i+1,n));
+    if i < n, K(i,i+1) = -k(i+1); K(i+1,i) = -k(i+1); end
+end
+[V, D] = eig(K, M);                            % the generalized symmetric eigenproblem
+w = sqrt(diag(D));
+fprintf('natural frequencies (rad/s): %s\n', mat2str(w', 5));
+fprintf('M-orthogonality of the modes: %.1e\n', norm(V'*M*V - diag(diag(V'*M*V))));
+L = chol(M, 'lower'); C = L\K/L';               % the same problem as an ordinary symmetric one
+fprintf('via Cholesky of M           : %s\n', mat2str(sqrt(sort(eig((C+C')/2)))', 5));
+```
+
+```matlab
+spring_mass_chain
+```
+
+**Check.** Both routes give the same frequencies. Rayleigh's quotient bounds the lowest one from above with any trial vector — here a uniform displacement:
+
+```matlab
+m = [2 1 1 0.5]; M = diag(m); K = [180 -80 0 0; -80 140 -60 0; 0 -60 100 -40; 0 0 -40 40];
+v = ones(4,1); sqrt((v'*K*v)/(v'*M*v))
+```
+
+**Discussion.** The generalized problem with symmetric $K$ and positive definite $M$ has real eigenvalues and $M$-orthogonal eigenvectors, which is what makes modal analysis work: in the coordinates of the modes the equations of motion decouple. The Cholesky reduction preserves symmetry and is how such problems are solved for small dense matrices; for large sparse ones, shift-and-invert Lanczos is used. Compare the column buckling problem ({{problem:buckling}}), the same structure with the geometric stiffness in place of the mass.
+:::
+
+:::solution of=buckling
+**Method.**
+:::steps
+1. Divide by $EI$: $-y'' = \lambda\,y/(1 + 0.5s)$, a generalized symmetric eigenproblem $K\mathbf y = \lambda W\mathbf y$ with $K$ the second-difference matrix and $W = \mathrm{diag}(1/(1+0.5s_i))$.
+2. Solve with `eig(K,W)`; the error of the second difference is $O(h^2)$.
+3. Since $1 \le EI/EI_m \le 1.5$, the Rayleigh quotient gives $\pi^2 \le \lambda_1 \le 1.5\pi^2$.
+:::
+
+**Program.**
+
+```matlab-file tapered_column.m
+%% Buckling load of a tapered column
+% EI(s) y'' + P y = 0, y(0) = y(1) = 0, with EI(s) = EIm (1 + 0.5 s) and lambda = P L^2 / EIm
+for N = [20 40 80]
+    h = 1/N; n = N-1; s = (1:n)'*h;
+    K = (2*eye(n) - diag(ones(n-1,1),1) - diag(ones(n-1,1),-1))/h^2;   % -d^2/ds^2
+    W = diag(1./(1 + 0.5*s));
+    lam = sort(eig(K, W));
+    fprintf('N = %2d   lambda_1 = %.5f   lambda_2 = %.5f\n', N, lam(1), lam(2));
+end
+fprintf('bounds: pi^2 = %.5f <= lambda_1 <= 1.5 pi^2 = %.5f\n', pi^2, 1.5*pi^2);
+```
+
+```matlab
+tapered_column
+```
+
+**Check.** $\lambda_1$ changes by $0.019$ and then $0.0048$ as $N$ doubles: second-order convergence, with the extrapolated value $12.2504$:
+
+```matlab
+(4*12.24883 - 12.24407)/3
+```
+
+**Discussion.** The fourth-order beam equation $(EI\,y'')'' + Py'' = 0$ reduces to this second-order problem for a pinned–pinned column because the moment $EI\,y''$ and the deflection both vanish at the ends. A common mistake is to treat the stiffness as a weight on the right of $y'''' = \lambda w\,y$: that is the vibration problem of a beam with distributed mass, whose lowest eigenvalue is $\pi^4$, not $\pi^2$. The taper raises the load by 24% over the weakest uniform column, less than the 50% of the strongest, because the buckling mode is concentrated in the middle.
+:::
+
+:::solution of=sturm
+**Method.**
+:::steps
+1. The pivots $d_i$ of the $LDL^{\mathsf T}$ factorization of $T - xI$ obey $d_1 = a_1 - x$, $d_i = a_i - x - b_{i-1}^2/d_{i-1}$.
+2. By Sylvester's law of inertia, the number of negative $d_i$ equals the number of eigenvalues of $T$ below $x$.
+3. Bisect on $[0, 4]$ (Gershgorin) for the point where the count reaches 3; 60 halvings reach full precision.
+:::
+
+**Program.**
+
+```matlab-file sturm_bisection.m
+%% Eigenvalues of a symmetric tridiagonal matrix by bisection on the Sturm count
+n = 20; a = 2*ones(n,1); b = -ones(n-1,1);      % diagonal and off-diagonal
+count = @(x) sum(sturmd(a, b, x) < 0);           % number of eigenvalues below x
+k = 3; lo = 0; hi = 4;                           % Gershgorin: all eigenvalues lie in [0, 4]
+for it = 1:60
+    mid = (lo + hi)/2;
+    if count(mid) >= k, hi = mid; else, lo = mid; end
+end
+fprintf('lambda_%d = %.15f   exact %.15f\n', k, (lo+hi)/2, 2 - 2*cos(k*pi/(n+1)));
+fprintf('eigenvalues in [1, 2): %d\n', count(2) - count(1));
+
+function d = sturmd(a, b, x)
+% the pivots of LDL^T of T - xI; their signs count the eigenvalues below x
+n = numel(a); d = zeros(n,1); d(1) = a(1) - x;
+for i = 2:n
+    if d(i-1) == 0, d(i-1) = eps; end
+    d(i) = a(i) - x - b(i-1)^2/d(i-1);
+end
+end
+```
+
+```matlab
+sturm_bisection
+```
+
+**Check.** The computed $\lambda_3$ agrees with $2 - 2\cos(3\pi/21)$ in every digit printed. The count in $[1, 2)$ is 4, the $k$ with $\pi/3 \le k\pi/21 < \pi/2$, i.e. $k = 7, \dots, 10$:
+
+```matlab
+k = 1:20; sum(2 - 2*cos(k*pi/21) >= 1 & 2 - 2*cos(k*pi/21) < 2)
+```
+
+**Discussion.** Bisection with the Sturm count finds any chosen eigenvalue, or all eigenvalues in an interval, to full accuracy in $O(n)$ operations per step, independently of the others; it is the basis of LAPACK's `dstebz` and is naturally parallel. The pivot recurrence is backward stable despite the possible tiny pivots (Kahan's analysis), and a zero pivot is simply replaced by a tiny number, as the program does. Inverse iteration ({{problem:inverseit}}) then gives the eigenvectors.
+:::
+
+:::solution of=jordan
+**Method.**
+:::steps
+1. For symmetric matrices Weyl's theorem bounds every eigenvalue change by $\|E\|_2$: the eigenvalues are perfectly conditioned.
+2. For the Jordan block, $\det(\mu I - J - \varepsilon\mathbf e_n\mathbf e_1^{\mathsf T}) = (\mu - 2)^8 - \varepsilon$, so the eigenvalues become $2 + \varepsilon^{1/8}e^{2\pi ik/8}$.
+3. Plot them: eight points on a circle of radius $\varepsilon^{1/8}$.
+:::
+
+**Program.**
+
+```matlab-file eigen_sensitivity.m
+%% How sensitive are eigenvalues? A symmetric matrix against a Jordan block
+n = 8; ep = 1e-10;
+rng(1); S = randn(n); S = (S + S')/2; E = randn(n); E = ep*E/norm(E);
+fprintf('symmetric: max eigenvalue change %.2e   (Weyl bound ||E|| = %.0e)\n', ...
+        max(abs(sort(eig(S + E)) - sort(eig(S)))), ep);
+J = 2*eye(n) + diag(ones(n-1,1), 1);           % Jordan block, eigenvalue 2 of multiplicity 8
+P = zeros(n); P(n,1) = ep;                      % perturb the bottom-left corner
+mu = eig(J + P);
+fprintf('Jordan:    max eigenvalue change %.4f   (eps^(1/n) = %.4f)\n', max(abs(mu - 2)), ep^(1/n));
+plot(real(mu), imag(mu), 'o'); axis equal; title('Eigenvalues of J + \epsilon e_n e_1^T');
+```
+
+```matlab
+eigen_sensitivity
+```
+
+**Check.** The symmetric eigenvalues move by less than $\|E\|$; the defective eigenvalue moves by $0.0562 = (10^{-10})^{1/8}$, a magnification of $5.6\times10^8$. The perturbed eigenvalues lie on the predicted circle:
+
+```matlab
+J = 2*eye(8) + diag(ones(7,1),1); P = zeros(8); P(8,1) = 1e-10; max(abs(abs(eig(J + P) - 2) - 1e-10^(1/8)))
+```
+
+**Discussion.** Defective (non-diagonalizable) eigenvalues have infinite condition number: a perturbation $\varepsilon$ moves them by $\varepsilon^{1/m}$ for a Jordan block of size $m$. Non-normal matrices close to defective ones behave the same way over a range of $\varepsilon$, which is why pseudospectra are more informative than eigenvalues for them. In the symmetric (and normal) case the eigenvectors are orthogonal and nothing of the sort can happen.
+:::
+
+:::solution of=shiftedqr
+**Method.**
+:::steps
+1. A reflection from the left zeros column $k$ below the subdiagonal; applying it from the right as well keeps the similarity. After $n - 2$ steps $H$ is Hessenberg, and QR steps preserve that form.
+2. The shift $\mu$ is the eigenvalue of the trailing $2\times2$ block closest to $h_{mm}$; it may be complex, and then the iteration runs in complex arithmetic.
+3. When $|h_{m,m-1}|$ is negligible, $h_{mm}$ is an eigenvalue: deflate and continue with the leading $(m-1)\times(m-1)$ block.
+:::
+
+**Program.**
+
+```matlab-file shifted_qr.m
+%% Hessenberg reduction and the shifted QR algorithm for a nonsymmetric matrix
+rng(4); n = 8; A = randn(n) + diag(1:n);
+H = A;
+for k = 1:n-2                                    % Householder reduction to Hessenberg form
+    x = H(k+1:n, k); v = x; v(1) = v(1) + sign(x(1) + (x(1)==0))*norm(x); v = v/norm(v);
+    H(k+1:n, :) = H(k+1:n, :) - 2*v*(v'*H(k+1:n, :));
+    H(:, k+1:n) = H(:, k+1:n) - 2*(H(:, k+1:n)*v)*v';
+end
+fprintf('below the subdiagonal: %.1e\n', norm(tril(H, -2)));
+m = n; its = 0;
+while m > 1
+    if abs(H(m,m-1)) < 1e-14*(abs(H(m,m)) + abs(H(m-1,m-1)))   % deflate a converged eigenvalue
+        H(m,m-1) = 0; m = m - 1; continue
+    end
+    d = eig(H(m-1:m, m-1:m)); [~, i] = min(abs(d - H(m,m))); mu = d(i);   % Wilkinson shift (may be complex)
+    [Q, R] = qr(H(1:m,1:m) - mu*eye(m)); H(1:m,1:m) = R*Q + mu*eye(m);
+    its = its + 1;
+end
+lam = diag(H); e = eig(A); d = 0;
+for j = 1:n, d = max(d, min(abs(lam - e(j)))); end   % match each eigenvalue with the nearest computed one
+fprintf('%d QR steps; largest distance from eig(A): %.1e\n', its, d);
+fprintf('%9.5f %+9.5fi\n', [real(lam) imag(lam)]');
+```
+
+```matlab
+shifted_qr
+```
+
+**Check.** About three QR steps per eigenvalue, and all eigenvalues agree with `eig` to $10^{-14}$. A QR step keeps the Hessenberg form, which is what makes each step cheap:
+
+```matlab
+H = triu(randn(6), -1); [Q, R] = qr(H - 0.5*eye(6)); H2 = R*Q + 0.5*eye(6); norm(tril(H2, -2))
+```
+
+**Discussion.** Production codes use Francis's *double* shift: two complex conjugate shifts applied together in real arithmetic by an implicit bulge-chasing step, so a real matrix never needs complex numbers. The reduction to Hessenberg form costs $\tfrac{10}3n^3$ flops once and makes each QR step $O(n^2)$ instead of $O(n^3)$. Compare the unshifted symmetric algorithm in {{problem:qralg}}, whose convergence depends on the ratios of the eigenvalues and is slow.
+:::

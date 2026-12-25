@@ -294,3 +294,128 @@ title('Mackey-Glass Time-Delay Phase Portrait (\tau = 17)');
 p22_mackey_glass_dde
 ```
 :::
+
+<!-- phase 11o problems -->
+
+:::solution of=abm
+**Method.**
+:::steps
+1. Predict with AB4: $y^{P}_{i+1} = y_i + \frac h{24}(55f_i - 59f_{i-1} + 37f_{i-2} - 9f_{i-3})$.
+2. Evaluate $f$ there and correct with AM4: $y_{i+1} = y_i + \frac h{24}(9f^P_{i+1} + 19f_i - 5f_{i-1} + f_{i-2})$; evaluate $f_{i+1}$ again.
+3. A multistep method needs starting values: three steps of RK4, which has the same order.
+:::
+
+**Program.**
+
+```matlab-file adams_pece.m
+%% The Adams-Bashforth-Moulton predictor-corrector
+f = @(t,y) -2*t.*y; yex = @(t) exp(-t.^2);
+for h = [0.1 0.05 0.025]
+    t = 0:h:2; n = numel(t); y = zeros(1,n); y(1) = 1;
+    for i = 1:3                                   % start with RK4
+        k1 = f(t(i),y(i)); k2 = f(t(i)+h/2, y(i)+h/2*k1); k3 = f(t(i)+h/2, y(i)+h/2*k2); k4 = f(t(i)+h, y(i)+h*k3);
+        y(i+1) = y(i) + h/6*(k1 + 2*k2 + 2*k3 + k4);
+    end
+    F = f(t(1:4), y(1:4));
+    for i = 4:n-1
+        yp = y(i) + h/24*(55*F(i) - 59*F(i-1) + 37*F(i-2) - 9*F(i-3));          % predict (AB4)
+        y(i+1) = y(i) + h/24*(9*f(t(i+1),yp) + 19*F(i) - 5*F(i-1) + F(i-2));    % correct (AM4)
+        F(i+1) = f(t(i+1), y(i+1));                                              % evaluate
+    end
+    fprintf('h = %.3f   max error %.3e\n', h, max(abs(y - yex(t))));
+end
+```
+
+```matlab
+adams_pece
+```
+
+**Check.** The errors fall by about 16–19 per halving of $h$: fourth order. The difference between predictor and corrector estimates the local error (Milne's device), $\approx \frac{19}{270}|y_{i+1} - y^P_{i+1}|$ — the basis of step-size control in Adams codes such as `ode113`.
+
+**Discussion.** Each step costs two evaluations of $f$, against four for RK4 at the same order — the reason multistep methods were preferred when $f$ is expensive. The price is a smaller stability region and an awkward restart when the step size changes. In PECE mode the local error is governed by the corrector's error constant ($-\frac{19}{720}$); the predictor's error enters only at higher order.
+:::
+
+:::solution of=rkorder
+**Method.**
+:::steps
+1. A method of order 4 must satisfy 8 conditions; with $c = (0, \frac12, \frac12, 1)$ the four of order $\le 3$ are $\sum b_i = 1$, $\sum b_ic_i = \frac12$, $\sum b_ic_i^2 = \frac13$, $\sum b_ia_{ij}c_j = \frac16$.
+2. The change keeps $c_4 = a_{42} + a_{43} = 1$, and because $c_2 = c_3$ every condition in which $k_2$ and $k_3$ enter only through $c_j$ is unchanged.
+3. Only $\sum b_ia_{ij}a_{jk}c_k = \frac1{24}$ involves $a_{43}$ alone: it becomes $b_4a_{43}a_{32}c_2 = \frac16\cdot0.9\cdot\frac12\cdot\frac12 = 0.0375$.
+:::
+
+**Program.**
+
+```matlab-file rk_order_conditions.m
+%% Order conditions: changing one coefficient of classical RK4
+f = @(t,y) y.*cos(t); yex = exp(sin(1));
+b = [1/6 1/3 1/3 1/6];
+for v = 1:2
+    A42 = [0 0.1]; A43 = [1 0.9]; a42 = A42(v); a43 = A43(v);   % variant 2 builds stage 4 from k2 and k3
+    E = [];
+    for N = [10 20 40 80]
+        h = 1/N; t = 0; y = 1;
+        for s = 1:N
+            k1 = f(t,y); k2 = f(t+h/2, y+h/2*k1); k3 = f(t+h/2, y+h/2*k2);
+            k4 = f(t+h, y + h*(a42*k2 + a43*k3));
+            y = y + h*(b(1)*k1 + b(2)*k2 + b(3)*k3 + b(4)*k4); t = t + h;
+        end
+        E(end+1) = abs(y - yex);
+    end
+    fprintf('variant %d: errors %s   observed orders %s\n', v, mat2str(E,3), mat2str(log2(E(1:end-1)./E(2:end)),3));
+end
+```
+
+```matlab
+rk_order_conditions
+```
+
+**Check.** The variant's observed order tends to 3, as one failed order-4 condition predicts. The conditions, evaluated for both:
+
+```matlab
+b = [1/6 1/3 1/3 1/6]; c = [0 1/2 1/2 1];
+for a = [0 1; 0.1 0.9]', A = [0 0 0 0; 1/2 0 0 0; 0 1/2 0 0; 0 a(1) a(2) 0];
+  fprintf('%.4f %.4f %.4f %.4f   %.4f %.4f %.4f %.5f\n', sum(b), b*c', b*(c.^2)', b*A*c', b*(c.^3)', (b.*c)*A*c', b*A*(c.^2)', b*A*A*c'), end
+```
+
+**Discussion.** The order conditions correspond to rooted trees: one condition per tree with up to $p$ vertices (1, 1, 2, 4 trees of orders 1–4, hence 8 conditions for order 4, and 17 for order 5). A method passes the test only if it satisfies all of them, and measured orders are a sharp check: a single wrong coefficient in a published tableau shows up at once as a drop in the observed order. Note that, with the stages of classical RK4, the weights are determined uniquely by the four conditions of order $\le 3$ — changing a weight alone breaks a low-order condition and gives a first- or second-order method.
+:::
+
+:::solution of=creep
+**Method.**
+:::steps
+1. The strain is $\varepsilon(t) = \int_0^t \dot\varepsilon\,d\tau$; rupture is the root of $\varepsilon(t) - 0.02$, so `fzero` drives `integral`.
+2. Alternatively integrate $\varepsilon' = \dot\varepsilon$ and let an event function stop the solver when $\varepsilon - 0.02$ changes sign.
+3. Work in seconds, so the ramps are $20t/3600$ and $10t/3600$.
+:::
+
+**Program.**
+
+```matlab-file creep_rupture.m
+%% Time to creep rupture under rising stress and temperature
+A = 1e-6; n = 5; Q = 200e3; R = 8.314; ef = 0.02;      % creep law: rate = A sig^n exp(-Q/(R T)), sig in MPa
+sig = @(t) 100 + 20*t/3600;  T = @(t) 900 + 10*t/3600;  % both ramp up per hour; t in seconds
+rate = @(t) A*sig(t).^n .* exp(-Q./(R*T(t)));
+tf = fzero(@(t) integral(rate, 0, t) - ef, [1000 60000]);
+fprintf('quadrature + fzero : t_f = %.4f h\n', tf/3600);
+o = odeset('Events', @(t,e) rupture(e, ef), 'RelTol', 1e-10, 'AbsTol', 1e-14);
+[t, e, te] = ode45(@(t,e) rate(t), [0 1e5], 0, o);    % integrate the strain, stop at ef
+fprintf('ODE with an event  : t_f = %.4f h   (strain %.6f)\n', te/3600, e(end));
+
+function [value, isterminal, direction] = rupture(e, ef)
+value = e - ef; isterminal = 1; direction = 1;
+end
+```
+
+```matlab
+creep_rupture
+```
+
+**Check.** The two answers agree to all digits shown. The events function must return three values — the event value, whether the event stops the integration, and the direction of crossing — so it is written as a local function; the solver locates the crossing within a step from its interpolant and returns it as `te`. How sensitive is the answer to the creep constant? With $A$ 10% larger:
+
+```matlab
+rate = @(t) 1.1e-6*(100 + 20*t/3600).^5 .* exp(-200e3./(8.314*(900 + 10*t/3600)));
+fzero(@(t) integral(rate, 0, t) - 0.02, [1000 60000])/3600
+```
+
+**Discussion.** The integrand grows very fast — doubling the stress multiplies the rate by 32 and the temperature rise adds another factor — so almost all the strain accumulates in the last hour, and the time to rupture is *insensitive* to the parameters: a 10% error in $A$ changes $t_f$ by only a few percent, because the steep growth makes the last hour decide everything. Events are the general tool for "integrate until something happens": impact, a threshold, a sign change of a switching function.
+:::

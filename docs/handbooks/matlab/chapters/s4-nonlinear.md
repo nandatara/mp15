@@ -307,3 +307,189 @@ fprintf('Fit : [%.3f, %.3f, %.3f, %.3f] (%d iters)\n', th, k);
 p12_levenberg_marquardt
 ```
 :::
+
+<!-- phase 11o problems -->
+
+:::solution of=cstr
+**Method.**
+:::steps
+1. Tabulate $g$ on $[0, 12]$; every sign change brackets a root, which `fzero` refines.
+2. A steady state is stable when $g'(\theta) > 0$: if the temperature rises slightly, heat removal grows faster than heat generation and the reactor cools back.
+3. Estimate $g'$ at each root by a central difference.
+:::
+
+**Program.**
+
+```matlab-file cstr_steady_states.m
+%% Steady states of an exothermic CSTR
+B = 8; gam = 20; Da = 0.072; kap = 0.3; thc = 0;     % heat of reaction, activation, Damkohler, cooling
+xA = @(th) Da*exp(th./(1 + th/gam)) ./ (1 + Da*exp(th./(1 + th/gam)));   % conversion at temperature th
+g  = @(th) th + kap*(th - thc) - B*xA(th);            % heat removed minus heat generated
+th = linspace(0, 12, 1201); s = sign(g(th));
+brk = find(s(1:end-1) ~= s(2:end));                   % sign changes bracket the roots
+for k = brk
+    r = fzero(g, [th(k) th(k+1)]);
+    dg = (g(r + 1e-6) - g(r - 1e-6))/2e-6;
+    if dg > 0, st = 'stable'; else, st = 'unstable'; end
+    fprintf('theta = %8.5f   conversion %.4f   g''(theta) = %+8.4f   %s\n', r, xA(r), dg, st);
+end
+```
+
+```matlab
+cstr_steady_states
+```
+
+**Check.** The three roots alternate in stability, as they must: between two stable states the curve $g$ crosses zero downwards. The middle state is a separatrix — started just above it, the reactor runs away to the hot state:
+
+```matlab
+B = 8; gam = 20; Da = 0.072; kap = 0.3;
+xA = @(th) Da*exp(th./(1+th/gam))./(1 + Da*exp(th./(1+th/gam)));
+[~, th] = ode45(@(t,th) -(th + kap*th - B*xA(th)), [0 50], 2.80); th(end)
+[~, th] = ode45(@(t,th) -(th + kap*th - B*xA(th)), [0 50], 2.70); th(end)
+```
+
+**Discussion.** Multiple steady states are the classic nonlinear phenomenon of chemical engineering: the S-shaped heat-generation curve $Bx_A(\theta)$ meets the straight removal line $(1+\kappa)\theta$ three times. The dynamics used in the check, $\theta' = -g(\theta)$, is a caricature of the energy balance (the conversion is assumed to follow the temperature instantly), but it has the same steady states and the same stability, which is what makes $g' > 0$ the stability test. Changing $\mathrm{Da}$ moves the S-curve; where two roots merge the reactor ignites or extinguishes abruptly (a fold, as in Bratu's problem, {{problem:bratu}}).
+:::
+
+:::solution of=aitken
+**Method.**
+:::steps
+1. Fixed-point iteration converges linearly with rate $|g'(r)| = \sin r \approx 0.674$ to the root $r = 0.7390851\ldots$ of $x = \cos x$.
+2. If $e_{k+1} \approx Ce_k$, three consecutive iterates determine the limit: $\hat x_k = x_k - \dfrac{(x_{k+1} - x_k)^2}{x_{k+2} - 2x_{k+1} + x_k}$ (Aitken).
+3. Steffensen's method restarts the iteration from each extrapolated value: $y \leftarrow y - (g(y) - y)^2/(g(g(y)) - 2g(y) + y)$.
+:::
+
+**Program.**
+
+```matlab-file aitken_steffensen.m
+%% Fixed-point iteration, Aitken's extrapolation and Steffensen's method
+g = @(x) cos(x); x = 1; r = 0.739085133215161;     % the root of x = cos x
+X = zeros(1,12); X(1) = x;
+for k = 2:12, X(k) = g(X(k-1)); end
+A = X(1:end-2) - (X(2:end-1) - X(1:end-2)).^2 ./ (X(3:end) - 2*X(2:end-1) + X(1:end-2));   % Aitken
+fprintf('fixed point, 12 steps : error %.2e   (rate |g''(r)| = %.3f)\n', abs(X(end) - r), abs(sin(r)));
+fprintf('Aitken, same data     : error %.2e\n', abs(A(end) - r));
+y = 1;
+for k = 1:4                                           % Steffensen: Aitken on each fresh triple
+    a = g(y); b = g(a); y = y - (a - y)^2/(b - 2*a + y);
+    fprintf('Steffensen step %d    : error %.2e\n', k, abs(y - r));
+end
+```
+
+```matlab
+aitken_steffensen
+```
+
+**Check.** Steffensen's errors are $1.1\times10^{-2}$, $1.8\times10^{-5}$, $4.9\times10^{-11}$: each is roughly the square of the one before (times a constant), the signature of quadratic convergence — without a derivative, at the cost of two evaluations of $g$ per step.
+
+**Discussion.** Aitken's process removes the dominant geometric error component, so applied once to the same 12 iterates it gains about three digits. Steffensen's method is to fixed-point iteration what Newton's method is to root finding: the denominator $g(g(y)) - 2g(y) + y$ is a divided-difference estimate of $(g'(r)-1)^2(\ldots)$, and the update is Newton's step for $g(x) - x = 0$ with the derivative replaced by a secant through $y$ and $g(y)$. Near convergence the denominator suffers cancellation, so a practical code stops when the step is at rounding level.
+:::
+
+:::solution of=modnewton
+**Method.**
+:::steps
+1. At a root of multiplicity $m$, Newton's method converges only linearly, with ratio $1 - 1/m$: here the error halves each step.
+2. Multiplying the step by $m$ restores quadratic convergence.
+3. Print the errors of both side by side.
+:::
+
+**Program.**
+
+```matlab-file newton_double_root.m
+%% Newton's method at a double root
+f = @(x) x.^3 - 3*x + 2;  df = @(x) 3*x.^2 - 3;      % (x-1)^2 (x+2): double root at 1
+x1 = 2; x2 = 2;
+for k = 1:4
+    x1 = x1 - f(x1)/df(x1);                        % plain Newton
+    if df(x2) ~= 0, x2 = x2 - 2*f(x2)/df(x2); end  % modified: multiplicity m = 2
+    fprintf('%d   plain %.3e   modified %.3e\n', k, abs(x1 - 1), abs(x2 - 1));
+end
+```
+
+```matlab
+newton_double_root
+```
+
+**Check.** The plain errors halve exactly: $0.556, 0.298, 0.155, 0.080$. The modified errors square: $0.11$, $1.9\times10^{-3}$, $6.3\times10^{-7}$, $1.6\times10^{-10}$. A fifth step would not improve: near a double root $f$ is about $(x-1)^2$, so $f(x)$ reaches rounding level when $|x - 1| \approx \sqrt u \approx 10^{-8}$, and the root cannot be located more accurately than that from values of $f$ — the condition number of a double root is infinite.
+
+**Discussion.** In practice $m$ is rarely known. Two remedies: apply Newton's method to $u = f/f'$, which has only simple roots (at the price of $f''$), or estimate $m$ from the observed ratio $r = e_{k+1}/e_k \approx 1 - 1/m$. The limit $\sqrt u$ on the attainable accuracy is intrinsic: perturbing $f$ by $\delta$ moves a double root by about $\sqrt\delta$.
+:::
+
+:::solution of=durandkerner
+**Method.**
+:::steps
+1. For a monic $p$ with approximations $z_1, \dots, z_n$ to its roots, update every one by $z_k \leftarrow z_k - \dfrac{p(z_k)}{\prod_{j\ne k}(z_k - z_j)}$.
+2. This is Newton's method applied to the system "the coefficients of $\prod(x - z_k)$ equal those of $p$"; it converges quadratically to simple roots.
+3. The starting values must be distinct and not symmetric about the real axis, hence the powers of a complex number of modulus less than 1.
+:::
+
+**Program.**
+
+```matlab-file durand_kerner.m
+%% All roots at once: the Durand-Kerner iteration
+p = [1 -4.5 8 -6 0.5 1.5]; n = numel(p) - 1;
+z = (0.4 + 0.9i).^(0:n-1);                          % distinct complex starting values
+for it = 1:100
+    dz = zeros(1,n);
+    for k = 1:n
+        dz(k) = polyval(p, z(k)) / prod(z(k) - z([1:k-1, k+1:n]));
+    end
+    z = z - dz;
+    if max(abs(dz)) < 1e-14, break; end
+end
+fprintf('%d iterations\n', it);
+zs = sort(z(:)); fprintf('%10.6f %+10.6fi\n', [real(zs) imag(zs)]');
+fprintf('largest difference from roots(p): %.1e\n', max(abs(sort(z(:)) - sort(roots(p)))));
+```
+
+```matlab
+durand_kerner
+```
+
+**Check.** The residuals at the computed roots are at rounding level:
+
+```matlab
+p = [1 -4.5 8 -6 0.5 1.5]; max(abs(polyval(p, roots(p))))
+```
+
+**Discussion.** The method is attractive because it needs neither deflation nor a good starting guess for each root, and every root is refined at once — one evaluation of $p$ and one product per root per step. `roots` instead computes the eigenvalues of the companion matrix with the QR algorithm, which is backward stable and is what MATLAB uses. With real starting values the iteration could never leave the real axis, which is why the starting points are complex even though the polynomial is real.
+:::
+
+:::solution of=twolink
+**Method.**
+:::steps
+1. Write the problem as $\mathbf F(\mathbf q) = \text{tip}(\mathbf q) - \text{target} = \mathbf 0$ and differentiate for the Jacobian $J$.
+2. Iterate $\mathbf q \leftarrow \mathbf q - J^{-1}\mathbf F$ until the step is at rounding level.
+3. Start once with the elbow bent one way and once the other way.
+:::
+
+**Program.**
+
+```matlab-file two_link_arm.m
+%% Inverse kinematics of a two-link arm by Newton's method
+L1 = 1.0; L2 = 0.7; target = [1.2; 0.8];
+F = @(q) [L1*cos(q(1)) + L2*cos(q(1)+q(2)); L1*sin(q(1)) + L2*sin(q(1)+q(2))] - target;
+J = @(q) [-L1*sin(q(1)) - L2*sin(q(1)+q(2)), -L2*sin(q(1)+q(2));
+           L1*cos(q(1)) + L2*cos(q(1)+q(2)),  L2*cos(q(1)+q(2))];
+for q0 = [0.2 1.0; 1.2 -1.0]'                      % two starts: elbow down and elbow up
+    q = q0;
+    for k = 1:20
+        dq = -J(q)\F(q); q = q + dq;
+        if norm(dq) < 1e-13, break; end
+    end
+    fprintf('angles %8.5f %8.5f rad   residual %.1e   %d steps\n', q, norm(F(q)), k);
+end
+```
+
+```matlab
+two_link_arm
+```
+
+**Check.** Both solutions have $q_2 = \pm1.13578$: the law of cosines gives $\cos q_2 = (x^2 + y^2 - L_1^2 - L_2^2)/(2L_1L_2)$:
+
+```matlab
+acos((1.2^2 + 0.8^2 - 1 - 0.49)/1.4)
+```
+
+**Discussion.** A reachable target has two configurations, elbow up and elbow down, and Newton's method finds the one whose basin contains the start. $J$ is singular when $\sin q_2 = 0$ — the arm fully stretched or folded — so near the boundary of the workspace the iteration slows down or fails; robot controllers then use a damped least-squares step $(J^{\mathsf T}J + \mu I)^{-1}J^{\mathsf T}\mathbf F$, the idea of Levenberg–Marquardt ({{problem:levmar}}).
+:::

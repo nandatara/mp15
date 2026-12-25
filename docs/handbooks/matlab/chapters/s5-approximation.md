@@ -250,3 +250,87 @@ end
 p15_remez_exchange
 ```
 :::
+
+<!-- phase 11o problems -->
+
+:::solution of=periodicspline
+**Method.**
+:::steps
+1. With nodes $\theta_i$, spacing $h$ and second derivatives $M_i$, continuity of the slope at node $i$ gives $hM_{i-1} + 4hM_i + hM_{i+1} = 6(y_{i+1} - 2y_i + y_{i-1})/h$.
+2. Periodicity identifies node $n+1$ with node 1, so the indices wrap around: the matrix is circulant, with corner entries.
+3. Evaluate the spline and its slope on each interval from the $M_i$.
+:::
+
+**Program.**
+
+```matlab-file periodic_spline.m
+%% A periodic cubic spline for a cam
+th = (0:30:360)'; lift = [0 0.5 1.4 2.6 3.6 4.2 4.4 4.2 3.6 2.6 1.4 0.5 0]';
+n = numel(th) - 1; h = 30; y = lift(1:n);      % lift(n+1) = lift(1)
+A = zeros(n); b = zeros(n,1);                  % cyclic system for the second derivatives M
+for i = 1:n
+    im = mod(i-2, n) + 1; ip = mod(i, n) + 1;
+    A(i, [im i ip]) = [h 4*h h];
+    b(i) = 6*(y(ip) - 2*y(i) + y(im))/h;
+end
+M = A\b; M = [M; M(1)];
+S  = @(i,t) M(i)*(h-t).^3/(6*h) + M(i+1)*t.^3/(6*h) + (lift(i) - M(i)*h^2/6)*(h-t)/h + (lift(i+1) - M(i+1)*h^2/6)*t/h;
+dS = @(i,t) -M(i)*(h-t).^2/(2*h) + M(i+1)*t.^2/(2*h) + (lift(i+1) - lift(i))/h - (M(i+1) - M(i))*h/6;
+fprintf('slope at 0: %.6f   slope at 360: %.6f\n', dS(1,0), dS(n,h));
+fprintf('S'''' at 0: %.6f   S'''' at 360: %.6f\n', M(1), M(end));
+tt = []; ss = [];
+for i = 1:n, t = linspace(0, h, 16); tt = [tt th(i)+t]; ss = [ss S(i,t)]; end
+plot(tt, ss, th, lift, 'o'); title('Periodic spline through the cam table');
+```
+
+```matlab
+periodic_spline
+```
+
+**Check.** The spline matches the table and its slope and curvature agree at $0°$ and $360°$. The same circulant system, as a check, solved with the FFT — the eigenvalues of a circulant matrix are the DFT of its first column:
+
+```matlab
+lift = [0 0.5 1.4 2.6 3.6 4.2 4.4 4.2 3.6 2.6 1.4 0.5]'; h = 30; n = 12;
+r = 6*(circshift(lift,-1) - 2*lift + circshift(lift,1))/h;
+c = zeros(n,1); c([1 2 n]) = [4*h h h];
+M = real(ifft(fft(r)./fft(c))); M(1)
+```
+
+**Discussion.** A cam profile is periodic by nature, so the natural ($M = 0$) or not-a-knot end conditions of `spline` would put a kink in the acceleration of the follower at $0°$ — exactly where the cam is on its base circle. The periodic conditions remove the ends altogether. The matrix is symmetric, strictly diagonally dominant and circulant: it can be solved with the FFT, or as a tridiagonal system plus a rank-two correction (Sherman–Morrison, {{problem:sherman}}). Compare the clamped spline in {{problem:clamped}}.
+:::
+
+:::solution of=chebecon
+**Method.**
+:::steps
+1. $T_6(x) = 32x^6 - 48x^4 + 18x^2 - 1$ has leading coefficient $2^5$ and $|T_6| \le 1$ on $[-1,1]$.
+2. Subtracting $\frac{c_6}{32}T_6$ from the Taylor polynomial cancels $x^6$ and adds at most $|c_6|/32 = 1/(32\cdot720) \approx 4.3\times10^{-5}$ to the error.
+3. The degree-5 Taylor polynomial instead drops a term whose maximum is $1/720 \approx 1.4\times10^{-3}$.
+:::
+
+**Program.**
+
+```matlab-file cheb_economize.m
+%% Chebyshev economization of the Taylor series of exp
+c = 1 ./ factorial(6:-1:0);            % Taylor polynomial of degree 6, highest power first
+x = linspace(-1, 1, 2001);
+T6 = [32 0 -48 0 18 0 -1];             % Chebyshev T_6
+e = c - c(1)/32*T6;                    % remove x^6 with T_6: degree 5
+fprintf('degree 6 Taylor  : %.2e\n', max(abs(polyval(c, x) - exp(x))));
+fprintf('economized deg 5 : %.2e   (added error %.2e = c6/32)\n', max(abs(polyval(e, x) - exp(x))), c(1)/32);
+t5 = c(2:end);                         % Taylor polynomial of degree 5
+fprintf('degree 5 Taylor  : %.2e\n', max(abs(polyval(t5, x) - exp(x))));
+```
+
+```matlab
+cheb_economize
+```
+
+**Check.** The economized polynomial is six times more accurate than the Taylor polynomial of the same degree, and only slightly worse than the degree-6 one it came from. Economizing again, with $T_5$, gives a polynomial of degree 4 that is still twice as accurate as the Taylor polynomial of degree 5:
+
+```matlab
+c = 1./factorial(6:-1:0); e = c - c(1)/32*[32 0 -48 0 18 0 -1]; e = e(2:end);
+e4 = e - e(1)/16*[16 0 -20 0 5 0]; x = linspace(-1,1,2001); max(abs(polyval(e4(2:end), x) - exp(x)))
+```
+
+**Discussion.** Economization is the cheap way to the near-minimax polynomials of the old function libraries: start from a Taylor series of high degree, and peel off the top terms with Chebyshev polynomials as long as the added error stays below the target. Each step adds at most $|c_k|/2^{k-1}$, a much smaller price than truncation. The result is close to the Chebyshev truncation, which in turn is within a small factor of the true minimax polynomial computed by the Remez algorithm ({{problem:remez}}).
+:::
