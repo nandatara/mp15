@@ -6,12 +6,9 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 ## Waiting for your input
 - [ ] Your further input on the Sanskrit tab and on Calculator+ as a whole.
 - [x] **The name.** Settled (23 December): you are happy with the name as it is.
-- [ ] **Dhātupāṭha data** (you expect to finish it around the end of December).
-  - Finish class 1 (bhvādi). Only the test roots are in so far.
-  - Finish auditing the numbering and karma. 670 of the 699 roots in the JSON are still `?`.
-  - Add the 411 curādi roots (10.79 onwards) to `dhatu-699-full.json`.
-  - Fill in the SK serials (all 0 now).
-  - Then run `python tools/make-dhatu.py <aplan folder> data\dhatu-699-full.json`.
+- [x] **Dhātupāṭha data.** All 2,212 lexical roots entered (28 December); `Dhatu.apln` is built from the JSON alone (`make-dhatu.py --full`).
+- [ ] **Karma review.** 794 roots carry a draft label made from the meanings. Check the 7 undecided and 86 low-confidence rows in `karma-review.csv`, apply them with `apply_review.py`, then rebuild `Dhatu.apln`, the verb forms and the Gita data once more.
+- [ ] Fill in the SK serials (all 0 now).
 - [ ] Check that the "Explore Commentaries" link over the page images sits on the words on several pages.
 
 ## MATLAB tab (phase 11)
@@ -35,7 +32,7 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 - [x] MP-15 handbooks (11j): rebuilt on the current engine (all 125 examples verified, text unchanged), a PDF bookmark for every problem; the Handbooks tab's PDF viewer has a three-level contents tree that follows the page, page numbers, a page box and text search.
 - [ ] Phase 12 idea: PSpice/SPICE — read Probe CSV exports into the MATLAB tab; later an ngspice (WebAssembly) tab for netlists.
 - [ ] Multiprecision: more functions in decimal (`polyval`, `norm`, `roots` …); elementary functions on the decimal path with complex results.
-- [ ] Dhātupāṭha: the full JSON (now 1,396 entries, ~600 to go) — build `Dhatu.apln` from the JSON alone.
+- [x] Dhātupāṭha: the full JSON (2,212 roots) — `Dhatu.apln` built from the JSON alone.
 
 ## Sanskrit engine
 - [ ] **Conjugation gaps:**

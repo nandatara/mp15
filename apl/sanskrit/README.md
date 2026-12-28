@@ -10,7 +10,7 @@ Seven Dyalog namespace scripts. They run in MP-15's APL tab and, unchanged, in D
 | `Rules.apln` | `#.Rules` | `RULES`: sūtras 6.1.77–6.1.130 as a table, one row per rule |
 | `Sandhi.apln` | `#.Sandhi` | the engine that applies the rules, with derivations |
 | `Hal.apln` | `#.Hal` | consonant and visarga sandhi: the tripādī (8.2–8.4) as `HALRULES`, inside words and between words |
-| `Dhatu.apln` | `#.Dhatu` | the Dhātupāṭha of the earlier workspace: 1,110 roots with upadeśa, gaṇa, pada, seṭ/aniṭ, meaning |
+| `Dhatu.apln` | `#.Dhatu` | the Dhātupāṭha: all 2,212 lexical roots with upadeśa, gaṇa, pada, seṭ/aniṭ, meaning, accents and karma (karma partly a draft) |
 | `Tinanta.apln` | `#.Tinanta` | conjugation: the tiṅ affixes, the lakāras, the vikaraṇas, the aṅga |
 | `Subanta.apln` | `#.Subanta` | declension: the sup affixes, the saṃjñās, `SUPRULES` (7.1, 7.3, 6.4, 6.1.68–69, 8.2.7) and the tripādī |
 
@@ -300,7 +300,10 @@ The lakāras are `law liw luw lfw lew low laN viDiliN ASIrliN luN lfN`. leṭ is
 
 ## Coverage and checks
 
-Your Dhātupāṭha has 1,110 roots: 40 bhvādi, 161 divādi, 173 tudādi, 489 curādi, and 247 in the athematic gaṇas.
+Your Dhātupāṭha has all 2,212 lexical roots: 1,138 bhvādi, 161 divādi, 174 tudādi, 492 curādi, and 247 in the athematic gaṇas.
+Karma (`Dhatu.KARMA`): S 1,524, A 659, D 22, ? 7. The labels for 794 roots are a draft made from the meanings (28 Dec 2026), awaiting review.
+The 1,110 roots of the earlier workspace keep their order, so `Find` still returns the same first match for them; the rest follow in Dhātupāṭha order.
+Rebuild it from the JSON with `python tools/make-dhatu.py --full dhatu-2212-full.json`.
 - Every root conjugates in all ten lakāras (leṭ: the thematic gaṇas only).
 - A sweep over every root, every lakāra and both padas runs without error.
 - `tests/tinanta.test.js` checks 100 paradigms against the standard tables, along with key derivations.
