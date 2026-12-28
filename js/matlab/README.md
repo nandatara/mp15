@@ -11,6 +11,8 @@ print the same digits as the book.
 | `interp.js` | workspaces, statements, calls (variables → local functions → loaded files → built-ins), `nargin/nargout/varargin/varargout`, errors with `Error in f (line n)` |
 | `builtins.js` | the built-in functions, `fprintf`/`sprintf`, and the figure model (figures of subplot axes) that the tab draws |
 | `numerics.js` | phase 11c: sparse-style helpers, `pcg`/`ichol`, the Jacobi SVD, ODE solvers with `odeset`, `fft` and filters, smoothing, statistics, test matrices, reading data, image and WAV files |
+| `clinalg.js` | dense complex linear algebra: Jacobi SVD, Householder QR, Hessenberg and Schur forms (complex single shift, real hqr2), eigenvectors, square root and logarithm of a matrix |
+| `complex.js` | installed last: the built-ins for complex arguments, matrix functions, pp-form; real input still goes to the original versions |
 | `mp.js` | `digits(n)`: decimal values in `.mp` beside the doubles in `.re`, on the calculator's Decimal; loaded on first use |
 | `../spice/matlab.js` | `spice`, `spicetrace` and `spiceread`: the SPICE simulator from MATLAB |
 | `../apl/bridge.js` | the APL ↔ MATLAB bridge: `apl()` here, `⎕MATLAB` in APL, and the conversions |

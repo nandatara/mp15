@@ -3,7 +3,7 @@
 A multiprecision RPN calculator in the spirit of the HP-15C. It has the familiar keyboard with gold **f** and blue **g** shifts, plus a third **h** layer for new functions.
 Every operation runs in decimal arithmetic at a working precision you choose, from 12 to 1000 significant digits.
 
-**Live:** `https://<your-username>.github.io/mp15/` (once GitHub Pages is on)
+**Live:** https://sc.gtnmtn.org/
 
 ## Run it locally
 
@@ -153,6 +153,7 @@ mp15/
 | 11m ✅ | **Bhagavad Gītā link**: the Dictionary tab shows where a Sanskrit word occurs in the Gītā (`data/gita/concordance.json`, from the Interactive Bhagavad Gita's word analysis), each verse opening that verse's Grammar Lab in the Gita app (`#2.47/grammar`); the Gita's Grammar Lab in turn opens declension and conjugation tables here and checks its analyses with this engine |
 | 11n ✅ | **गीता tab** (`js/ui/gita-ui.js`, `css/gita.css`, `data/gita/`): the Bhagavad Gītā verse by verse (Devanagari, IAST, word by word), padaccheda and anvaya in IAST or Devanagari, and every word analysed (meaning in the verse; noun, pronoun, compound, verb or indeclinable; stem or root with gloss; case or lakāra), ✓ where this engine derives the form. A word opens its declension or conjugation with the derivation in the Sanskrit tab and its entries in the Dictionary tab; the Dictionary tab's Gītā occurrences open here. Links: `#gita/2/47`, `#gita/2/47/karmaṇi`. Recitation, translations and commentaries stay in the Gita app (gitatara-extended.netlify.app), linked from each verse; the data comes from its `tools/export_calc.py` |
 | 12 ✅ | **SPICE tab** (`js/spice/`, `js/ui/spice-ui.js`, `css/spice.css`): runs PSpice netlists in the page. R, C, L, K, sources with all the usual waveforms, controlled and behavioural sources, diodes, bipolar transistors (Gummel–Poon), MOSFETs (level 1), JFETs, switches, lossless lines, subcircuits and libraries; `.OP .DC .AC .TRAN .TF .NOISE .FOUR .STEP .TEMP`; plots with Probe expressions and two cursors. Reads traces exported from PSpice and draws them over its own results. `spice`, `spicetrace` and `spiceread` in the MATLAB tab. |
+| 13 ✅ | **Complex linear algebra in the MATLAB tab** (`js/matlab/clinalg.js`, `complex.js`): complex `svd`, eigenvectors of complex and real nonsymmetric matrices (with left eigenvectors), column-pivoted `qr`, `lu`, `chol`, `hess`, `schur`; `sqrtm`, `logm`, `A^p`, `a^A`; `norm`, `cond`, `rank`, `pinv`, `null`, `orth`; hyperbolic, inverse and polynomial functions of complex numbers. Functions that cannot take complex input say so. `spline`/`pchip` pp-form with `ppval`, `mkpp`, `unmkpp`. |
 
 ## Credits
 

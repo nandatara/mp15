@@ -238,6 +238,7 @@ export function mrdivide(A, B, warn) {
   if (B.n === 1) return rdivide(A, B);
   return transpose(mldivide(transpose(B), transpose(A), warn));         // A/B = (B'\A')'
 }
+let matrixPower = null; export const setMatrixPower = f => { matrixPower = f; };
 export function mpower(A, B, warn) {
   A = asNum(A, '^'); B = asNum(B, '^');
   if (A.n === 1 && B.n === 1) return epower(A, B);
@@ -247,6 +248,7 @@ export function mpower(A, B, warn) {
     while (p) { if (p & 1) R = mtimes(R, base); base = mtimes(base, base); p >>= 1; }
     return R;
   }
+  { const R = matrixPower && matrixPower(A, B); if (R) return R; }       // A^p for any p, and a^A (complex.js)
   throw new MError('Incorrect dimensions for raising a matrix to a power. Check that the matrix is square and the power is a scalar. To operate on each element of the matrix individually, use POWER (.^) for elementwise power.');
 }
 export function identity(n, m = n) { const R = new Mat(n, m); for (let i = 0; i < Math.min(n, m); i++) R.re[i + i * n] = 1; return R; }
