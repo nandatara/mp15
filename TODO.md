@@ -1,6 +1,6 @@
 # Calculator+ — TODO for next time
 
-Status on 25 December 2026: phases 1–11p done, 192 tests passing. The Sanskrit tab and the Sanskrit Dictionary are linked both ways (11k); the Dictionary tab searches the Sanskrit Dictionary and Lexicon (English ↔ French, German, Spanish, Russian) (11l); the गीता tab reads the Bhagavad Gītā with every word analysed (11m, 11n). The MATLAB Handbook is complete: a seven-section primer and four problem sets plus 22 added problems (128 graded problems with solutions), 327 pages, in the Handbooks tab and as a PDF. The two MP-15 handbooks are rebuilt and current, with full bookmarks, and the Handbooks tab reads them with a table of contents, page box and text search.
+Status on 28 December 2026: phases 1–12 done. The Sanskrit tab and the Sanskrit Dictionary are linked both ways (11k); the Dictionary tab searches the Sanskrit Dictionary and Lexicon (English ↔ French, German, Spanish, Russian) (11l); the गीता tab reads the Bhagavad Gītā with every word analysed (11m, 11n). The MATLAB Handbook is complete: a seven-section primer and four problem sets plus 22 added problems (128 graded problems with solutions), 327 pages, in the Handbooks tab and as a PDF. The two MP-15 handbooks are rebuilt and current, with full bookmarks, and the Handbooks tab reads them with a table of contents, page box and text search.
 The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātupāṭha browser, and the Aṣṭādhyāyī with page images and commentaries.
 
 ## Waiting for your input
@@ -30,7 +30,9 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 - [x] Batch 4 (11i): "ODEs, PDEs, FEM & Spectral Methods", 25 problems in Sections 19–23 with solutions built on the set's `s4_p*.m` programs (`docs/handbooks/matlab/problemset4`); the handbook now has 106 problems, 271 pages. Engine: `fft2`/`ifft2`.
 - [x] Primer sections 3–7 (11j): plotting, scripts and functions, decisions and loops, numerical methods, Calculator+ extras. Engine: `xor`; `integral` adaptive on infinite intervals (was a fixed 400-point rule, 4e-6 error); `vpa` recognizes p/q, π, e and √n and shows its own digits; a new plot with hold off resets the axes (title, labels, grid, log scales) as in MATLAB; `sprand` follows `rng`. `render-figures.py` redraws a figure whenever its data changes (figures are numbered in book order).
 - [x] MP-15 handbooks (11j): rebuilt on the current engine (all 125 examples verified, text unchanged), a PDF bookmark for every problem; the Handbooks tab's PDF viewer has a three-level contents tree that follows the page, page numbers, a page box and text search.
-- [ ] Phase 12 idea: PSpice/SPICE — read Probe CSV exports into the MATLAB tab; later an ngspice (WebAssembly) tab for netlists.
+- [x] Phase 12: **SPICE tab** — PSpice netlists run by a simulator written for Calculator+ (`js/spice`), Probe-style plots, import of Probe text/CSV/CSDF/.OUT data with the difference shown, `spice`/`spicetrace`/`spiceread` in MATLAB. 14 example circuits, tests in `tests/spice.test.js`.
+- [ ] SPICE, as your circuits need them: compare with real PSpice runs and your own `.lib` files; `LAPLACE` sources; `.MC`/`.WCASE`/`.SENS`; MOSFET level 3; lossy lines; a SPICE handbook in the HP-15C style.
+- [ ] `.gitignore` ends with `*.m`, so the test programs in `tests/matlab/` are not on GitHub (22 tests fail in a fresh clone). Adding the line `!tests/matlab/*.m` after it fixes that.
 - [ ] Multiprecision: more functions in decimal (`polyval`, `norm`, `roots` …); elementary functions on the decimal path with complex results.
 - [x] Dhātupāṭha: the full JSON (2,212 roots) — `Dhatu.apln` built from the JSON alone.
 

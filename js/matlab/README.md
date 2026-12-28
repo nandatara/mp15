@@ -12,6 +12,7 @@ print the same digits as the book.
 | `builtins.js` | the built-in functions, `fprintf`/`sprintf`, and the figure model (figures of subplot axes) that the tab draws |
 | `numerics.js` | phase 11c: sparse-style helpers, `pcg`/`ichol`, the Jacobi SVD, ODE solvers with `odeset`, `fft` and filters, smoothing, statistics, test matrices, reading data, image and WAV files |
 | `mp.js` | `digits(n)`: decimal values in `.mp` beside the doubles in `.re`, on the calculator's Decimal; loaded on first use |
+| `../spice/matlab.js` | `spice`, `spicetrace` and `spiceread`: the SPICE simulator from MATLAB |
 | `../apl/bridge.js` | the APL ↔ MATLAB bridge: `apl()` here, `⎕MATLAB` in APL, and the conversions |
 
 Evaluation is async, so `input` can wait for the user without blocking the page; Esc stops a running program.

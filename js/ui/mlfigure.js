@@ -99,6 +99,7 @@ function drawAxes(g, f, X0, Y0, Wd, Ht, small) {
   xt = f.logx ? logTicks(x0, x1, nx) : niceTicks(x0, x1, nx); yt = f.logy ? logTicks(y0, y1, ny) : niceTicks(y0, y1, ny);
   const rev = f.ydir === 'reverse';
   const px = x => L + (x - x0) / (x1 - x0) * (W - L - R), py = y => (rev ? T + (y - y0) / (y1 - y0) * (H - T - Bm) : H - Bm - (y - y0) / (y1 - y0) * (H - T - Bm));
+  f.box = { L, R: W - R, T, B: H - Bm, x0, x1, y0, y1 };          // where the axes are, for cursors (the SPICE tab)
   g.font = (small ? 11 : 12) + 'px system-ui, sans-serif'; g.fillStyle = '#262626'; g.strokeStyle = '#262626'; g.lineWidth = 1;
   const needColor = f.colorbar || f.series.some(s => s.kind === 'image' || (s.kind === 'contour' && !s.color));
   const Lc = needColor ? lut(f) : null, lim = needColor ? colorLimits(f) : null;
@@ -148,15 +149,19 @@ function drawAxes(g, f, X0, Y0, Wd, Ht, small) {
   g.font = '13px system-ui, sans-serif';
   if (f.xlabel && !off) { g.textBaseline = 'bottom'; g.fillText(tex(f.xlabel), L + (W - L - R) / 2, H - 6); }
   if (f.ylabel && !off) { g.save(); g.translate(X0 + 14, T + (H - T - Bm) / 2); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillText(tex(f.ylabel), 0, 0); g.restore(); }
-  drawLegend(g, f, W - R, T);
+  drawLegend(g, f, W - R, T, f.legendBest ? s => [px(tx(s[0])), py(ty(s[1]))] : null);
 }
-function drawLegend(g, f, xr, T) {
+function drawLegend(g, f, xr, T, place) {
   if (!f.legend || !f.legend.length) return;
   const ser = f.series.filter(s => s.kind !== 'image' && s.kind !== 'surf' && s.kind !== 'mesh');
   g.font = '12px system-ui, sans-serif'; const items = f.legend.slice(0, ser.length).map(tex); if (!items.length) return;
   const w = Math.max(...items.map(t => g.measureText(t).width)) + 44, h = items.length * 18 + 8;
-  const X = xr - w - 8, Y = T + 8; g.fillStyle = '#fff'; g.fillRect(X, Y, w, h); g.strokeStyle = '#bbb'; g.lineWidth = 1; g.strokeRect(X, Y, w, h);
-  items.forEach((t, i) => { const s = ser[i]; const yy = Y + 13 + i * 18; g.strokeStyle = s.color || '#0072bd'; g.fillStyle = s.color || '#0072bd'; g.lineWidth = s.width || 1.5; if (s.line !== 'none') { g.beginPath(); g.moveTo(X + 6, yy); g.lineTo(X + 30, yy); g.stroke(); } if (s.marker) marker(g, s.marker, X + 18, yy); g.fillStyle = '#262626'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, X + 36, yy); });
+  let X = xr - w - 8, Y = T + 8;
+  if (place) {                          // legendBest: the corner that covers the fewest points of the curves
+    const b = f.box, xs = [xr - w - 8, b.L + 8, (b.L + xr - w) / 2], ys = [T + 8, b.B - h - 8, (T + b.B - h) / 2], best = [Infinity];
+    for (const y of ys) for (const x of xs) { let n = 0; for (const s of ser) { let q = null; for (let k = 0; k < s.x.length; k++) { const p = place([s.x[k], s.y[k]]); if (q) for (let j = 0; j <= 4; j++) { const u = q[0] + (p[0] - q[0]) * j / 4, v = q[1] + (p[1] - q[1]) * j / 4; if (u > x - 4 && u < x + w + 4 && v > y - 4 && v < y + h + 4) n += Math.hypot(p[0] - q[0], p[1] - q[1]) / 5; } q = p; } } if (n < best[0] - 1) { best[0] = n; X = x; Y = y; } }
+  } g.fillStyle = '#fff'; g.fillRect(X, Y, w, h); g.strokeStyle = '#bbb'; g.lineWidth = 1; g.strokeRect(X, Y, w, h);
+  items.forEach((t, i) => { const s = ser[i]; const yy = Y + 13 + i * 18; g.strokeStyle = s.color || '#0072bd'; g.fillStyle = s.color || '#0072bd'; g.lineWidth = s.width || 1.5; if (s.line !== 'none') { if (place) g.setLineDash(s.line === '--' ? [6, 3] : s.line === ':' ? [2, 3] : []); g.beginPath(); g.moveTo(X + 6, yy); g.lineTo(X + 30, yy); g.stroke(); g.setLineDash([]); } if (s.marker) marker(g, s.marker, X + 18, yy); g.fillStyle = '#262626'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, X + 36, yy); });
 }
 /** an image series: one canvas pixel per element, scaled; colour through the colormap (or level bands for contourf) */
 function drawImage(g, s, px, py, Lc, lim) {

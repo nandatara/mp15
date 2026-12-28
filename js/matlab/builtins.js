@@ -2,6 +2,7 @@
 import { Mat, Cell, Handle, Struct, MError, num, bool, str, empty, cplx, rowVec, colVec, isStr, toStr, rowsOfStr, scalar, copyMat, dropIm, displayLines, handleText, className, fmt, scalarText } from './value.js';
 import * as O from './ops.js';
 import { installNumerics, svdValues } from './numerics.js';
+import { installSpice } from '../spice/matlab.js';
 import { installOptim } from './optim.js';
 
 const B = {};
@@ -1478,3 +1479,4 @@ for (const name of ['sum', 'prod', 'mean', 'median', 'max', 'min', 'any', 'all',
 
 installNumerics(B, { plot: (args, I) => plotArgs(args, I), labels: (I, x, y) => { const ax = curAx(I); ax.xlabel = x; ax.ylabel = y; redraw(I); } });
 installOptim(B);
+installSpice(B);

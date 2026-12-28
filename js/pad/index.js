@@ -30,6 +30,7 @@ export const PADS = [
   { id: 'dict', code: 67, title: 'Dictionary', ui: 'dict' },      // drawn by js/ui/dict-ui.js
   { id: 'gita', code: 68, title: 'गीता', ui: 'gita' },            // drawn by js/ui/gita-ui.js
   { id: 'mat', code: 65, title: 'MATLAB', ui: 'matlab' },        // drawn by js/ui/matlab-ui.js
+  { id: 'spice', code: 69, title: 'SPICE', ui: 'spice' },        // drawn by js/ui/spice-ui.js
   { id: 'book', code: 66, title: 'Handbooks', ui: 'handbooks' },  // drawn by js/ui/handbook-ui.js
 ];
 
