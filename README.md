@@ -38,6 +38,9 @@ h AUTO C                → toggle: √−1, ln −1 … give complex results in
 RCL MATRIX B  RCL MATRIX A  ÷   → solves A·X = B; the result goes to C (f RESULT changes this)
 ```
 
+On the Linear algebra tab, `RE,IM→Z` joins a real and an imaginary part, and the keys that begin with Z
+(`Z QR HH`, `Z SCHUR`, `Z EIG`, `Z SVD`, `Z SOLVE` …) work on the complex matrix at the full precision.
+
 ## Statistics keypad in brief
 
 Arguments come from the stack, with the last one in X:
@@ -104,7 +107,8 @@ mp15/
 │   ├── programming/           assembler, runner, SOLVE, ∫ (phase 1b)
 │   ├── finance/               phase 2
 │   ├── numerics/              roots, calculus (quadrature, derivatives, ODEs), fitting & linear algebra
-│   ├── linalg/                linear-algebra tab: solve, qr (factorizations, reductions), eigen, svd
+│   ├── linalg/                linear-algebra tab: solve, qr (factorizations, reductions), eigen, svd,
+│   │                          complex (QR, Schur, eigenvalues, SVD of complex matrices)
 │   └── symbolic/              phase 5
 ├── tests/                     node --test, keystroke-driven
 └── docs/architecture.md       how the pieces fit, and how to add a function
@@ -154,6 +158,7 @@ mp15/
 | 11n ✅ | **गीता tab** (`js/ui/gita-ui.js`, `css/gita.css`, `data/gita/`): the Bhagavad Gītā verse by verse (Devanagari, IAST, word by word), padaccheda and anvaya in IAST or Devanagari, and every word analysed (meaning in the verse; noun, pronoun, compound, verb or indeclinable; stem or root with gloss; case or lakāra), ✓ where this engine derives the form. A word opens its declension or conjugation with the derivation in the Sanskrit tab and its entries in the Dictionary tab; the Dictionary tab's Gītā occurrences open here. Links: `#gita/2/47`, `#gita/2/47/karmaṇi`. Recitation, translations and commentaries stay in the Gita app (gitatara-extended.netlify.app), linked from each verse; the data comes from its `tools/export_calc.py` |
 | 12 ✅ | **SPICE tab** (`js/spice/`, `js/ui/spice-ui.js`, `css/spice.css`): runs PSpice netlists in the page. R, C, L, K, sources with all the usual waveforms, controlled and behavioural sources, diodes, bipolar transistors (Gummel–Poon), MOSFETs (level 1), JFETs, switches, lossless lines, subcircuits and libraries; `.OP .DC .AC .TRAN .TF .NOISE .FOUR .STEP .TEMP`; plots with Probe expressions and two cursors. Reads traces exported from PSpice and draws them over its own results. `spice`, `spicetrace` and `spiceread` in the MATLAB tab. |
 | 13 ✅ | **Complex linear algebra in the MATLAB tab** (`js/matlab/clinalg.js`, `complex.js`): complex `svd`, eigenvectors of complex and real nonsymmetric matrices (with left eigenvectors), column-pivoted `qr`, `lu`, `chol`, `hess`, `schur`; `sqrtm`, `logm`, `A^p`, `a^A`; `norm`, `cond`, `rank`, `pinv`, `null`, `orth`; hyperbolic, inverse and polynomial functions of complex numbers. Functions that cannot take complex input say so. `spline`/`pchip` pp-form with `ppval`, `mkpp`, `unmkpp`. |
+| 14 ✅ | **Complex matrices at any precision** on the Linear algebra tab (`js/linalg/complex.js`): QR by Householder, Givens and Gram–Schmidt, Hessenberg and Schur forms, eigenvalues with eigenvectors, Hermitian Jacobi, the Businger–Golub SVD, rank, solve and least squares, LU, Cholesky, determinant. The matrix panel shows complex matrices as a + bi. |
 
 ## Credits
 

@@ -127,6 +127,20 @@ export const EXAMPLES = {
     { k: '1 enter 1 rcl g tenx', n: 'largest eigenvalue $10\\sqrt{10405}$', lcd: '1,020.0490', full: true },
     { k: 'rcl chs sqrt p:la.svd xy', n: 'SVD: condition number $\\sigma_1/\\sigma_8$', show: true },
   ] },
+  'la-zsvd': { setup: { keys: '2 enter 2 f sin sqrt 2 enter 2 f sin exp f chs 1 f rcl 1 sto sqrt 1 sto sqrt 0 sto sqrt 1 sto sqrt 1 sto exp 0 sto exp 0 sto exp 1 chs sto exp f rcl' }, steps: [
+    { k: 'rcl chs sqrt rcl chs exp', n: 'real part in A, imaginary part in B', lcd: 'B   2  2' },
+    { k: 'p:la.zjoin', n: '$Z$ in partitioned form, into C', lcd: 'C   4  2' },
+    { k: 'p:la.zsvd', n: '$\\sigma$ into C, $U$ into D, $V$ into E', lcd: 'C   2  1' },
+    { k: 'xy', n: 'condition number $\\sigma_1/\\sigma_2$', lcd: '2.0000' },
+    { k: '1 enter 1 rcl g tenx', n: '$\\sigma_1$', lcd: '2.0000' },
+    { k: '2 enter 1 rcl g tenx', n: '$\\sigma_2$', lcd: '1.0000' },
+  ] },
+  'la-zeig': { setup: { matrix: [['fourier', 'A', 5]] }, steps: [
+    { k: 'rcl chs sqrt p:la.zeig', n: 'Fourier matrix: $\\lambda$ table into C, $V$ into D', lcd: 'C   5  2' },
+    { k: '3 enter 2 rcl g tenx', n: 'imaginary part of the third eigenvalue, $i$', lcd: '1.0000' },
+    { k: '5 enter 1 rcl g tenx', n: 'real part of the fifth, $-1$', lcd: '-1.0000' },
+    { k: 'rcl chs sqrt p:la.zqrh xy', n: '$\\|Q^{\\mathsf H}Q-I\\|$ from the complex QR', show: true },
+  ] },
   // ----- 18 Roots tab -----
   'rt-compare': { setup: { keys: WALLIS }, steps: [
     { k: '2 enter 3 p:rt.brent sqrt', n: 'Brent on $[2,3]$', lcd: '2.0946' },

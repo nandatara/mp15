@@ -10,6 +10,7 @@ import * as Sv from '../linalg/solve.js';
 import * as Qr from '../linalg/qr.js';
 import * as Eg from '../linalg/eigen.js';
 import { svd } from '../linalg/svd.js';
+import * as Cx from '../linalg/complex.js';
 
 /** Take k stack arguments (…, Y, X); a stack snapshot is restored if the method fails. */
 function run(k, body) {
@@ -25,6 +26,10 @@ function run(k, body) {
 }
 const mat = v => rows(v);
 const num = v => { if (isMat(v)) throw E(1); return v; };
+const cx = v => { if (!isMat(v)) throw E(1); return Cx.unpack(v); };
+const similarity = (a, t, Q) => Cx.frob(Cx.msub(Cx.cmatmul(Cx.cmatmul(Q, t), Cx.H(Q)), a));
+/** Singular values below this count as zero. */
+const rankTol = (w, a) => w[0].times(Math.max(a.length, a[0].length)).times(new D(10).pow(-(D.precision - 14)));
 /** A, b → x: solve, store x, report a scalar. */
 const solver = f => run(2, (A, b) => { const [x, info] = f(mat(A), mat(b)); return [store(x)[0], info]; });
 
@@ -65,8 +70,29 @@ export const LINALG = {
     ] },
     { name: 'Singular values', keys: [
       { id: 'svd', label: 'SVD', hint: 'Golub–Reinsch → σ, U, V; cond₂', op: run(1, A => { const { U, w, V } = svd(mat(A)); const last = w[w.length - 1]; return [store(column(w), U, V)[0], last.isZero() ? new D('1e999999') : w[0].div(last)]; }) },
-      { id: 'rank', label: 'RANK', hint: 'A → numerical rank, σ_min', op: run(1, A => { const a = mat(A), { w } = svd(a), tol = w[0].times(Math.max(a.length, a[0].length)).times(new D(10).pow(-(D.precision - 14))); return [w.filter(x => x.gt(tol)).length, w[w.length - 1]]; }) },
+      { id: 'rank', label: 'RANK', hint: 'A → numerical rank, σ_min', op: run(1, A => { const a = mat(A), { w } = svd(a), tol = rankTol(w, a); return [w.filter(x => x.gt(tol)).length, w[w.length - 1]]; }) },
       { id: 'norm2', label: '‖A‖₂', hint: 'A → largest σ, smallest σ', op: run(1, A => { const { w } = svd(mat(A)); return [w[0], w[w.length - 1]]; }) },
+    ] },
+    { name: 'Complex matrices Zᴾ (real part above imaginary part)', keys: [
+      { id: 'zjoin', label: 'RE,IM→Z', hint: 'Y = real, X = imaginary part (or a number) → Zᴾ', op: run(2, (re, im) => { const a = mat(re), b = isMat(im) ? mat(im) : a.map(r => r.map(() => im)); return [store(Cx.pack(Cx.join(a, b)))[0]]; }) },
+      { id: 'zsplit', label: 'Z→RE,IM', hint: 'Zᴾ → real part, imaginary part', op: run(1, A => { const z = cx(A); return [store(Cx.re(z), Cx.im(z))[0]]; }) },
+      { id: 'zh', label: 'Zᴴ', hint: 'conjugate transpose', op: run(1, A => [store(Cx.pack(Cx.H(cx(A))))[0]]) },
+      { id: 'zmul', label: 'Z × Z', hint: 'Y·X, both Zᴾ', op: run(2, (A, B) => [store(Cx.pack(Cx.cmatmul(cx(A), cx(B))))[0]]) },
+      { id: 'zsolve', label: 'Z SOLVE', hint: 'A, b → x by QR (m > n: least squares); ‖Ax − b‖', op: run(2, (A, b) => { const [x, r] = Cx.qrSolve(cx(A), cx(b)); return [store(Cx.pack(x))[0], r]; }) },
+      { id: 'zdet', label: 'Z DET', hint: 'determinant: real part in X, imaginary part in Y', op: run(1, A => { const d = Cx.lu(cx(A))[3]; return [d.re, d.im]; }) },
+      { id: 'zlu', label: 'Z LU', hint: 'PA = LU → L, U, p; ‖PA − LU‖', op: run(1, A => { const a = cx(A), [L, U, p] = Cx.lu(a); return [store(Cx.pack(L), Cx.pack(U), p)[0], Cx.frob(Cx.msub(Cx.cmatmul(L, U), p.map(([k]) => a[k.toNumber() - 1])))]; }) },
+      { id: 'zchol', label: 'Z CHOL', hint: 'Hermitian pos. def.: A = LLᴴ → L; det', op: run(1, A => { const [L, det] = Cx.cholesky(cx(A)); return [store(Cx.pack(L))[0], det]; }) },
+    ] },
+    { name: 'Complex QR, eigenvalues and singular values', keys: [
+      { id: 'zqrh', label: 'Z QR HH', hint: 'Householder → Q, R; ‖QᴴQ−I‖', op: run(1, A => { const [Q, R] = Cx.householderQR(cx(A)); return [store(Cx.pack(Q), Cx.pack(R))[0], Cx.unitErr(Q)]; }) },
+      { id: 'zqrg', label: 'Z QR GIV', hint: 'Givens → Q, R; ‖QᴴQ−I‖', op: run(1, A => { const [Q, R] = Cx.givensQR(cx(A)); return [store(Cx.pack(Q), Cx.pack(R))[0], Cx.unitErr(Q)]; }) },
+      { id: 'zmgs', label: 'Z MGS', hint: 'modified Gram–Schmidt → thin Q, R; ‖QᴴQ−I‖', op: run(1, A => { const [Q, R] = Cx.mgsQR(cx(A)); return [store(Cx.pack(Q), Cx.pack(R))[0], Cx.unitErr(Q)]; }) },
+      { id: 'zhess', label: 'Z HESS', hint: 'A = QHQᴴ → H, Q; ‖A − QHQᴴ‖', op: run(1, A => { const a = cx(A), [h, Q] = Cx.hessenberg(a); return [store(Cx.pack(h), Cx.pack(Q))[0], similarity(a, h, Q)]; }) },
+      { id: 'zschur', label: 'Z SCHUR', hint: 'A = QTQᴴ → T, Q; ‖A − QTQᴴ‖', op: run(1, A => { const a = cx(A), [t, Q] = Cx.schur(a); return [store(Cx.pack(t), Cx.pack(Q))[0], similarity(a, t, Q)]; }) },
+      { id: 'zeig', label: 'Z EIG', hint: 'shifted QR → λ table (re, im), V; iterations', op: run(1, A => { const [l, V, n] = Cx.eig(cx(A)); return [store(l.map(z => [z.re, z.im]), Cx.pack(V))[0], n]; }) },
+      { id: 'zherm', label: 'Z JACOBI', hint: 'Hermitian → λ, V; rotations', op: run(1, A => { const [l, V, n] = Cx.jacobi(cx(A)); return [store(column(l), Cx.pack(V))[0], n]; }) },
+      { id: 'zsvd', label: 'Z SVD', hint: 'Businger–Golub → σ, U, V; cond₂', op: run(1, A => { const { U, w, V } = Cx.svd(cx(A)), last = w[w.length - 1]; return [store(column(w), Cx.pack(U), Cx.pack(V))[0], last.isZero() ? new D('1e999999') : w[0].div(last)]; }) },
+      { id: 'zrank', label: 'Z RANK', hint: 'A → numerical rank, σ_min', op: run(1, A => { const a = cx(A), { w } = Cx.svd(a); return [w.filter(x => x.gt(rankTol(w, a))).length, w[w.length - 1]]; }) },
     ] },
   ],
 };

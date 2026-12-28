@@ -72,7 +72,7 @@ export function save() {
       user: S.user, autoCx: S.autoCx, flags: S.flags, prog: S.prog.map(({ op, a, keys }) => ({ op, a, keys })), symDefs: S.symDefs, result: S.result,
       data: S.data.map(p => p.map(String)), fit: S.fit,
       fin: { ...Object.fromEntries(FINREG.map(k => [k, String(S.fin[k])])), begin: S.fin.begin, dmy: S.fin.dmy, cf: S.fin.cf.map(c => [String(c.v), String(c.nj)]) },
-      M: Object.fromEntries(MATS.map(n => [n, { r: S.M[n].r, c: S.M[n].c, v: S.M[n].v.map(String) }])) };
+      M: Object.fromEntries(MATS.map(n => [n, { r: S.M[n].r, c: S.M[n].c, v: S.M[n].v.map(String), cx: S.M[n].cx }])) };
     for (const k of [...STK, ...IMG]) o[k] = String(S[k]);
     localStorage.setItem(KEY, JSON.stringify(o));
   } catch (e) { /* storage unavailable */ }
@@ -89,7 +89,7 @@ export function load() {
     if (Array.isArray(o.flags)) S.flags = o.flags;
     if (Array.isArray(o.prog)) S.prog = o.prog;
     if (o.symDefs) S.symDefs = o.symDefs;
-    if (o.M) for (const n of MATS) if (o.M[n]) S.M[n] = { r: o.M[n].r, c: o.M[n].c, v: o.M[n].v.map(v => new D(v)) };
+    if (o.M) for (const n of MATS) if (o.M[n]) S.M[n] = { r: o.M[n].r, c: o.M[n].c, v: o.M[n].v.map(v => new D(v)), cx: !!o.M[n].cx };
     if (o.result) S.result = o.result;
     if (Array.isArray(o.data)) S.data = o.data.map(([x, y]) => [new D(x), new D(y)]);
     if (o.fit) S.fit = o.fit;

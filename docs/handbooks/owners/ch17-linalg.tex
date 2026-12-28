@@ -11,7 +11,9 @@ Linear systems & \PadKey{GAUSS PP} \PadKey{GAUSS CP} \PadKey{G-JORDAN} \PadKey{R
 Factorisations & \PadKey{CROUT} \PadKey{LU PP} \PadKey{CHOL} \PadKey{LDLᵀ} \PadKey{QR HH} \PadKey{QR GIV} \PadKey{CGS} \PadKey{MGS} \\
 Reductions & \PadKey{HESS} \PadKey{TRI HH} \PadKey{TRI GIV} \\
 Eigenvalues & \PadKey{JACOBI} \PadKey{STURM} \PadKey{LR} \PadKey{QR BASIC} \PadKey{QR FRANCIS} \PadKey{QL IMPL} \PadKey{INV ITER} \\
-Singular values & \PadKey{SVD} \PadKey{RANK} \PadKey{‖A‖₂} \\\bottomrule
+Singular values & \PadKey{SVD} \PadKey{RANK} \PadKey{‖A‖₂} \\
+Complex matrices & \PadKey{RE,IM→Z} \PadKey{Z→RE,IM} \PadKey{Zᴴ} \PadKey{Z × Z} \PadKey{Z SOLVE} \PadKey{Z DET} \PadKey{Z LU} \PadKey{Z CHOL} \\
+Complex QR, $\lambda$, $\sigma$ & \PadKey{Z QR HH} \PadKey{Z QR GIV} \PadKey{Z MGS} \PadKey{Z HESS} \PadKey{Z SCHUR} \PadKey{Z EIG} \PadKey{Z JACOBI} \PadKey{Z SVD} \PadKey{Z RANK} \\\bottomrule
 \end{tabular}\end{center}
 
 \begin{mathbox}[Example: Gram–Schmidt and the Hilbert matrix]
@@ -31,3 +33,41 @@ a zero eigenvalue and a very small one. The largest eigenvalue is $10\sqrt{10405
 
 The condition number is enormous because one eigenvalue is exactly zero: the matrix is singular, and
 the computed $\sigma_8$ is only rounding error.
+
+\section{Complex matrices}
+A complex $m\times n$ matrix $Z = X + iY$ is kept in the 15C's partitioned form $Z^{\mathsf P}$, the
+real $2m\times n$ matrix with $X$ above $Y$. \PadKey{RE,IM→Z} builds it from the real part in \reg{Y}
+and the imaginary part in \reg{X} (a number, such as 0, will do for a constant imaginary part), and
+\PadKey{Z→RE,IM} takes it apart again. The display shows the stored size, and the panel below the
+calculator shows the matrix as complex numbers. The keys whose names begin with Z expect this form.
+
+\begin{itemize}
+\item \PadKey{Z QR HH}, \PadKey{Z QR GIV} and \PadKey{Z MGS} all make the diagonal of $R$ real and
+  non-negative, so for a matrix of full column rank the three give the same $R$.
+\item \PadKey{Z EIG} gives the eigenvalues as a table of real and imaginary parts, and the unit
+  eigenvectors as the columns of $V$. \PadKey{Z JACOBI} is for Hermitian matrices.
+\item \PadKey{Z SVD} gives $\sigma$, $U$ and $V$ with $Z = U\Sigma V^{\mathsf H}$, by the method of
+  Businger and Golub (1969): the matrix is reduced to a real bidiagonal form, and the rest is as for
+  \PadKey{SVD}.
+\item \PadKey{Z SOLVE} solves $AX = B$, or finds the least-squares solution when $A$ has more rows than
+  columns.
+\end{itemize}
+
+\begin{mathbox}[Example: a complex singular value decomposition]
+For $Z = \begin{pmatrix}1+i & 1\\ 0 & 1-i\end{pmatrix}$, $Z^{\mathsf H}Z = \begin{pmatrix}2 & 1-i\\
+1+i & 3\end{pmatrix}$ has the eigenvalues 4 and 1, so the singular values are 2 and 1.
+\end{mathbox}
+
+\example{la-zsvd}
+
+\begin{mathbox}[Example: the Fourier matrix]
+The $5\times5$ Fourier matrix $f_{jk} = e^{-2\pi i(j-1)(k-1)/5}/\sqrt5$ is unitary, and its fourth power is
+the identity, so every eigenvalue is a fourth root of 1. They are $1, 1, i, -i, -1$.
+\end{mathbox}
+
+\example{la-zeig}
+
+\begin{note}[Repeated eigenvalues]
+If an eigenvalue is defective (fewer eigenvectors than its multiplicity $k$), only about $1/k$ of the
+working digits can be right, whatever the method. Raise the precision to get more.
+\end{note}

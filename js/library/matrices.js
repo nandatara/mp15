@@ -6,6 +6,8 @@ import { S, MATS } from '../core/state.js';
 
 const d = v => new D(v);
 const grid = (n, m, f) => Array.from({ length: n }, (_, i) => Array.from({ length: m }, (_, j) => d(f(i + 1, j + 1))));
+/** Complex matrix in partitioned form: f(j, k), 0-based, gives [re, im]. */
+const cgrid = (n, f) => { const z = Array.from({ length: n }, (_, j) => Array.from({ length: n }, (_, k) => f(j, k))); return [0, 1].flatMap(p => z.map(r => r.map(x => x[p]))); };
 const binom = (n, k) => { let r = 1n; for (let i = 1n; i <= BigInt(k); i++) r = r * (BigInt(n) - i + 1n) / i; return r; };
 
 /** Magic square of order n (n ≥ 3): Siamese method (odd), LUX/strachey for singly even, complement rule for doubly even. */
@@ -67,6 +69,12 @@ export const MATRICES = {
     [-8, -71, 61, 8, 411, -599, 208, 208], [-52, -43, 49, 44, -599, 411, 208, 208], [-49, -8, 8, 59, 208, 208, 99, -911], [29, -44, 52, -23, 208, 208, -911, 99]].map(r => r.map(d)) },
   identity: { name: 'Identity', about: 'I', n: [1, 40, 4], build: n => grid(n, n, (i, j) => (i === j ? 1 : 0)) },
   ones: { name: 'All ones', about: 'rank 1', n: [1, 40, 4], build: n => grid(n, n, () => 1) },
+  fourier: { name: 'Fourier (complex)', about: 'fⱼₖ = e^(−2πi(j−1)(k−1)/n)/√n, stored as Zᴾ (2n×n): unitary, eigenvalues only ±1 and ±i', n: [1, 20, 5], cx: true, build: n => cgrid(n, (j, k) => {
+    const p = (j * k) % n, t = D.acos(-1).times(-2 * p).div(n), r = d(n).sqrt(), q = 4 * p / n;
+    const [c, s] = Number.isInteger(q) ? [[1, 0], [0, -1], [-1, 0], [0, 1]][q].map(d) : [D.cos(t), D.sin(t)];     // quarter turns are exact
+    return [c.div(r), s.div(r)];
+  }) },
+  crandom: { name: 'Random (complex)', about: 'real and imaginary parts uniform in [0, 1), stored as Zᴾ (2n×n)', n: [1, 20, 4], cx: true, build: n => cgrid(n, () => [d(Math.random().toFixed(15)), d(Math.random().toFixed(15))]) },
   random: { name: 'Random', about: 'entries uniform in [0, 1) (Math.random), for experiments', n: [1, 40, 5], build: n => grid(n, n, () => Math.random().toFixed(15)) },
 };
 
@@ -75,6 +83,6 @@ export function loadMatrix(id, n, name) {
   const M = MATRICES[id]; if (!M || !MATS.includes(name)) throw E(11);
   if (M.n) { if (!Number.isInteger(n) || n < M.n[0] || n > M.n[1]) throw E(11); if ((id === 'wilkp' || id === 'wilkm') && n % 2 === 0) throw E(11); }
   const rows = M.build(n);
-  S.M[name] = { r: rows.length, c: rows[0].length, v: rows.flat().map(v => done(new D(v))) };
+  S.M[name] = { r: rows.length, c: rows[0].length, v: rows.flat().map(v => done(new D(v))), cx: !!M.cx };
   return [rows.length, rows[0].length];
 }

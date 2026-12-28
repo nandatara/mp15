@@ -20,8 +20,8 @@ export function dim(name, r, c) {
 }
 export const zeroAll = () => { for (const n of MATS) S.M[n] = { r: 0, c: 0, v: [] }; };
 
-/** Write a result into the RESULT matrix and return its descriptor. */
-export function out(r, c, v) { S.M[S.result] = { r, c, v: v.map(done) }; return new MatRef(S.result); }
+/** Write a result into the RESULT matrix (cx: it is a partitioned complex matrix, shown as such) and return its descriptor. */
+export function out(r, c, v, cx = false) { S.M[S.result] = { r, c, v: v.map(done), cx: !!cx }; return new MatRef(S.result); }
 
 /** Element access with 1-based row and column. */
 export function index(m, row, col) {
@@ -35,10 +35,10 @@ function elementwise(y, x, f) {
   if (isMat(y) && isMat(x)) {
     const A = M(y), B = M(x);
     if (A.r !== B.r || A.c !== B.c) throw E(11);
-    return out(A.r, A.c, A.v.map((a, i) => f(a, B.v[i])));
+    return out(A.r, A.c, A.v.map((a, i) => f(a, B.v[i])), A.cx && B.cx);
   }
-  if (isMat(y)) { const A = M(y); return out(A.r, A.c, A.v.map(a => f(a, x))); }
-  const B = M(x); return out(B.r, B.c, B.v.map(b => f(y, b)));
+  if (isMat(y)) { const A = M(y); return out(A.r, A.c, A.v.map(a => f(a, x)), A.cx); }
+  const B = M(x); return out(B.r, B.c, B.v.map(b => f(y, b)), B.cx);
 }
 function product(A, B) {
   if (A.c !== B.r) throw E(11);
@@ -92,14 +92,14 @@ export const identity = n => ({ r: n, c: n, v: Array.from({ length: n * n }, (_,
 export const add = (y, x) => elementwise(y, x, (a, b) => a.plus(b));
 export const sub = (y, x) => elementwise(y, x, (a, b) => a.minus(b));
 export function mul(y, x) {
-  if (isMat(y) && isMat(x)) { const P = product(M(y), M(x)); return out(P.r, P.c, P.v); }
+  if (isMat(y) && isMat(x)) { const P = product(M(y), M(x)); return out(P.r, P.c, P.v, M(x).cx); }
   return elementwise(y, x, (a, b) => a.times(b));
 }
 /** Y ÷ X: with X a matrix this is X⁻¹·Y (solves X·R = Y); a scalar Y gives Y·X⁻¹. */
 export function div(y, x) {
   if (isMat(x)) {
     const X = M(x);
-    if (isMat(y)) { const R = solveLU(X, M(y)); return out(R.r, R.c, R.v); }
+    if (isMat(y)) { const R = solveLU(X, M(y)); return out(R.r, R.c, R.v, M(y).cx); }
     const R = solveLU(X, identity(X.r)); return out(R.r, R.c, R.v.map(v => v.times(y)));
   }
   return elementwise(y, x, (a, b) => { if (b.isZero()) throw E(0); return a.div(b); });
@@ -140,5 +140,5 @@ export function tildeToPartitioned(x) {
   const Z = M(x); if (Z.r % 2 || Z.c % 2) throw E(11);
   const m = Z.r / 2, n = Z.c / 2, v = [];
   for (let i = 0; i < 2 * m; i++) for (let j = 0; j < n; j++) v.push(Z.v[i * 2 * n + j]);
-  S.M[x.mat] = { r: 2 * m, c: n, v }; return x;
+  S.M[x.mat] = { r: 2 * m, c: n, v, cx: true }; return x;
 }

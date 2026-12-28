@@ -29,7 +29,7 @@ function advance(m, ctx) {
 function storeMatrix(a, ctx) {
   const name = a.mat;
   if (a.whole) {                                      // STO MATRIX A: copy a matrix, or fill with X
-    if (isMat(S.x)) { const src = Mx.M(S.x); S.M[name] = { r: src.r, c: src.c, v: src.v.slice() }; }
+    if (isMat(S.x)) { const src = Mx.M(S.x); S.M[name] = { r: src.r, c: src.c, v: src.v.slice(), cx: src.cx }; }
     else { const m = S.M[name]; m.v = m.v.map(() => S.x); }
     S.lift = true; return;
   }

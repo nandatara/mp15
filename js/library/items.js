@@ -15,7 +15,7 @@ export const KINDS = {
 /** Snapshot of part of the machine as plain JSON. */
 export function capture(kind, text) {
   if (kind === 'prog') return { prog: S.prog.map(({ op, a, keys }) => ({ op, a, keys })), symDefs: { ...(S.symDefs || {}) } };
-  if (MATS.includes(kind)) { const m = S.M[kind]; if (!m.r) throw E(11); return { r: m.r, c: m.c, v: m.v.map(String) }; }
+  if (MATS.includes(kind)) { const m = S.M[kind]; if (!m.r) throw E(11); return { r: m.r, c: m.c, v: m.v.map(String), cx: m.cx }; }
   if (kind === 'data') { if (!S.data.length) throw E(2); return { data: S.data.map(([x, y]) => [String(x), String(y)]) }; }
   if (kind === 'regs') return { R: S.R.map(String) };
   if (kind === 'x') { if (typeof S.x.toFixed !== 'function') throw E(1); return { x: String(S.x), xi: String(S.xi) }; }
@@ -26,7 +26,7 @@ export function capture(kind, text) {
 export function restore(item, into) {
   const { kind, body } = item;
   if (kind === 'prog') { S.prog = body.prog.map(i => ({ ...i })); S.symDefs = { ...body.symDefs }; S.pc = 0; return `${S.prog.length} program lines`; }
-  if (MATS.includes(kind)) { const name = into || kind; S.M[name] = { r: body.r, c: body.c, v: body.v.map(v => new D(v)) }; return `matrix ${name}, ${body.r} × ${body.c}`; }
+  if (MATS.includes(kind)) { const name = into || kind; S.M[name] = { r: body.r, c: body.c, v: body.v.map(v => new D(v)), cx: !!body.cx }; return `matrix ${name}, ${body.r} × ${body.c}`; }
   if (kind === 'data') { S.data = body.data.map(([x, y]) => [new D(x), new D(y)]); return `${S.data.length} data points`; }
   if (kind === 'regs') { S.R = body.R.map(v => new D(v)); while (S.R.length < NREG) S.R.push(new D(0)); return 'registers'; }
   if (kind === 'x') return 'value';                                    // the page pushes it onto the stack

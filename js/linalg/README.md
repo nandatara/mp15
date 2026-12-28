@@ -11,3 +11,10 @@ Automatic Computation, Vol. II: Linear Algebra*, 1971).
 - `eigen.js`: classical Jacobi, Sturm-sequence bisection, Rutishauser LR, unshifted QR, Francis
   double-shift QR (hqr), implicit QL (tql2), inverse iteration
 - `svd.js`: Golub–Reinsch SVD (bidiagonalization + implicit shifted QR)
+- `complex.js` (phase 14): complex matrices in the 15C's partitioned form Zᴾ: QR by Householder, Givens and
+  modified Gram–Schmidt (R with a positive diagonal), QR solve and least squares, LU, determinant, Cholesky,
+  Hessenberg and Schur forms (single-shift QR), eigenvectors, Jacobi for Hermitian matrices, and the
+  Businger–Golub SVD, which shares the real SVD's bidiagonal QR
+
+A stored matrix may carry `cx: true`: it is a partitioned complex matrix, and the matrix panel shows it as
+complex numbers. The mark does not change any calculation.

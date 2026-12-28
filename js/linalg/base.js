@@ -36,12 +36,12 @@ export const tolP = () => new D(10).pow(-(getP() - 2));
 export const sign = (a, b) => (b.isNeg() ? a.abs().neg() : a.abs());
 export const hyp = (a, b) => D.hypot(a, b);
 
-/** Store results in consecutive matrices from RESULT (C, D, E, A, …); returns their descriptors. */
+/** Store results (rows; `cx` marks a partitioned complex matrix) in consecutive matrices from RESULT (C, D, E, A, …); returns their descriptors. */
 export function store(...mats) {
   const start = MATS.indexOf(S.result);
   return mats.map((a, k) => {
     const name = MATS[(start + k) % MATS.length];
-    S.M[name] = { r: a.length, c: a[0].length, v: a.flat().map(done) };
+    S.M[name] = { r: a.length, c: a[0].length, v: a.flat().map(done), cx: !!a.cx };
     return new MatRef(name);
   });
 }

@@ -129,6 +129,12 @@ export function start() {
     $('#mats').innerHTML = MATS.map(n => {
       const m = S.M[n], tag = n === S.result ? ' <em>result</em>' : '';
       if (!m.r || !m.c) return `<div class="mat"><b>${n}</b> 0 × 0${tag}</div>`;
+      if (m.cx && m.r % 2 === 0) {                           // partitioned complex matrix: show re ± im i
+        const h = m.r / 2, z = Array.from({ length: h }, (_, i) => '<tr>' + Array.from({ length: m.c }, (_, j) => {
+          const im = m.v[(h + i) * m.c + j]; return `<td style="white-space:nowrap">${short(m.v[i * m.c + j])} ${im.isNeg() && !im.isZero() ? '−' : '+'} ${short(im.abs())}i</td>`;
+        }).join('') + '</tr>');
+        return `<div class="mat"><b>${n}</b> ${h} × ${m.c} complex, stored ${m.r} × ${m.c}${tag}<div class="scroll"><table>${z.join('')}</table></div></div>`;
+      }
       const rows = []; for (let i = 0; i < m.r; i++) rows.push('<tr>' + m.v.slice(i * m.c, (i + 1) * m.c).map(v => `<td>${short(v)}</td>`).join('') + '</tr>');
       return `<div class="mat"><b>${n}</b> ${m.r} × ${m.c}${tag}<div class="scroll"><table>${rows.join('')}</table></div></div>`;
     }).join('');
