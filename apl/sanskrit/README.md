@@ -251,7 +251,7 @@ The stem's form decides most of the class. A third item adds tags where the form
 
 **Checked against the earlier workspace.** Your stored *tad* tables (`DTadM`, `DTadF`, `DTadN`) agree with the new engine except in three places. The new engine has *teṣām* and *teṣu* (8.3.59) for *tesām* and *tesu*, and gives *tat/tad* (8.4.56) for the neuter *tad*. The 1,968-cell comparison is unchanged.
 
-Still to do: asmad and yuṣmad as a derivation rather than a table, the enclitics *me, te, naḥ, vaḥ* (8.1.20–22), *anvādeśa* (2.4.32–34), and compounds.
+Still to do: asmad and yuṣmad as a derivation rather than a table, the enclitics *me, te, naḥ, vaḥ* (8.1.20–22), and compounds.
 
 # Layer 4: conjugation (Tinanta)
 
@@ -372,7 +372,15 @@ A quarter of the roots were set aside and not looked at while the rules were cor
 
 `npm test` runs every sixth cell; `npm run test:sanskrit` runs them all (about two minutes).
 
-**Still open** (`openVerbs` and `openNouns` in the file): *añcyāt* (6.4.30 nāñceḥ pūjāyām), *paṇate* without āya, *avyan* beside *aviyan*, *saṃsti*; feminines with ḍāp or optional ṅīṣ (*dāme, bahvyai*), *svāmpi*, and *kḷp* of the curādi written *kfp* in the data.
+## The second comparison: whole tables
+
+Later the same day every verb table was compared with a second source, the ashtadhyayi.com tables that the Interactive Bhagavad Gita keeps in `raw-data/grammar`: 2,212 roots, all ten lakāras, about 232,000 cells. 96.6% agree, and 2,123 roots have no difference at all. This found errors the commentaries' examples had not reached, now corrected and kept in `tests/sanskrit-corrections.test.js`: *asthām, adhām* (not *astham*), *cukuṭitha* and the other kuṭādi (1.2.1), *mlecchati, ujjhati* (8.2.30), *vraṣṭā* (8.2.29), *juguhatuḥ* (6.4.89), *atakṣyan* (8.2.23), *jajanāni, jenitha* (gaṇa 3), *mārjati* (7.2.114), *picchayitā* (6.1.73), *eṣyate* of √i 2.41, and others. Tables that the grammar allows but the data's pada hid are now made too: *corayate* (1.3.74), *adyutat* (1.3.91), *vartsyati* (1.3.92), *mamāra* (1.3.61), *bhuṅkte* (1.3.66), *jānīte* (1.3.76).
+
+What still differs is mostly not a question of rules: 15 roots are read differently in the two lists (*riṅkh, rikh*), 36 differ only in further optional forms, mostly whether ṇic is optional (the group from 10.279, *taḍati* beside *tāḍayati*), and for some kathādi roots the second source has a homonym (*kālayati* for *kalayati*). Truly open: *tṛhati, tṛṃhati* 6.77; *vyuṣ* and *pluṣ* of gaṇa 4 (aṅ or sic); *āṭiṭṭat, āṭṭiṭat* 10.37; *śṛdh* 1.1014.
+
+853 nouns (two for each ending and gender, and all short words) were compared the same way: 94% of the cells agree. Corrected: *naraḥ*; *gīḥ, pūrbhyām* (8.2.76); *garīyān* and all īyasun stems; *upānadbhyām*; monosyllables in ī and ū (*bhuvaḥ*); *grāmaṇyam*; *triṃśatam*; the plural of *eka*; and *enam, enat* (2.4.34). Still missing: neuter adjectives in -i and -u declined as masculines (*mṛdave* beside *mṛdune*, 7.1.74), the añc stems, compounds in *-duh, -vāh, -div*, and compounds of asmad, yuṣmad, sakhi and strī.
+
+**Still open** (`openVerbs` and `openNouns` in the file): *avyan* beside *aviyan*, *saṃsti*; feminines with ḍāp or optional ṅīṣ (*dāme, bahvyai*), *svāmpi*, and *kḷp* of the curādi written *kfp* in the data.
 
 **Not covered at all:** the passive and impersonal (yak, ciṇ), causative, desiderative and intensive as roots of their own, upasargas with their ṇatva and ṣatva, kṛt and taddhita, compounds, and accents. leṭ is made only for the gaṇas in -a.
 

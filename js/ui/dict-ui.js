@@ -7,7 +7,7 @@ import { LANGS, lookupWord, lookupEnglish, prefix, lexUrl, bare } from '../lexic
 
 // the Interactive Bhagavad Gita: where a Sanskrit word occurs (data/gita/concordance.json, made by the Gita's
 // tools/build_grammar.py), each occurrence opening that verse's Grammar Lab
-const GITA_URL = 'https://gitatara-extended.netlify.app/';
+const GITA_URL = 'https://gita.gtnmtn.org/';
 let gitaConc = null;
 const concordance = () => gitaConc || (gitaConc = fetch(new URL('../../data/gita/concordance.json', import.meta.url)).then(r => (r.ok ? r.json() : {})).catch(() => ({})));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

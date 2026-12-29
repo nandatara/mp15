@@ -47,7 +47,8 @@
      (id:'8.2.26'  ⋄ text:'jhalo jhali'                          ⋄ left:'s'          ⋄ right:JHAL     ⋄ bnd:'0123' ⋄ test:'afterJhal'  ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.27'  ⋄ text:'hrasvād aṅgāt'                        ⋄ left:'s'          ⋄ right:JHAL     ⋄ bnd:'0123' ⋄ test:'hrasvAnga'  ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.28'  ⋄ text:'iṭa īṭi (with 6.1.101)'               ⋄ left:'s'          ⋄ right:'I'      ⋄ bnd:'0123' ⋄ test:'itIt'       ⋄ op:'iti'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
-     (id:'8.2.29'  ⋄ text:'skoḥ saṃyogādyor ante ca'             ⋄ left:'sk'         ⋄ right:''       ⋄ bnd:'0123' ⋄ test:'skoh'       ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'8.2.23')
+     (id:'8.2.29'  ⋄ text:'skoḥ saṃyogādyor ante ca'             ⋄ left:'sk'         ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'skoh'       ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'8.2.23')
+     (id:'8.2.29'  ⋄ text:'skoḥ saṃyogādyor ante ca'             ⋄ left:'sk'         ⋄ right:''       ⋄ bnd:'01'   ⋄ test:'skoh'       ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.24'  ⋄ text:'rāt sasya'                            ⋄ left:'s'          ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'afterR'     ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.25'  ⋄ text:'dhi ca'                               ⋄ left:'s'          ⋄ right:'D'      ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.23'  ⋄ text:'saṃyogāntasya lopaḥ'                  ⋄ left:''           ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'samyoganta' ⋄ op:'del'     ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
@@ -67,7 +68,7 @@
      (id:'8.2.36'  ⋄ text:'vraścabhrasjasṛjamṛjayajarājabhrājacchaśāṃ ṣaḥ' ⋄ left:'j' ⋄ right:JHAL ⋄ bnd:'0123' ⋄ test:'vrasca'     ⋄ op:'sub'     ⋄ arg:'z' ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.36'  ⋄ text:'vraścabhrasjasṛjamṛjayajarājabhrājacchaśāṃ ṣaḥ' ⋄ left:'SC' ⋄ right:JHAL  ⋄ bnd:'0123' ⋄ test:'atEnd'          ⋄ op:'sub'     ⋄ arg:'z' ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.30'  ⋄ text:'coḥ kuḥ'                              ⋄ left:'cCjJ'       ⋄ right:''       ⋄ bnd:'234'  ⋄ test:''          ⋄ op:'ku'      ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
-     (id:'8.2.30'  ⋄ text:'coḥ kuḥ'                              ⋄ left:'cCjJ'       ⋄ right:JHAL     ⋄ bnd:'0123' ⋄ test:''          ⋄ op:'ku'      ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
+     (id:'8.2.30'  ⋄ text:'coḥ kuḥ'                              ⋄ left:'cCjJ'       ⋄ right:JHAL     ⋄ bnd:'0123' ⋄ test:'notCu'     ⋄ op:'ku'      ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.37'  ⋄ text:'ekāco baśo bhaṣ jhaṣantasya sdhvoḥ'  ⋄ left:'JBGQDhG'    ⋄ right:''       ⋄ bnd:'234'  ⋄ test:'ekacBas'    ⋄ op:'bhas'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.37'  ⋄ text:'ekāco baśo bhaṣ jhaṣantasya sdhvoḥ'  ⋄ left:'JBGQD'      ⋄ right:'s'      ⋄ bnd:'0123' ⋄ test:'ekacBas'    ⋄ op:'bhas'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
      (id:'8.2.37'  ⋄ text:'ekāco baśo bhaṣ jhaṣantasya sdhvoḥ'  ⋄ left:'JBGQDhG'    ⋄ right:'D'      ⋄ bnd:'0123' ⋄ test:'bhasDhv'    ⋄ op:'bhas'    ⋄ arg:''  ⋄ opt:0 ⋄ blocks:'')
@@ -147,6 +148,7 @@
         ⍺≡'sasHal':((⊂ws)∊'sas' 'ezas')∧((i+1)<n)∧S[(i+1)⌊n-1]∊HAL
         ⍺≡'notJhal':~next2∊JHAL                                              ⍝ ch before a jhal becomes ṣ (8.2.36), so no tuk
         ⍺≡'atEnd':B[i]>0
+        ⍺≡'notCu':~S[(i+1)⌊n-1]∊'cCjJ'                                      ⍝ ujjh, mlecch keep their palatals
         ⍺≡'afterA':prev='a'
         ⍺≡'afterAA':prev∊'aA'
         ⍺≡'bhoA':(prev∊'aA')∨(⊂¯1↓ws)∊'Bo' 'Bago' 'aGo'

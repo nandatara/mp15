@@ -2,7 +2,7 @@
 // analyses come from the Interactive Bhagavad Gita (data/gita/, exported by its tools/export_calc.py); a word's
 // declension or conjugation, with its derivation, opens in the Sanskrit tab, and its meanings in the Dictionary tab.
 // Recitation, translations and commentaries stay in the Gita app, which every verse links to.
-const GITA_URL = 'https://gitatara-extended.netlify.app/';
+const GITA_URL = 'https://gita.gtnmtn.org/';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DIG = n => String(n).replace(/\d/g, d => '०१२३४५६७८९'[d]);
 const IAST = { A: 'ā', I: 'ī', U: 'ū', f: 'ṛ', F: 'ṝ', x: 'ḷ', E: 'ai', O: 'au', K: 'kh', G: 'gh', N: 'ṅ', C: 'ch', J: 'jh', Y: 'ñ', w: 'ṭ', W: 'ṭh', q: 'ḍ', Q: 'ḍh',
@@ -100,8 +100,8 @@ export function mountGita(root) {
         : ['noun', 'pronoun', 'compound'].includes(p.k) ? `#skt/decl/${encodeURIComponent(p.stem)}/${G}/${encodeURIComponent(form)}` : '';
       return `<section class="gparse">
         <div class="gph"><span class="gkind k-${p.k}">${KIND[p.k] || esc(p.k)}</span>${p.ok ? '<span class="gok" title="Calculator+\'s engine derives this form">✓ derived</span>' : ''}</div>
-        ${p.k === 'avyaya' ? '' : `<p class="gstem"><b lang="sa">${p.k === 'verb' ? '√' : ''}${esc(p.deva)}</b> <i>${esc(slpToIast(p.stem))}</i>${p.gloss ? ` — ${esc(p.gloss)}` : ''}</p>`}
-        ${(p.text || []).length ? `<ul class="glab">${p.text.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+        ${p.k === 'avyaya' ? '' : `<p class="gstem"><b lang="sa">${['verb', 'verbpart', 'krt'].includes(p.k) ? '√' : ''}${esc(p.deva)}</b> <i>${esc(slpToIast(p.stem))}</i>${p.gloss ? ` — ${esc(p.gloss)}` : ''}</p>`}
+        ${(p.text || []).length ? `<ul class="glab">${p.text.map((t, i) => `<li>${p.src === 'dcs' && p.text.length > 1 && i === 0 ? `<b>${esc(t)}</b> <span>← in this verse</span>` : esc(t)}</li>`).join('')}</ul>` : ''}
         ${p.members ? `<p class="gmem">Members: ${p.members.map(m => `<a href="#dict/sa/${encodeURIComponent(m.stem)}" title="${esc(m.gloss)}" lang="sa">${esc(m.deva)}</a>`).join(' + ')}</p>` : ''}
         <p class="gact">${table ? `<a href="${table}">${p.k === 'verb' ? 'Conjugation' : 'Declension'} and derivation</a>` : ''}
           ${p.k !== 'avyaya' || p.dicts ? `<a href="#dict/sa/${encodeURIComponent(p.stem)}">Dictionary</a>` : ''}</p>
@@ -109,8 +109,9 @@ export function mountGita(root) {
     };
     box.innerHTML = `<div class="gwh"><h3 lang="sa">${esc(deva)}</h3><span>${esc(w)}</span></div>
       ${a.m ? `<p class="gmean"><span>In this verse</span> ${esc(a.m)}</p>` : ''}
-      ${a.p.length > 1 ? `<p class="ghint">${a.p.length} possible readings; the first fits this verse best.</p>` : ''}
-      ${a.p.length ? a.p.map(card).join('') : `<p class="ghint">Not analysed automatically. <a href="#dict/sa/${encodeURIComponent(a.slp || w)}">Look it up in the Dictionary</a></p>`}`;
+      ${a.p.length > 1 ? `<p class="ghint">${a.p.length} possible readings; the first ${a.p[0].src === 'dcs' ? 'is the one in this verse' : 'fits this verse best'}.</p>` : ''}
+      ${a.p.length ? a.p.map(card).join('') : `<p class="ghint">Not analysed automatically. <a href="#dict/sa/${encodeURIComponent(a.slp || w)}">Look it up in the Dictionary</a></p>`}
+      ${a.p[0]?.src === 'dcs' ? '<p class="ghint">Reading in this verse: <a href="https://github.com/OliverHellwig/sanskrit" target="_blank" rel="noopener">Digital Corpus of Sanskrit</a> (O. Hellwig), CC BY 4.0.</p>' : ''}`;
   }
   start();
 }

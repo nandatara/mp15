@@ -43,6 +43,8 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 - [x] **Correctness (28 December).** Conjugation and declension checked against 5,100 forms from the Siddhāntakaumudī and Kāśikā (Vidyut's test data): verbs 69% → 99.9%, nouns 85% → 98%. `Tinanta.apln` rewritten; new test `sanskrit-sourced.test.js`.
 - [ ] Look over the 24 roots whose seṭ/aniṭ class disagrees with the printed accents (`ITFIX` in `Tinanta.apln`), and correct them in the JSON if you agree.
 - [ ] Passive and impersonal (karmaṇi, bhāve): yak, ciṇ, and the karma labels.
+- [x] **Second comparison (28 December).** Every verb table (232,000 cells) and 853 nouns against the ashtadhyayi.com tables: about 35 corrections, 3,700 missing tables added; `sanskrit-corrections.test.js`.
+- [ ] Nouns: neuter adjectives in -i/-u with the masculine option (7.1.74), añc stems, compounds in -duh, -vāh, -div.
 - [ ] The few forms still open are listed at the end of `apl/sanskrit/README.md`.
 - [ ] leṭ for the athematic gaṇas; the sip of 3.1.34 (*bhaviṣati*).
 - [ ] Upasargas, with ṇatva and ṣatva (*praṇayati, niṣīdati*).

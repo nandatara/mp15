@@ -4,6 +4,8 @@
 "license": "MIT, (c) Arun Prasad and the Vidyut contributors",
 "columns": {"verbs": "Dhatupatha reference, lakara, pada, purusha, vacana, forms, Vidyut test", "nouns": "stem, gender, case, number, forms, Vidyut test"},
 "verbs": [
+["1.215", "ASIrliN", "P", 0, 0, "aYcyAt/acyAt", "kaumudi_43:sk_2290"],
+["1.507", "law", "A", 0, 0, "paRate", "kaumudi_43:skip_sk_2305_to_sk_2307"],
 ["1.1151", "law", "P", 0, 2, "pacanti", "kashika_1_1:sutra_1_1_2"],
 ["1.642", "law", "P", 0, 2, "jayanti", "kashika_1_1:sutra_1_1_2"],
 ["1.1151", "law", "A", 2, 0, "pace", "kashika_1_1:sutra_1_1_2"],
@@ -5108,8 +5110,6 @@
 ["tri", "NAPUMSAKA", 1, 2, "trIRi", "regressions:eka_dvi_as_sarvanama"]
 ],
 "openVerbs": [
-["1.215", "ASIrliN", "P", 0, 0, "aYcyAt/acyAt", "kaumudi_43:sk_2290"],
-["1.507", "law", "A", 0, 0, "paRate", "kaumudi_43:skip_sk_2305_to_sk_2307"],
 ["2.43", "laN", "P", 0, 2, "aviyan/avyan", "kaumudi_44:skip_sk_2460_to_sk_2461"],
 ["2.74", "law", "P", 0, 0, "saMsti/saMstti/santi/santti", "kaumudi_44:sk_2488"],
 ["2.74", "law", "P", 0, 1, "saMstaH/saMsttaH/santaH/santtaH", "kaumudi_44:sk_2488"],
