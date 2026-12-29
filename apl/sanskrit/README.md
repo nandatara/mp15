@@ -306,7 +306,8 @@ The 1,110 roots of the earlier workspace keep their order, so `Find` still retur
 Rebuild it from the JSON with `python tools/make-dhatu.py --full dhatu-2212-full.json`.
 - Every root conjugates in all ten lakāras (leṭ: the thematic gaṇas only).
 - A sweep over every root, every lakāra and both padas runs without error.
-- `tests/tinanta.test.js` checks 100 paradigms against the standard tables, along with key derivations.
+- `tests/tinanta.test.js` checks 100 paradigms, along with key derivations. They were typed in while the engine was written, so they guard against accidents but prove nothing by themselves.
+- `tests/sanskrit-sourced.test.js` is the outside check: see **Checked against the Kaumudī and the Kāśikā** at the end.
 
 ### Rebuilding the Dhātupāṭha
 
@@ -357,3 +358,24 @@ The sūtra texts come from the Aṣṭādhyāyī Explorer's `search_index.json`,
 ```
 
 In the Sanskrit tab, the अष्टाध्यायी view uses the same data, and every sūtra cited in a derivation links to it.
+
+# Checked against the Kaumudī and the Kāśikā
+
+Until 28 December 2026 the engines had only been checked against tables typed in by their author. "Every root conjugates without errors" meant only that nothing crashed. `tests/data/sanskrit-forms.json` now holds 5,100 forms from the test data of [vidyut-prakriya](https://github.com/ambuda-org/vidyut) (MIT licence), an independent Pāṇinian engine; most are the examples of the Siddhāntakaumudī and the Kāśikā, with the test each one comes from.
+
+| | Cells | Agreed before | Agree now |
+|---|---|---|---|
+| Verbs (kartari) | 4,168 | 69% | 99.9% |
+| Nouns | 1,007 | 85% | 98% |
+
+A quarter of the roots were set aside and not looked at while the rules were corrected. On those the first score was 97.7% (68% before), which is the fairer estimate for roots and tenses the sources do not mention. The examples in the commentaries lean towards the exceptions.
+
+`npm test` runs every sixth cell; `npm run test:sanskrit` runs them all (about two minutes).
+
+**Still open** (`openVerbs` and `openNouns` in the file): *añcyāt* (6.4.30 nāñceḥ pūjāyām), *paṇate* without āya, *avyan* beside *aviyan*, *saṃsti*; feminines with ḍāp or optional ṅīṣ (*dāme, bahvyai*), *svāmpi*, and *kḷp* of the curādi written *kfp* in the data.
+
+**Not covered at all:** the passive and impersonal (yak, ciṇ), causative, desiderative and intensive as roots of their own, upasargas with their ṇatva and ṣatva, kṛt and taddhita, compounds, and accents. leṭ is made only for the gaṇas in -a.
+
+**Seṭ and aniṭ.** For 24 roots the class in the data does not agree with the accent of the upadeśa in the printed Dhātupāṭha (e.g. *śiṣ, viṣ, ghas, tu* are aniṭ; *stambh* and the other sautra roots seṭ). The list is `ITFIX` in `Tinanta.apln`; the data itself is unchanged.
+
+**How `Tinanta` is organised now.** Lists the sūtras name, optional rules, substituted roots, shared operations on the aṅga, endings, then one function for each group of lakāras. An optional rule is asked about where it applies (`Opt'7.2.44'`), and `Cell` runs the derivation again for each combination of answers, so every optional form comes out with its own derivation.

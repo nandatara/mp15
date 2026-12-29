@@ -40,14 +40,14 @@ The Sanskrit tab now has declension, conjugation in all ten lakāras, the Dhātu
 - [x] Dhātupāṭha: the full JSON (2,212 roots) — `Dhatu.apln` built from the JSON alone.
 
 ## Sanskrit engine
-- [ ] **Conjugation gaps:**
-  - 6.4.116–118 (*jahāti / jahīhi*), 8.2.75 (*aruṇaḥ*), 6.1.59 (*atrāpsīt*).
-  - Gaṇa-2 specials: vid (*veda*), mṛj (7.2.114), śās, cakṣ, jāgṛ, daridrā, dīdhī, vevī.
+- [x] **Correctness (28 December).** Conjugation and declension checked against 5,100 forms from the Siddhāntakaumudī and Kāśikā (Vidyut's test data): verbs 69% → 99.9%, nouns 85% → 98%. `Tinanta.apln` rewritten; new test `sanskrit-sourced.test.js`.
+- [ ] Look over the 24 roots whose seṭ/aniṭ class disagrees with the printed accents (`ITFIX` in `Tinanta.apln`), and correct them in the JSON if you agree.
+- [ ] Passive and impersonal (karmaṇi, bhāve): yak, ciṇ, and the karma labels.
+- [ ] The few forms still open are listed at the end of `apl/sanskrit/README.md`.
 - [ ] leṭ for the athematic gaṇas; the sip of 3.1.34 (*bhaviṣati*).
-- [ ] 6.4.47 (*bharkṣyati*); the optional iṭ rules 7.2.42–44.
 - [ ] Upasargas, with ṇatva and ṣatva (*praṇayati, niṣīdati*).
 - [ ] Derived roots: ṇic causative, san desiderative, yaṅ intensive (sanādyantā dhātavaḥ 3.1.32).
-- [ ] asmad/yuṣmad by derivation, and their enclitics (*mā, me, naḥ, vaḥ* …). The prototype's `encliticForms` slot is waiting for them.
+- [ ] asmad/yuṣmad by derivation (their forms, now with the enclitics *mā, me, naḥ, vaḥ* …, are still a table).
 - [ ] Compounds (samāsa, 2.1.3–2.2.38), useful for the Hitopadeśa samāsa project.
 - [ ] Kṛdanta and taddhita forms, step by step (later).
 

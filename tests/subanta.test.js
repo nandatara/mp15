@@ -1,4 +1,5 @@
-// Phase 10d tests: subanta (apl/sanskrit/Subanta.apln). Each row is a textbook paradigm in SLP1:
+// Phase 10d tests: subanta (apl/sanskrit/Subanta.apln). Each row is a full paradigm in SLP1, typed in while the engine was
+// written (the outside check is sanskrit-sourced.test.js):
 // Nom | Acc | Ins | Dat | Abl | Gen | Loc | Voc, each sg du pl; optional forms joined by /.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,7 +35,7 @@ const PARADIGMS = [
     ['vidvas', 'PUMS', 'vidvAn vidvAMsO vidvAMsaH | vidvAMsam vidvAMsO viduzaH | viduzA vidvadByAm vidvadBiH | viduze vidvadByAm vidvadByaH | viduzaH vidvadByAm vidvadByaH | viduzaH viduzoH viduzAm | viduzi viduzoH vidvatsu | vidvan vidvAMsO vidvAMsaH'],
     ['paTin', 'PUMS', 'panTAH panTAnO panTAnaH | panTAnam panTAnO paTaH | paTA paTiByAm paTiBiH | paTe paTiByAm paTiByaH | paTaH paTiByAm paTiByaH | paTaH paToH paTAm | paTi paToH paTizu | panTAH panTAnO panTAnaH'],
     ['pums', 'PUMS', 'pumAn pumAMsO pumAMsaH | pumAMsam pumAMsO puMsaH | puMsA pumByAm/puMByAm pumBiH/puMBiH | puMse pumByAm/puMByAm pumByaH/puMByaH | puMsaH pumByAm/puMByAm pumByaH/puMByaH | puMsaH puMsoH puMsAm | puMsi puMsoH puMsu | puman pumAMsO pumAMsaH'],
-    ['anaquh', 'PUMS', 'anaqvAn anaqvAhO anaqvAhaH | anaqvAham anaqvAhO anaquhaH | anaquhA anaquqByAm anaquqBiH | anaquhe anaquqByAm anaquqByaH | anaquhaH anaquqByAm anaquqByaH | anaquhaH anaquhoH anaquhAm | anaquhi anaquhoH anaquwsu | anaqvan anaqvAhO anaqvAhaH'],
+    ['anaquh', 'PUMS', 'anaqvAn anaqvAhO anaqvAhaH | anaqvAham anaqvAhO anaquhaH | anaquhA anaqudByAm anaqudBiH | anaquhe anaqudByAm anaqudByaH | anaquhaH anaqudByAm anaqudByaH | anaquhaH anaquhoH anaquhAm | anaquhi anaquhoH anaqutsu | anaqvan anaqvAhO anaqvAhaH'],
     ['div', 'STRI', 'dyOH divO divaH | divam divO divaH | divA dyuByAm dyuBiH | dive dyuByAm dyuByaH | divaH dyuByAm dyuByaH | divaH divoH divAm | divi divoH dyuzu | dyOH divO divaH'],
     ['ap', 'STRI', '- - ApaH | - - apaH | - - adBiH | - - adByaH | - - adByaH | - - apAm | - - apsu | - - ApaH'],
     ['mahat', 'PUMS', 'mahAn mahAntO mahAntaH | mahAntam mahAntO mahataH | mahatA mahadByAm mahadBiH | mahate mahadByAm mahadByaH | mahataH mahadByAm mahadByaH | mahataH mahatoH mahatAm | mahati mahatoH mahatsu | mahan mahAntO mahAntaH'],
@@ -58,14 +59,14 @@ const PARADIGMS = [
     ['catur', 'NAPUMSAKA', '- - catvAri | - - catvAri | - - caturBiH | - - caturByaH | - - caturByaH | - - caturRAm | - - caturzu | - - catvAri'],
     ['paYcan', 'PUMS', '- - paYca | - - paYca | - - paYcaBiH | - - paYcaByaH | - - paYcaByaH | - - paYcAnAm | - - paYcasu | - - paYca'],
     ['azwan', 'PUMS', '- - azwO/azwa | - - azwO/azwa | - - azwABiH/azwaBiH | - - azwAByaH/azwaByaH | - - azwAByaH/azwaByaH | - - azwAnAm | - - azwAsu/azwasu | - - azwO/azwa'],
-    ['zaz', 'PUMS', '- - zaw/zaq | - - zaw/zaq | - - zaqBiH | - - zaqByaH | - - zaqByaH | - - zaRRAm | - - zawsu | - - zaw/zaq'],
+    ['zaz', 'PUMS', '- - zaw/zaq | - - zaw/zaq | - - zaqBiH | - - zaqByaH | - - zaqByaH | - - zaRRAm | - - zawtsu/zawsu | - - zaw/zaq'],
     ['go', 'PUMS', 'gOH gAvO gAvaH | gAm gAvO gAH | gavA goByAm goBiH | gave goByAm goByaH | goH goByAm goByaH | goH gavoH gavAm | gavi gavoH gozu | gOH gAvO gAvaH'],
     ['rE', 'PUMS', 'rAH rAyO rAyaH | rAyam rAyO rAyaH | rAyA rAByAm rABiH | rAye rAByAm rAByaH | rAyaH rAByAm rAByaH | rAyaH rAyoH rAyAm | rAyi rAyoH rAsu | rAH rAyO rAyaH'],
     ['SrI', 'STRI', 'SrIH SriyO SriyaH | Sriyam SriyO SriyaH | SriyA SrIByAm SrIBiH | Sriye/SriyE SrIByAm SrIByaH | SriyaH/SriyAH SrIByAm SrIByaH | SriyaH/SriyAH SriyoH SriyAm/SrIRAm | Sriyi/SriyAm SriyoH SrIzu | SrIH SriyO SriyaH'],
     ['strI', 'STRI', 'strI striyO striyaH | striyam/strIm striyO striyaH/strIH | striyA strIByAm strIBiH | striyE strIByAm strIByaH | striyAH strIByAm strIByaH | striyAH striyoH strIRAm | striyAm striyoH strIzu | stri striyO striyaH'],
     ['Svan', 'PUMS', 'SvA SvAnO SvAnaH | SvAnam SvAnO SunaH | SunA SvaByAm SvaBiH | Sune SvaByAm SvaByaH | SunaH SvaByAm SvaByaH | SunaH SunoH SunAm | Suni SunoH Svasu | Svan SvAnO SvAnaH'],
     ['yuvan', 'PUMS', 'yuvA yuvAnO yuvAnaH | yuvAnam yuvAnO yUnaH | yUnA yuvaByAm yuvaBiH | yUne yuvaByAm yuvaByaH | yUnaH yuvaByAm yuvaByaH | yUnaH yUnoH yUnAm | yUni yUnoH yuvasu | yuvan yuvAnO yuvAnaH'],
-    ['maGavan', 'PUMS', 'maGavA maGavAnO maGavAnaH | maGavAnam maGavAnO maGonaH | maGonA maGavaByAm maGavaBiH | maGone maGavaByAm maGavaByaH | maGonaH maGavaByAm maGavaByaH | maGonaH maGonoH maGonAm | maGoni maGonoH maGavasu | maGavan maGavAnO maGavAnaH'],
+    ['maGavan', 'PUMS', 'maGavA/maGavAn maGavAnO/maGavantO maGavAnaH/maGavantaH | maGavAnam/maGavantam maGavAnO/maGavantO maGonaH/maGavataH | maGonA/maGavatA maGavaByAm/maGavadByAm maGavaBiH/maGavadBiH | maGone/maGavate maGavaByAm/maGavadByAm maGavaByaH/maGavadByaH | maGonaH/maGavataH maGavaByAm/maGavadByAm maGavaByaH/maGavadByaH | maGonaH/maGavataH maGonoH/maGavatoH maGonAm/maGavatAm | maGoni/maGavati maGonoH/maGavatoH maGavasu/maGavatsu | maGavan maGavAnO/maGavantO maGavAnaH/maGavantaH'],
     ['ahan', 'NAPUMSAKA', 'ahaH ahnI/ahanI ahAni | ahaH ahnI/ahanI ahAni | ahnA ahoByAm ahoBiH | ahne ahoByAm ahoByaH | ahnaH ahoByAm ahoByaH | ahnaH ahnoH ahnAm | ahni/ahani ahnoH ahassu/ahaHsu | ahaH ahnI/ahanI ahAni'],
     ['kartf', 'NAPUMSAKA', 'kartf kartfRI kartFRi | kartf kartfRI kartFRi | kartrA/kartfRA kartfByAm kartfBiH | kartre/kartfRe kartfByAm kartfByaH | kartuH/kartfRaH kartfByAm kartfByaH | kartuH/kartfRaH kartroH/kartfRoH kartFRAm | kartari/kartfRi kartroH/kartfRoH kartfzu | kartaH/kartf kartfRI kartFRi'],
     ['viSvapA', 'PUMS', 'viSvapAH viSvapO viSvapAH | viSvapAm viSvapO viSvapaH | viSvapA viSvapAByAm viSvapABiH | viSvape viSvapAByAm viSvapAByaH | viSvapaH viSvapAByAm viSvapAByaH | viSvapaH viSvapoH viSvapAm | viSvapi viSvapoH viSvapAsu | viSvapAH viSvapO viSvapAH'],
@@ -92,8 +93,8 @@ const PARADIGMS = [
     ['sarvA', 'STRI', 'sarvA sarve sarvAH | sarvAm sarve sarvAH | sarvayA sarvAByAm sarvABiH | sarvasyE sarvAByAm sarvAByaH | sarvasyAH sarvAByAm sarvAByaH | sarvasyAH sarvayoH sarvAsAm | sarvasyAm sarvayoH sarvAsu | sarve sarve sarvAH'],
     ['pUrva', 'PUMS', 'pUrvaH pUrvO pUrve/pUrvAH | pUrvam pUrvO pUrvAn | pUrveRa pUrvAByAm pUrvEH | pUrvasmE pUrvAByAm pUrveByaH | pUrvasmAt/pUrvasmAd/pUrvAt/pUrvAd pUrvAByAm pUrveByaH | pUrvasya pUrvayoH pUrvezAm | pUrvasmin/pUrve pUrvayoH pUrvezu | pUrva pUrvO pUrve/pUrvAH'],
     ['anya', 'NAPUMSAKA', 'anyat/anyad anye anyAni | anyat/anyad anye anyAni | anyena anyAByAm anyEH | anyasmE anyAByAm anyeByaH | anyasmAt/anyasmAd anyAByAm anyeByaH | anyasya anyayoH anyezAm | anyasmin anyayoH anyezu | anyat/anyad anye anyAni'],
-    ['asmad', 'PUMS', 'aham AvAm vayam | mAm AvAm asmAn | mayA AvAByAm asmABiH | mahyam AvAByAm asmaByam | mat/mad AvAByAm asmat/asmad | mama AvayoH asmAkam | mayi AvayoH asmAsu | - - -'],
-    ['yuzmad', 'PUMS', 'tvam yuvAm yUyam | tvAm yuvAm yuzmAn | tvayA yuvAByAm yuzmABiH | tuByam yuvAByAm yuzmaByam | tvat/tvad yuvAByAm yuzmat/yuzmad | tava yuvayoH yuzmAkam | tvayi yuvayoH yuzmAsu | - - -'],
+    ['asmad', 'PUMS', 'aham AvAm vayam | mAm/mA AvAm/nO asmAn/naH | mayA AvAByAm asmABiH | mahyam/me AvAByAm/nO asmaByam/naH | mat/mad AvAByAm asmat/asmad | mama/me AvayoH/nO asmAkam/naH | mayi AvayoH asmAsu | - - -'],
+    ['yuzmad', 'PUMS', 'tvam yuvAm yUyam | tvAm/tvA yuvAm/vAm yuzmAn/vaH | tvayA yuvAByAm yuzmABiH | tuByam/te yuvAByAm/vAm yuzmaByam/vaH | tvat/tvad yuvAByAm yuzmat/yuzmad | tava/te yuvayoH/vAm yuzmAkam/vaH | tvayi yuvayoH yuzmAsu | - - -'],
 ];
 
 test('subanta: textbook paradigms', () => {
@@ -112,7 +113,7 @@ test('subanta: saṃjñās of the stem', () => {
   assert.deepEqual(tags('saKi', 'PUMS'), ['PUMS', 'SAKHI']);                     // asakhi
   assert.deepEqual(tags('pati', 'PUMS'), ['PUMS']);                              // 1.4.8
   assert.deepEqual(tags('nadI', 'STRI'), ['STRI', 'NGIP', 'NADI']);              // 1.4.3
-  assert.deepEqual(tags('lakSmI', 'STRI'), ['STRI', 'NADI']);
+  assert.deepEqual(tags('lakzmI', 'STRI'), ['STRI', 'NADI']);
   assert.deepEqual(tags('mati', 'STRI'), ['STRI', 'GHI']);
   assert.deepEqual(tags('sarvA', 'STRI'), ['STRI', 'AP', 'SARVANAMA']);
   assert.deepEqual(tags('pUrva', 'PUMS'), ['PUMS', 'SARVANAMA', 'PURVADI', 'JASOPT']);

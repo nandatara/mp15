@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
+    "test:sanskrit": "node -e \"process.env.FULL='1';require('node:child_process').spawnSync(process.execPath,['--test','tests/sanskrit-sourced.test.js'],{stdio:'inherit',env:process.env})\"",
     "serve": "python3 -m http.server 8000",
     "handbooks": "node docs/handbooks/gen.mjs && cd docs/handbooks && latexmk -xelatex owners.tex problems.tex",
     "handbook:matlab": "node docs/handbooks/matlab/build.mjs && cd docs/handbooks && latexmk -xelatex matlab.tex",

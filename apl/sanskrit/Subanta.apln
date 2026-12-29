@@ -27,18 +27,21 @@
 ⍝ ---------- the gaṇas the saṃjñās need ----------
     SARVADI←'sarva' 'viSva' 'uBa' 'uBaya' 'anya' 'anyatara' 'itara' 'katara' 'katama' 'tva' 'nema' 'sama' 'sima' 'pUrva' 'para' 'avara' 'dakziRa' 'uttara' 'apara' 'aDara' 'sva' 'antara' 'eka'   ⍝ 1.1.27 (the a-stems)
     PURVADI←'pUrva' 'para' 'avara' 'dakziRa' 'uttara' 'apara' 'aDara' 'sva' 'antara'      ⍝ the nine of 1.1.34 and 7.1.16
-    JASOPT←PURVADI,⊂'nema'                                                                 ⍝ sarvanāma only optionally before jas (1.1.33–34)
+    PRATHAMADI←'praTama' 'carama' 'alpa' 'arDa' 'katipaya' 'dvaya' 'traya'                   ⍝ 1.1.33 prathamacaramatayālpārdhakatipayanemāś ca
+    JASOPT←PURVADI,PRATHAMADI,⊂'nema'                                                                 ⍝ sarvanāma only optionally before jas (1.1.33–34)
     DATARADI←'anya' 'anyatara' 'itara' 'katara' 'katama'                                  ⍝ 7.1.25 (ḍatara, ḍatama and the three)
     KIN←'pitf' 'mAtf' 'BrAtf' 'duhitf' 'jAmAtf' 'yAtf' 'nanAndf' 'devf'                    ⍝ ṛ-stems that are not agent nouns (6.4.11)
-    NOTNGI←'lakSmI' 'tarI' 'tantrI' 'avI' 'SrI' 'DI' 'hrI' 'BI'                            ⍝ ī-stems without the affix ṅī: they keep su
+    NOTNGI←'lakzmI' 'tarI' 'tantrI' 'avI' 'SrI' 'DI' 'hrI' 'BI'                            ⍝ ī-stems without the affix ṅī: they keep su
     VASUS←'vidvas' 'cakfvas' 'jagmivas' 'tasTivas' 'SuSruvas' 'dadfSvas'                 ⍝ perfect participles in vasu
     KVINS←'diS' 'dfS' 'spfS'                                                             ⍝ in kvin (8.2.62)
     TYADADI←'tyad' 'tad' 'yad' 'etad' 'idam' 'adas' 'eka' 'dvi'                           ⍝ 1.1.27, the tyadādi within sarvādi
-    SATS←'paYcan' 'saptan' 'azwan' 'navan' 'daSan' 'zaz' 'ekAdaSan' 'dvAdaSan' 'trayodaSan' 'caturdaSan' 'paYcadaSan' ⍝ 1.1.24 ṣṇāntā ṣaṭ
+    SATS←'kati' 'paYcan' 'saptan' 'azwan' 'navan' 'daSan' 'zaz' 'ekAdaSan' 'dvAdaSan' 'trayodaSan' 'caturdaSan' 'paYcadaSan' ⍝ 1.1.24 ṣṇāntā ṣaṭ
     IYANS←'SrI' 'DI' 'BI' 'hrI' 'BU' 'BrU'                                                ⍝ iyaṅ/uvaṅ-sthāna (6.4.77), not nadī (1.4.4)
     SVANS←'Svan' 'yuvan' 'maGavan'                                                        ⍝ 6.4.133
     PADADI←('pAda' 'pad')('danta' 'dat')('nAsikA' 'nas')('mAsa' 'mAs')('hfdaya' 'hfd')('niSA' 'niS')('asfj' 'asan')('yUza' 'yUzan')('yakft' 'yakan')('Sakft' 'Sakan')('udaka' 'udan')('Asya' 'Asan')   ⍝ 6.1.63
     JHALAC←'=aAiIuUfFxXeEoOkKgGcCjJwWqQtTdDpPbBSzsh'                                   ⍝ jhal or ac, for 7.1.72
+    ANANG←'asTi' 'daDi' 'sakTi' 'akzi'                                                     ⍝ 7.1.75
+    USANAS←'uSanas' 'purudaMsas' 'anehas'                                                  ⍝ 7.1.94
     DHATUS←'duh' 'lih' 'buD' 'Bid' 'Cid' 'yuj' 'guh' 'druh' 'muh' 'snih'                  ⍝ roots used as stems (kvip)
 
 ⍝ the saṃjñās of a stem: ⍵ is stem gender
@@ -52,11 +55,11 @@
         t,←((f∊'IU')∧(g≡'STRI')∧~(⊂s)∊IYANS)/⊂'NADI'                  ⍝ 1.4.3 yū stryākhyau nadī; 1.4.4 neyaṅuvaṅsthānāv astrī
         t,←((⊂s)∊IYANS)/⊂'IYAN'
         t,←(s≡'strI')/⊂'STRIYAH'
-        t,←((f='A')∧g≡'PUMS')/⊂'ADHATU'                               ⍝ viśvapā, gopā: ā-final roots
+        t,←((f='A')∧(g≡'PUMS')∧~s≡'hAhA')/⊂'ADHATU'                               ⍝ viśvapā, gopā: ā-final roots
         t,←((f∊'iu')∧~(⊂s)∊'saKi' 'pati')/⊂'GHI'                     ⍝ 1.4.7 śeṣo ghy asakhi, 1.4.8 patiḥ samāsa eva
         t,←((⊂base)∊SARVADI)/⊂'SARVANAMA'
         t,←((⊂base)∊PURVADI)/⊂'PURVADI'
-        t,←((⊂base)∊JASOPT)/⊂'JASOPT'
+        t,←(((⊂base)∊JASOPT)∨'taya'≡¯4↑s)/⊂'JASOPT'
         t,←((⊂base)∊DATARADI)/⊂'DATARADI'
         tis←(⊂s)∊'tisf' 'catasf'
         t,←((f='f')∧(~tis)∧~(⊂s)∊KIN)/⊂'TRC'
@@ -65,14 +68,20 @@
         t,←(s≡'catur')/'CATUR' 'PLONLY'
         t,←((⊂s)∊SATS)/'SAT' 'PLONLY'
         t,←(s≡'azwan')/⊂'AZWAN'
-        t,←(s≡'go')/⊂'GO'
+        t,←(f='o')/⊂'GO'                                             ⍝ 7.1.90, and other stems in o (dyo)
+        t,←((⊂s)∊ANANG)/'ASTHI' 'AN'
+        t,←((⊂s)∊USANAS)/⊂'USANAS'
+        t,←(s≡'krozwu')/'KROSTU' 'TRC'
+        t,←(s≡'nf')/⊂'NR'
+        t,←((⊂base)∊'dvitIya' 'tftIya')/⊂'TIYA'
         t,←(s≡'rE')/⊂'RAI'
         t,←((⊂s)∊SVANS)/⊂'SVAN'
         t,←(s≡'ahan')/⊂'AHAN'
         t,←(s≡'saKi')/⊂'SAKHI'
         ⍝ consonant stems
-        sp←(⊂s)∊'paTin' 'pums' 'anaquh' 'div' 'ap' 'mahat'
-        t,←(s≡'paTin')/⊂'PATHIN'
+        sp←(⊂s)∊'maTin' 'fBukzin' 'paTin' 'pums' 'anaquh' 'div' 'ap' 'mahat'
+        t,←((⊂s)∊'paTin' 'maTin' 'fBukzin')/⊂'PATHIN'
+        t,←(s≡'fBukzin')/⊂'KSIN'
         t,←(s≡'pums')/'PUMSU' 'UGIT'
         t,←(s≡'anaquh')/⊂'ANADUH'
         t,←(s≡'div')/⊂'DIV'
@@ -110,6 +119,14 @@
 ⍝   op arg        the operation (see Op); etag is a tag the affix gets (e.g. śi is sarvanāmasthāna, 1.1.42)
 ⍝   opt, blocks   as in Rules.RULES
     SUPRULES←(
+     (id:'7.1.95' ⋄ text:'tṛjvat kroṣṭuḥ' ⋄ etags:'SNS !SAMBUDDHI' ⋄ atags:'KROSTU' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'set' ⋄ arg:'krozwf' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.1.97' ⋄ text:'vibhāṣā tṛtīyādiṣv aci' ⋄ etags:'TRITIYA|CATURTHI|PANCAMI|SASTHI|SAPTAMI !AAM' ⋄ atags:'KROSTU' ⋄ aend:'' ⋄ ecls:'ac' ⋄ test:'' ⋄ op:'set' ⋄ arg:'krozwf' ⋄ etag:'' ⋄ opt:1 ⋄ blocks:'')
+     (id:'7.1.75' ⋄ text:'asthidadhisakthyakṣṇām anaṅ udāttaḥ' ⋄ etags:'TRITIYA|CATURTHI|PANCAMI|SASTHI|SAPTAMI' ⋄ atags:'ASTHI' ⋄ aend:'' ⋄ ecls:'ac' ⋄ test:'' ⋄ op:'anan' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'7.1.73 7.3.120')
+     (id:'7.1.94' ⋄ text:'ṛduśanaspurudaṃso ’nehasāṃ ca' ⋄ etags:'SU !SAMBUDDHI' ⋄ atags:'USANAS' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'anann' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'6.4.14')
+     (id:'7.1.14' ⋄ text:'sarvanāmnaḥ smai (vārttika: tīyasya ṅitsu vā)' ⋄ etags:'NGE' ⋄ atags:'TIYA' ⋄ aend:'=a' ⋄ ecls:'' ⋄ test:'' ⋄ op:'end' ⋄ arg:'smE' ⋄ etag:'' ⋄ opt:1 ⋄ blocks:'7.1.13')
+     (id:'7.1.15' ⋄ text:'ṅasiṅyoḥ smātsminau (vārttika: tīyasya ṅitsu vā)' ⋄ etags:'NGASI' ⋄ atags:'TIYA' ⋄ aend:'=a' ⋄ ecls:'' ⋄ test:'' ⋄ op:'end' ⋄ arg:'smAt' ⋄ etag:'' ⋄ opt:1 ⋄ blocks:'7.1.12')
+     (id:'7.1.15' ⋄ text:'ṅasiṅyoḥ smātsminau (vārttika: tīyasya ṅitsu vā)' ⋄ etags:'NGI' ⋄ atags:'TIYA' ⋄ aend:'=a' ⋄ ecls:'' ⋄ test:'' ⋄ op:'end' ⋄ arg:'smin' ⋄ etag:'' ⋄ opt:1 ⋄ blocks:'')
+     (id:'6.4.6' ⋄ text:'nṛ ca' ⋄ etags:'AAM' ⋄ atags:'NR' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'none' ⋄ arg:'' ⋄ etag:'' ⋄ opt:1 ⋄ blocks:'6.4.3')
      (id:'7.2.111' ⋄ text:'ido ''y puṃsi (7.2.108 idamo maḥ)' ⋄ etags:'SU' ⋄ atags:'IDAM PUMS' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'set' ⋄ arg:'ayam' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
      (id:'7.2.110' ⋄ text:'yaḥ sau (7.2.108 idamo maḥ)' ⋄ etags:'SU' ⋄ atags:'IDAM STRI' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'set' ⋄ arg:'iyam' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
      (id:'7.2.107' ⋄ text:'adasa au sulopaś ca (7.2.106 tadoḥ saḥ…)' ⋄ etags:'SU' ⋄ atags:'ADAS !NAPUMSAKA' ⋄ aend:'' ⋄ ecls:'' ⋄ test:'' ⋄ op:'asau' ⋄ arg:'' ⋄ etag:'' ⋄ opt:0 ⋄ blocks:'')
@@ -150,7 +167,7 @@
      (id:'7.1.84'  ⋄ text:'diva aut'                       ⋄ etags:'SU'             ⋄ atags:'DIV'               ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'finalyan' ⋄ arg:'O'   ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.85'  ⋄ text:'pathimathyṛbhukṣām āt'          ⋄ etags:'SU'             ⋄ atags:'PATHIN'            ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'final'   ⋄ arg:'A'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.86'  ⋄ text:'ito ''t sarvanāmasthāne'        ⋄ etags:'SNS'            ⋄ atags:'PATHIN'            ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'ita'     ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
-     (id:'7.1.87'  ⋄ text:'tho nthaḥ'                      ⋄ etags:'SNS'            ⋄ atags:'PATHIN'            ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'nth'     ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
+     (id:'7.1.87'  ⋄ text:'tho nthaḥ'                      ⋄ etags:'SNS'            ⋄ atags:'PATHIN !KSIN'      ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'nth'     ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'6.1.101' ⋄ text:'akaḥ savarṇe dīrghaḥ'           ⋄ etags:''               ⋄ atags:'PATHIN'            ⋄ aend:'=A'    ⋄ ecls:''    ⋄ test:'aA'       ⋄ op:'mergeaA' ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.89'  ⋄ text:'puṃso ''suṅ'                    ⋄ etags:'SNS'            ⋄ atags:'PUMSU'             ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'asun'    ⋄ arg:''     ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'')
      (id:'7.1.99'  ⋄ text:'am sambuddhau'                  ⋄ etags:'SAMBUDDHI'      ⋄ atags:'ANADUH'            ⋄ aend:''      ⋄ ecls:''    ⋄ test:''         ⋄ op:'amagama' ⋄ arg:'a'    ⋄ etag:''     ⋄ opt:0 ⋄ blocks:'7.1.98')
@@ -277,6 +294,7 @@
         op≡'hrasva':((¯1↓af),,#.Varna.Hrasva l)set ef
         op≡'final':((¯1↓af),arg)set ef
         op≡'anan':((¯1↓af),'an')set ef                                 ⍝ anaṅ replaces the last sound (1.1.53)
+        op≡'anann':((¯1↓af),'n')set ef                                 ⍝ the same after a (6.1.97)
         op≡'num':({v←⊃⌽⍸af∊Vowels ⋄ ((1+v)↑af),'n',(1+v)↓af}⍬)set ef     ⍝ num after the last vowel (1.1.47)
         op≡'upadha':((¯2↓af),(,#.Varna.Dirgha⊃¯2↑af),¯1↑af)set ef
         op≡'adD':((⊃⌽⍸af∊Vowels)↑af)set'ad'                          ⍝ 6.4.143 ṭeḥ: the ṭi goes before ḍit ad
@@ -357,14 +375,21 @@
     Derive←{
         (s g c n)←4↑⍵ ⋄ x←4↓⍵
         ((⊂s)∊'asmad' 'yuzmad')∧c=7:⍬                                     ⍝ no vocative
-        (⊂s)∊'asmad' 'yuzmad':{f←(⊂(c⌊6),n)⊃(s≡'asmad')⊃YUSMAD ASMAD ⋄ {(g d)←⍵ ⋄ g((⊂((⊂(c⌊6),n)⊃PRONSUTRA)f),d)}¨#.Hal.Word f}⍬
+        (⊂s)∊'asmad' 'yuzmad':{f←(⊂(c⌊6),n)⊃(s≡'asmad')⊃YUSMAD ASMAD
+            R←{(g d)←⍵ ⋄ g((⊂((⊂(c⌊6),n)⊃PRONSUTRA)f),d)}¨#.Hal.Word f
+            ~c∊1 3 5:R                                                      ⍝ the enclitic forms, 8.1.20–23
+            e←n⊃(s≡'asmad')⊃(((c=1)⊃'te' 'tvA')'vAm' 'vaH')(((c=1)⊃'me' 'mA')'nO' 'naH')
+            R,⊂e(,⊂((n=0)⊃(n⊃'' '8.1.20' '8.1.21')((c=1)⊃'8.1.22' '8.1.23'))e)}⍬
         (name E)←Sup c n g
+        s00←s ⋄ s←{(g≡'NAPUMSAKA')∧(⊃⌽⍵)∊'AIUFeEoO':(¯1↓⍵),('AIUFeEoO'⍳⊃⌽⍵)⊃'aiufiiuu' ⋄ ⍵}s                  ⍝ 1.2.47 hrasvo napuṃsake prātipadikasya
+        s1←s ⋄ s←{~g≡'STRI':⍵ ⋄ i←'saKi' 'krozwu' 'gOra'⍳⊂⍵ ⋄ i<3:i⊃'saKI' 'krozwrI' 'gOrI' ⋄ ('a'=⊃⌽⍵):(¯1↓⍵),'A' ⋄ ⍵}s       ⍝ 4.1.4 ajādyataṣ ṭāp; 4.1.41, 4.1.62 ṅīṣ
         s0←s ⋄ s←{(g≡'STRI')∧(⊂⍵)∊'tri' 'catur':(('tri' 'catur')⍳⊂⍵)⊃'tisf' 'catasf' ⋄ ⍵}s   ⍝ 7.2.99
         t←Samjna(s g),x
         ((⊂'APSTEM')∊t)∧n<2:⍬                                             ⍝ ap is only plural
         ((⊂'SGONLY')∊t)∧n≠0:⍬ ⋄ ((⊂'DUONLY')∊t)∧n≠1:⍬ ⋄ ((⊂'PLONLY')∊t)∧n≠2:⍬
         ((⊂'NOVOC')∊t)∧c=7:⍬                                              ⍝ pronouns: no vocative
         st←,⊂('4.1.2'(s0,' + ',name,' → ',Form E))
+        st,←(s1≢s00)/⊂'1.2.47's1 ⋄ st,←(s0≢s1)/⊂((⊂s1)∊'saKi' 'krozwu' 'gOra')⊃('4.1.4's0)('4.1.41's0)
         st,←(s≢s0)/⊂'7.2.99's
         ⍝ 7.2.102 tyadādīnām aḥ, 7.2.103 kimaḥ kaḥ: not where the affix is lost (1.1.63)
         kim←(⊂'KIM')∊t ⋄ pr←kim∨(⊂'TYAD')∊t
@@ -383,6 +408,8 @@
         ⍝ optional substitute stems: 6.1.63 padannomās… (from śas on), 7.2.101 jarāyā jaras anyatarasyām (before a vowel)
         k←(3×c×c<7)+n
         sub←{(k≥5)∧(⊂s)∊⊃¨PADADI:(⊃⌽⊃PADADI[(⊃¨PADADI)⍳⊂s])'6.1.63' ⋄ (s≡'jarA')∧(⊃k⊃PRATYAYA)∊Vowels:'jaras' '7.2.101' ⋄ ⍬}⍬
+        R←('sAh'≡¯3↑s){~⍺:⍵ ⋄ {(f d)←⍵ ⋄ i←⊃⍸('sAw'⍷f)∨'sAq'⍷f ⋄ ~∨/('sAw'⍷f)∨'sAq'⍷f:f d ⋄ f[i]←'z' ⋄ f(d,⊂'8.3.56'f)}¨⍵}R
+        s≡'maGavan':R,{(f d)←⍵ ⋄ f((⊂'6.4.128'(s,' → maGavat')),d)}¨Derive('maGavat'g c n),x
         0=≢sub:R
         (s2 id)←sub
         R,{(f d)←⍵ ⋄ f((⊂id(s,' → ',s2)),d)}¨Derive(s2 g c n),x
